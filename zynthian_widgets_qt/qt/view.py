@@ -67,6 +67,12 @@ class TkWidgetView(QObject):
         self._last_refresh = 0.0
         self.antialias = os.environ.get("ZYNTHIAN_QT_TK_ANTIALIAS", "1") != "0"
         self.paint_stats = _host.Stats()
+        # ZYNTHIAN_QT_TK_STATS=FILE: the stats (stats()) as JSON every 2 s, for measurements
+        self._stats_file = os.environ.get("ZYNTHIAN_QT_TK_STATS", "").strip()
+        if self._stats_file:
+            self._stats_timer = QTimer(self, interval=2000)
+            self._stats_timer.timeout.connect(self._write_stats)
+            self._stats_timer.start()
 
     # ChainControl's calls
 
@@ -249,6 +255,19 @@ class TkWidgetView(QObject):
         out["items"] = self.painter.items_painted
         out["virtual"] = list(self._virtual)
         return out
+
+    def _write_stats(self):
+        import json
+        try:
+            st = self.stats()
+            st.update(active=self._active, visible=self.visible(), area=list(self._area), scale=self._scale,
+                      widget=self.host.current_name, error=self.host.error,
+                      surfaces=[(type(s).__name__, s._tks_geom, len(getattr(s, "_tks_store", ()) or ()))
+                                for s, _, _ in self.host.surfaces()])
+            with open(self._stats_file, "w") as f:
+                json.dump(st, f, indent=1, default=str)
+        except Exception as e:
+            logging.warning(f"Tk widget shim stats: {e}")
 
     @Slot()
     def resetStats(self):

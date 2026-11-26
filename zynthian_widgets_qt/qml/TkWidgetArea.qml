@@ -13,6 +13,7 @@ Item {
     readonly property var area: parent
     readonly property int barHeight: 24
     readonly property bool active: view !== null && view.active
+    onViewChanged: if (view) view.setArea(canvas.width, canvas.height)
 
     Rectangle {
         id: frame

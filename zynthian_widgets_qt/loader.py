@@ -116,12 +116,16 @@ def load(path):
     added = folder not in sys.path
     if added:
         sys.path.append(folder)
+    # No __pycache__ next to third-party modules (their checkouts, bundles in system directories)
+    dont_write = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
     try:
         spec.loader.exec_module(module)
     except Exception:
         _modules.pop(path, None)
         raise
     finally:
+        sys.dont_write_bytecode = dont_write
         if added:
             try:
                 sys.path.remove(folder)
