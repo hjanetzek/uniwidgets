@@ -97,12 +97,17 @@ class Painter:
     def paint(self, p, host):
         """All mapped frames and canvases of the host, in stacking order (each clipped to its window)"""
         n = 0
-        for surface, x, y in host.surfaces():
+        surfaces = host.surfaces()
+        for i, (surface, x, y) in enumerate(surfaces):
             sw, sh = surface._tks_geom[2], surface._tks_geom[3]
             p.save()
             p.translate(x, y)
             p.setClipRect(QRectF(0, 0, sw, sh))
-            if surface._tks_paints_bg:
+            # (no background where the next surface, a child, covers it all with its own)
+            nxt = surfaces[i + 1][0] if i + 1 < len(surfaces) else None
+            covered = (nxt is not None and nxt.master is surface and nxt._tks_paints_bg
+                       and nxt._tks_geom == (0, 0, sw, sh) and self.color(nxt._tks_cfg.get("bg")) is not None)
+            if surface._tks_paints_bg and not covered:
                 bg = self.color(surface._tks_cfg.get("bg"))
                 if bg is not None:
                     p.fillRect(QRectF(0, 0, sw, sh), bg)

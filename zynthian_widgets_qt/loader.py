@@ -27,7 +27,14 @@ def gui_config():
     """zyngui.zynthian_gui_config (colours, font_family, zyngui), or the stand-in set by tests"""
     global _gui_config
     if _gui_config is None:
-        from zyngui import zynthian_gui_config
+        try:
+            from zyngui import zynthian_gui_config
+        except ImportError:
+            # Without zynthian-ui (tools, tests without the fakes): its defaults
+            import types
+            zynthian_gui_config = types.SimpleNamespace(
+                color_bg="#000000", color_tx="#ffffff", color_tx_off="#e0e0e0", color_hl="#00c000",
+                font_family=os.environ.get("ZYNTHIAN_UI_FONT_FAMILY", "Audiowide"), zyngui=None)
         _gui_config = zynthian_gui_config
     return _gui_config
 

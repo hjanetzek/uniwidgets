@@ -454,18 +454,32 @@ def wrap_lines(text, font, width):
     return lines
 
 
+_layouts = {}
+
+
 def text_layout(item):
-    """(lines, font key, metrics, line widths, block width): the painter and bbox share it"""
+    """(lines, font key, metrics, line widths, block width): the painter and bbox share it.
+    Cached by text, font and wrap width (the immediate-mode widgets create the same texts every
+    frame)"""
     font = item.opt("font")
     try:
         wrap = float(item.opt("width") or 0)
     except (TypeError, ValueError):
         wrap = 0
-    lines = wrap_lines(item.opt("text"), font, wrap)
     key = fonts.parse(font)
+    text = item.opt("text")
+    ck = (text, key, wrap, id(fonts.backend()))
+    hit = _layouts.get(ck)
+    if hit is not None:
+        return hit
+    lines = wrap_lines(text, key, wrap)
     m = fonts.backend().metrics(key)
     widths = [fonts.backend().measure(key, ln) for ln in lines]
-    return lines, key, m, widths, max(widths) if widths else 0
+    res = (lines, key, m, widths, max(widths) if widths else 0)
+    if len(_layouts) > 4096:
+        _layouts.clear()
+    _layouts[ck] = res
+    return res
 
 
 def text_box(item):

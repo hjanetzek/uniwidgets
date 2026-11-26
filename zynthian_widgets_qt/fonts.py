@@ -57,9 +57,10 @@ def _from_parts(family, size, styles):
 
 
 def default_family():
+    """zynthian's font family (zynthian_gui_config.font_family, ZYNTHIAN_UI_FONT_FAMILY)"""
     try:
-        from zyngui import zynthian_gui_config
-        return zynthian_gui_config.font_family
+        from zynthian_widgets_qt import loader
+        return loader.gui_config().font_family
     except Exception:
         return os.environ.get("ZYNTHIAN_UI_FONT_FAMILY", DEFAULT_FAMILY)
 
@@ -91,6 +92,11 @@ def parse(spec):
         return key() if callable(key) else key
     if isinstance(spec, FontKey):
         return spec
+    if isinstance(spec, tuple):
+        try:
+            return _parse_tuple(spec, point_scale(), default_family())
+        except TypeError:
+            pass
     if isinstance(spec, (tuple, list)):
         family = spec[0] if spec else None
         size = spec[1] if len(spec) > 1 else DEFAULT_SIZE
@@ -106,6 +112,17 @@ def parse(spec):
              "TkSmallCaptionFont", "TkIconFont", "TkTooltipFont", "TkFixedFont"):
         return _from_parts(None, DEFAULT_SIZE, ())
     return _parse_str(s)
+
+
+@functools.lru_cache(maxsize=2048)
+def _parse_tuple(spec, scale, family):
+    """(cached per point scale and default family, which a test or the setting may change)"""
+    fam = spec[0] if spec else None
+    size = spec[1] if len(spec) > 1 else DEFAULT_SIZE
+    styles = []
+    for s in spec[2:]:
+        styles.extend(str(s).split())
+    return _from_parts(fam, size, styles)
 
 
 # Metrics backends

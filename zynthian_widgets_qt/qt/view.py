@@ -232,7 +232,8 @@ class TkWidgetView(QObject):
 
     def paint(self, painter, width, height):
         t0 = time.perf_counter()
-        painter.fillRect(QRectF(0, 0, width, height), self.painter.color(self.backend_bg()) or QColor(0, 0, 0))
+        if not self.host.current:
+            painter.fillRect(QRectF(0, 0, width, height), self.painter.color(self.backend_bg()) or QColor(0, 0, 0))
         painter.setRenderHint(QPainter.Antialiasing, self.antialias)
         painter.setRenderHint(QPainter.TextAntialiasing, True)
         if self._scale != 1.0:
@@ -283,6 +284,10 @@ class TkCanvas(QQuickPaintedItem):
         super().__init__(parent)
         self._view = None
         self.setOpaquePainting(True)
+        # ZYNTHIAN_QT_TK_RENDER_TARGET=fbo: QPainter on an OpenGL framebuffer object (needs the
+        # OpenGL scene graph; the software renderer falls back to the image)
+        if os.environ.get("ZYNTHIAN_QT_TK_RENDER_TARGET", "") == "fbo":
+            self.setRenderTarget(QQuickPaintedItem.FramebufferObject)
 
     def getView(self):
         return self._view
