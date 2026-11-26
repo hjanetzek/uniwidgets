@@ -96,6 +96,20 @@ Run it where zynthian runs (it needs the plugins installed to know their URIs). 
 symlinks). The bundles serve Tk zynthian too (on Nura the `zynthian-ui-tomita` package's
 LV2_PATH lacks `lv2-widgets`: use `-o ~/.local/share/zynthian/plugins/lv2` there).
 
+## Trying it on a device or VM
+
+```
+tools/deploy.sh [-H HOST] [-u USER] [-P PORT] [-V]     # default: kick-duet.local, jeff
+tools/deploy.sh ... -x                                  # remove it all again
+```
+
+Copies the shim and the widget sources to `~/.local/share/zynthian-widgets-qt` on the device,
+runs the converter there for the plugins installed (bundles in
+`~/.local/share/zynthian/plugins/lv2-widgets`, listed for `-x`), sets `ZYNTHIAN_QT_WIDGET_SHIM`
+in `~/.config/zynthian/zynthian_custom_config.sh` and restarts zynthian (RESTART_UI). No sudo.
+The device's zynthian-ui needs the hook (zynthian-ui branch `qt-widget-shim`, synced with its
+`tools/sync_ui.sh -H HOST -u USER -R`; the next package upgrade replaces it).
+
 ## Running the tests
 
 On any machine (pure Python, no Qt): `uv run --no-project --with pytest python -m pytest tests`.
