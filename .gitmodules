@@ -1,0 +1,9 @@
+[submodule "widgets/dmtry3"]
+	path = widgets/dmtry3
+	url = https://github.com/dmtry3/zynthian-ui-synths
+[submodule "widgets/nicolaz71"]
+	path = widgets/nicolaz71
+	url = https://github.com/Nicolaz71/zynthian-widgets/
+[submodule "widgets/eka"]
+	path = widgets/eka
+	url = https://github.com/dmtry3/zynthian-eka
