@@ -3,6 +3,7 @@ without an exception (the plugins' TTL from the LV2 path where installed). Not f
 looks: the compare VMs' screenshots are for that (README, "Testing")."""
 
 import logging
+import os
 from pathlib import Path
 
 import pytest
@@ -12,17 +13,15 @@ import headless
 from zynthian_widgets_qt import adapter, host, loader, scheduler
 
 WIDGETS = headless.all_widgets()
-# Need a zynthian-ui on the path (they import zyngine): run them in the VM
-NEEDS_ZYNTHIAN = {"zynthian_widget_eka_weave4.py"}
+# Need a configured zynthian (they import zyngine / zynseq, which read its config at import):
+# run them with ZYNTHIAN_WIDGET_TESTS_FULL=1 where zynthian runs
+NEEDS_ZYNTHIAN = {"zynthian_widget_eka_weave4.py", "zynthian_widget_eka_pads.py", "zynthian_widget_eka_roll.py"}
 
 
 @pytest.mark.parametrize("path", WIDGETS, ids=[Path(p).stem[16:] for p in WIDGETS])
 def test_widget_runs(path):
-    if Path(path).name in NEEDS_ZYNTHIAN:
-        try:
-            import zyngine  # noqa: F401
-        except ImportError:
-            pytest.skip("needs zyngine (zynthian-ui)")
+    if Path(path).name in NEEDS_ZYNTHIAN and not os.environ.get("ZYNTHIAN_WIDGET_TESTS_FULL"):
+        pytest.skip("needs a configured zynthian (ZYNTHIAN_WIDGET_TESTS_FULL=1)")
     res = headless.run(path, frames=10)
     assert "error" not in res, res.get("error")
     assert res["errors"] == 0, res.get("first_error")

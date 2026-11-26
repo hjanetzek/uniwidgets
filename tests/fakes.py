@@ -144,6 +144,12 @@ class Zctrl:
                     return lbl
         return f"{val:.2f}"
 
+    def get_value2index(self, val=None):
+        val = self.value if val is None else val
+        if self.ticks:
+            return min(range(len(self.ticks)), key=lambda i: abs(self.ticks[i] - val))
+        return None
+
     def get_label2value(self, label):
         if self.labels:
             return self.ticks[self.labels.index(label)]
