@@ -48,6 +48,8 @@ Paths are relative to the zynwidgets repository (`~/bastel/github/zynwidgets`).
   value it read with `self.value()` changes. Live values never pass through `build()`.
 - Bind by symbol; a missing symbol shows "N/A" (list version-dependent ones in `optional`).
   Override `resolve(self, processor)` only when symbols need mapping (KR-106).
+- Put `zw.NativeButton("Z")`, `zw.LearnButton()` and `zw.OptionsButton()` in the header (or use
+  `zw.Header(...)`): MIDI learn and controller options for every control, in both UIs.
 - Behaviour rules go in `@zw.on_set(*syms)` (before a user change is written; return True to
   write it), `@zw.on_change(*syms)` (after any change), `@zw.on_state(*names)`.
 - Drawing callbacks (`Plot(draw=...)`, `Canvas(draw=...)`) read values and monitors through

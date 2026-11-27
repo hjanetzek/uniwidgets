@@ -42,10 +42,35 @@ Rectangle {
             x: nx; y: ny; width: nw; height: nh
             sourceComponent: ({
                 section: sectionC, fader: faderC, knob: knobC, toggle: toggleC, selector: selectorC,
-                tabbar: tabC, button: buttonC, pad: buttonC, native: buttonC, label: labelC,
-                value: valueC, meter: meterC, plot: plotC, canvas: canvasC, xy: xyC
+                tabbar: tabC, button: buttonC, pad: buttonC, native: buttonC, learn: toolC, options: toolC,
+                label: labelC, value: valueC, meter: meterC, plot: plotC, canvas: canvasC, xy: xyC
             })[kind] || null
             onLoaded: item.d = dl
+            readonly property bool bound: ["fader", "knob", "toggle", "selector", "xy", "plot"].indexOf(kind) >= 0
+            // MIDI learn / options mode: the learning frame, the binding, and taps instead of drags
+            Rectangle {
+                z: 2
+                anchors.fill: parent
+                visible: dl.st.learn === true
+                color: "transparent"; radius: pal.radius
+                border.color: pal.select; border.width: 3
+            }
+            Text {
+                z: 2
+                anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 3
+                visible: text !== ""
+                font.pixelSize: Math.max(8, Math.min(13, dl.height * 0.05)); font.family: pal.textFamily
+                color: pal.select
+                text: dl.st.bind || ""
+            }
+            MouseArea {
+                z: 3
+                anchors.fill: parent
+                enabled: dl.bound && root.model !== null && root.model.tool !== ""
+                onPressed: root.model.press(dl.nid)
+                onReleased: root.model.release(dl.nid)
+                onCanceled: root.model.release(dl.nid)
+            }
         }
     }
 
@@ -146,6 +171,18 @@ Rectangle {
             th: pal
             text: d ? d.props.label : ""
             accent: pal.c(d ? d.props.accent : "text")
+            on: d ? d.st.on === true : false
+            onPressedDown: root.model.press(d.nid)
+            onReleasedUp: root.model.release(d.nid)
+        }
+    }
+    Component {
+        id: toolC
+        TouchButton {
+            property var d
+            th: pal
+            text: d ? d.props.label : ""
+            accent: pal.select
             on: d ? d.st.on === true : false
             onPressedDown: root.model.press(d.nid)
             onReleasedUp: root.model.release(d.nid)

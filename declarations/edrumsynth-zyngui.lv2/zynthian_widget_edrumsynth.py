@@ -133,8 +133,9 @@ class EDrumSynth(zw.Widget):
         page = [zw.Section(title, *(zw.auto(sym, label=lb, cols=2) for sym, lb in items), split=0.66, cols="row")
                 for title, items in sections(self.tab, self.voice, engines[self.voice], present)]
         return zw.Column(
-            zw.Row(zw.Label(["e", ("DRUM", "select"), "SYNTH"], weight=20), zw.NativeButton("Z", weight=6),
-                   zw.TabBar(PAGES, bind="tab", weight=42),
+            zw.Row(zw.Label(["e", ("DRUM", "select"), "SYNTH"], weight=17), zw.NativeButton("Z", weight=5),
+                   zw.LearnButton(weight=9), zw.OptionsButton(weight=7),
+                   zw.TabBar(PAGES, bind="tab", weight=34),
                    zw.Selector(MIDI_MODE, options=["KIT", "MULTI"], label="", cols=2, accent="bar", weight=16),
                    zw.Toggle(LXR_CC, label="LXR CC", accent="bar", weight=12), weight=1),
             zw.Row(*(self.voice_cell(i, engines) for i in range(len(SLOTS))), weight=2.4),

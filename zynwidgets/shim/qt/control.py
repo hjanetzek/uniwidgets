@@ -72,6 +72,16 @@ class ChainControlBackend(adapter.Backend):
     def midi_learning(self):
         return getattr(self.cc, "midi_learning", 0)
 
+    def midi_learn(self, i, mode):
+        self.cc.midi_learn(i, mode)
+
+    def exit_midi_learn(self):
+        self.cc.exit_midi_learn()
+
+    def controller_options(self, i):
+        from zynqt.screens.controller_options import show_controller_options
+        show_controller_options(self.cc, i)
+
     def cuia(self, name, params):
         if name == "menu":
             return self.cc.show_menu()

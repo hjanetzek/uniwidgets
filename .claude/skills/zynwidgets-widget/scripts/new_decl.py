@@ -93,7 +93,8 @@ class {cls}(zw.Widget):
 
     def build(self):
         sections = [zw.Section(t, *(zw.auto(s, label=lb) for s, lb in items)) for t, items in PAGES[self.tab]]
-        head = [zw.Label({title!r}, weight=4), zw.NativeButton("Z", weight=1)]
+        head = [zw.Label({title!r}, weight=4), zw.NativeButton("Z", weight=1), zw.LearnButton(weight=1.6),
+                zw.OptionsButton(weight=1.3)]
         if len(TABS) > 1:
             head.append(zw.TabBar(TABS, bind="tab", weight=6))
         return zw.Column(zw.Row(*head, weight=1),

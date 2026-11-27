@@ -71,6 +71,15 @@ class Backend:
     def midi_learning(self):
         return 0
 
+    def midi_learn(self, i, mode):
+        """MIDI learn the controller of knob i (zynthian_gui_control.midi_learn)"""
+
+    def exit_midi_learn(self):
+        pass
+
+    def controller_options(self, i):
+        """The options menu of knob i's controller (zynthian_gui_control.controller_options)"""
+
     def cuia(self, name, params):
         return False
 
@@ -304,6 +313,15 @@ class ControlAdapter:
         pass
 
     # Actions the widgets call on the control screen
+
+    def midi_learn(self, i, mlmode=1):
+        return self._b.midi_learn(i, mlmode)
+
+    def exit_midi_learn(self):
+        return self._b.exit_midi_learn()
+
+    def controller_options(self, i=None, *args, **kw):
+        return self._b.controller_options(0 if i is None else i)
 
     def cuia_v5_zynpot_switch(self, params):
         return self._b.cuia("v5_zynpot_switch", params)

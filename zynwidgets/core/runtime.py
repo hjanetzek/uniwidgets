@@ -59,6 +59,16 @@ class Host:
         except Exception as e:
             logging.debug(f"zynwidgets: no note: {e}")
 
+    def binding(self, zctrl):
+        """The controller's MIDI binding as short text ("" if none or unknown)"""
+        try:
+            from zyngui.zynthian_midi_learn_data import binding
+            cm = self.control.zyngui.chain_manager
+            b = binding(cm, zctrl)
+            return b[0] if b else ""
+        except Exception:
+            return ""
+
     def rebuilt(self, rt):
         pass
 
@@ -115,6 +125,8 @@ class Instance:
         self._screen_key = _MISSING
         self.stats = Stats()
         self.error = ""
+        self.tool = ""              # "learn" / "options": taps learn / open options, values don't change
+        self._learn = None          # (mode, zctrl) last seen while in learn mode
 
     # Processor, size, visibility
 
@@ -124,6 +136,7 @@ class Instance:
             self.w.__dict__["_zw_state"] = {}
             self.group = 0
             self._screen_key = _MISSING
+            self.tool, self._learn = "", None
         try:
             self.zctrls = self.w.resolve(processor) or {}
         except Exception as e:
@@ -367,6 +380,8 @@ class Instance:
             return {"on": self._is_down(n)}
         if k == "tabbar":
             return {"cur": int(getattr(self.w, n.props["bind"], 0) or 0) if n.props.get("bind") else -1}
+        if k in ("learn", "options"):
+            return {"on": self.tool == k}
         if k == "section":
             return {"sel": any(self.nodes[i].group == self.group for i in self._bound_in(n))}
         if k == "meter":
@@ -380,6 +395,16 @@ class Instance:
         if k == "plot":
             return {"handles": self._handles(n)}
         return {}
+
+    def _tool_state(self, n, st):
+        """In learn mode: learning this controller, and its MIDI binding"""
+        if self.tool == "learn" and n.kind in N.BOUND:
+            z = self.zctrls.get(n.props.get("sym"))
+            if z is not None:
+                lz = self._learn[1] if self._learn else None
+                st["learn"] = lz is z
+                st["bind"] = "??" if lz is z else self.host.binding(z)
+        return st
 
     def _bound_in(self, sec):
         return [m.id for m in sec.walk() if m is not sec and m.group is not None and m.section is sec]
@@ -402,7 +427,7 @@ class Instance:
         changed = []
         for i in ids:
             if 0 <= i < len(self.nodes):
-                st = self._state(self.nodes[i])
+                st = self._tool_state(self.nodes[i], self._state(self.nodes[i]))
                 if st != self.states.get(i):
                     self.states[i] = st
                     changed.append(i)
@@ -445,6 +470,18 @@ class Instance:
             self._refresh([n.id for n in self.nodes if n.kind == "meter"])
         self._refresh([n.id for n in self.nodes if n.kind == "button" and callable(n.props.get("on"))])
         self._check_long(now)
+        if self.tool == "learn":
+            self._watch_learn()
+        if self.shown and self._bound is not None and now >= getattr(self, "_knob_check", 0.0):
+            # the control screen may have rebound the knobs (its page, a closed options menu)
+            self._knob_check = now + 0.5
+            get = getattr(self.host.control, "get_zcontroller", None)
+            try:
+                if callable(get) and tuple(get(i) for i in range(4)) != self._bound:
+                    self._bound = None
+                    self.bind_knobs()
+            except Exception:
+                pass
         if self.shown:
             self._follow_page()
         self._redraw(changed_syms=changed_syms, monitors=mons)
@@ -554,6 +591,8 @@ class Instance:
         if key == self._screen_key:
             return
         self._screen_key = key
+        if self.tool:
+            return          # (learn / options modes: the control screen changes pages itself)
         try:
             syms = [self._id_sym.get(id(z)) for z in (control.zcontrollers or [])]
         except Exception:
@@ -651,7 +690,7 @@ class Instance:
 
     def set_fraction(self, nid, f):
         n = self._node(nid)
-        if n is None or n.kind not in ("fader", "knob") or self._suppress == nid:
+        if n is None or n.kind not in ("fader", "knob") or self._suppress == nid or self.tool:
             return
         z = self.zctrls.get(n.props["sym"])
         if z is None:
@@ -661,7 +700,7 @@ class Instance:
 
     def choose(self, nid, i):
         n = self._node(nid)
-        if n is None or n.kind != "selector":
+        if n is None or n.kind != "selector" or self.tool:
             return
         z = self.zctrls.get(n.props["sym"])
         if z is None:
@@ -673,7 +712,7 @@ class Instance:
 
     def set_xy(self, nid, fx, fy):
         n = self._node(nid)
-        if n is None or n.kind != "xy" or self._suppress == nid:
+        if n is None or n.kind != "xy" or self._suppress == nid or self.tool:
             return
         self._select_node(n)
         for sym, f in ((n.props["sym"], fx), (n.props["ysym"], fy)):
@@ -683,7 +722,7 @@ class Instance:
 
     def drag_handle(self, nid, hi, px, py):
         n = self._node(nid)
-        if n is None or n.kind != "plot" or not 0 <= hi < len(n.handles) or self._suppress == nid:
+        if n is None or n.kind != "plot" or not 0 <= hi < len(n.handles) or self._suppress == nid or self.tool:
             return
         hd = n.handles[hi]
         xv, yv = n.value_at(px, py)
@@ -751,6 +790,17 @@ class Instance:
         if k == "native":
             self.host.collapse()
             return
+        if k in ("learn", "options"):
+            self.set_tool("" if self.tool == k else k)
+            return
+        if self.tool and k in N.BOUND | {"plot"}:
+            self.pressed[3] = True
+            sym = n.props.get("sym")
+            if k == "plot" and sub is not None and 0 <= sub < len(n.handles):
+                sym = n.handles[sub].x or n.handles[sub].y
+            if sym and self.zctrls.get(sym) is not None:
+                self._tool_tap(n, sym)
+            return
         if k == "pad":
             self.notes[nid] = n.props["note"]
             self.note(n.props["note"], n.props["vel"])
@@ -807,6 +857,62 @@ class Instance:
             p[3] = True
             self._fire(n, n.on_long)
 
+    # MIDI learn and controller options modes (the header's LearnButton / OptionsButton)
+
+    def set_tool(self, tool):
+        if tool == self.tool:
+            return
+        if self.tool == "learn":
+            self._call_control("exit_midi_learn")
+        self.tool = tool
+        self._learn = None
+        self._refresh([n.id for n in self.nodes if n.kind in N.BOUND or n.kind in ("learn", "options")])
+
+    def _call_control(self, name, *args):
+        f = getattr(self.host.control, name, None) if self.host.control is not None else None
+        if callable(f):
+            try:
+                f(*args)
+                return True
+            except Exception as e:
+                logging.warning(f"zynwidgets: {name}: {e}")
+        return False
+
+    def _slot_of(self, n, sym):
+        """The knob slot the controller is bound to (its group selected; else bound to knob 0)"""
+        if n.group is not None:
+            self.select_group(n.group)
+            g = self.groups[self.group]
+            if sym in g:
+                return g.index(sym)
+        self._bound = None
+        try:
+            self.host.control.set_zcontroller(0, self.zctrls[sym])
+        except Exception:
+            pass
+        return 0
+
+    def _tool_tap(self, n, sym):
+        slot = self._slot_of(n, sym)
+        if self.tool == "learn":
+            mode = getattr(self.host.control, "midi_learning", 0) or 1
+            self._call_control("midi_learn", slot, mode)
+            self._watch_learn()
+        elif self.tool == "options":
+            self._call_control("controller_options", slot)
+
+    def _watch_learn(self):
+        ctl = self.host.control
+        try:
+            mode = int(getattr(ctl, "midi_learning", 0) or 0)
+            lz = ctl.zyngui.state_manager.get_midi_learn_zctrl() if mode else None
+        except Exception:
+            mode, lz = 0, None
+        cur = (mode, lz)
+        if cur != self._learn:
+            self._learn = cur
+            self._refresh([n.id for n in self.nodes if n.kind in N.BOUND])
+
     # Knobs, switches, CUIAs
 
     def zynpot(self, i, d):
@@ -847,6 +953,9 @@ class Instance:
 
     def cuia(self, name, params=None):
         name = name.lower()
+        if name == "back" and self.tool:
+            self.set_tool("")
+            return True
         f = getattr(self.w, "cuia_" + name, None)
         if callable(f):
             r = self._call(f, params)

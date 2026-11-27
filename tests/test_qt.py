@@ -104,3 +104,28 @@ def test_fader_drag_is_local_and_throttled(app, tmp_path):
     render.settle()
     assert 2 <= len(calls) <= 6, calls          # press, a few throttled moves, the release
     assert abs(p.controllers_dict["res"].value - calls[-1]) < 1e-9
+
+
+def test_tool_mode_blocks_drags(app, tmp_path):
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    from zynwidgets import qt as zwqt
+    from zynwidgets.qt.model import DeclModel
+    path, p = mini(tmp_path)
+    m = DeclModel(zwqt.find_declaration(str(path)), adapter.ControlAdapter(T.Backend(p)))
+    v = render.view(m)
+    m.set_processor(p)
+    m.rt.set_tool("options")
+    m.refresh()
+    render.settle()
+    presses = []
+    real = m.rt.press
+    m.rt.press = lambda nid, sub=None: (presses.append(nid), real(nid, sub))
+    res = next(n for n in m.rt.nodes if n.props.get("sym") == "res")
+    x, y, w, h = res.rect
+    before = p.controllers_dict["res"].value
+    QTest.mousePress(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(x + w / 2), int(y + h * 0.3)))
+    QTest.mouseMove(v, QPoint(int(x + w / 2), int(y + h * 0.8)))
+    QTest.mouseRelease(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(x + w / 2), int(y + h * 0.8)))
+    render.settle()
+    assert presses == [res.id] and p.controllers_dict["res"].value == before

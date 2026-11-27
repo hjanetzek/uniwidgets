@@ -13,6 +13,7 @@ from zynwidgets.core.gestures import Pointer
 from zynwidgets.core.runtime import Host, Instance
 
 _classes = {}
+BOUND_KINDS = {"fader", "knob", "toggle", "selector", "xy"}
 
 
 def role_table(cfg):
@@ -99,7 +100,11 @@ class View:
         except Exception:
             return f
         if w > width > 0:
-            f = self.font(max(minimum, px * width / w), bold)
+            px = max(minimum, px * width / w)
+            f = self.font(px, bold)
+            while px > minimum and f.measure(text) > width:
+                px -= 1
+                f = self.font(px, bold)
         return f
 
     def _new(self, kind, *args, **kw):
@@ -123,6 +128,10 @@ class View:
             f = getattr(self, "_mk_" + n.kind, None)
             if f is not None:
                 self.items[n.id] = f(rt, n) or {}
+                if n.kind in BOUND_KINDS:
+                    x, y, w, h = n.rect
+                    self.items[n.id]["bind"] = self._new("text", x + w - 3, y + 3, text="", anchor="ne",
+                                                         fill=self.c("select"), font=self.font(max(8, 9 * rt.scale)))
         self.update(rt, [n.id for n in rt.nodes])
         self.draw(rt, list(rt.drawings))
 
@@ -132,8 +141,16 @@ class View:
             if n is None or i not in self.items:
                 continue
             f = getattr(self, "_up_" + n.kind, None)
+            st = rt.states.get(i, {})
             if f is not None:
-                f(rt, n, rt.states.get(i, {}), self.items[i])
+                f(rt, n, st, self.items[i])
+            it = self.items[i]
+            if "bind" in it:
+                self.cv.itemconfigure(it["bind"], text=st.get("bind", ""))
+                if st.get("learn") and "frame" in it:
+                    self.cv.itemconfigure(it["frame"], outline=self.c("select"), width=3)
+                elif "frame" in it:
+                    self.cv.itemconfigure(it["frame"], width=2)
 
     def draw(self, rt, ids):
         for i in ids:
@@ -306,6 +323,15 @@ class View:
         self._style_button(b, False, "text")
         return {}
 
+    def _mk_learn(self, rt, n):
+        return {"b": self._button(n.rect, n.props["label"])}
+
+    def _up_learn(self, rt, n, st, it):
+        self._style_button(it["b"], st.get("on"), "select")
+
+    _mk_options = _mk_learn
+    _up_options = _up_learn
+
     def _mk_label(self, rt, n):
         x, y, w, h = n.rect
         spans = n.props["spans"]
@@ -477,7 +503,7 @@ def make_class(decl):
         f.__name__ = "cuia_" + name
         return f
 
-    names = {"arrow_up", "arrow_down", "arrow_left", "arrow_right", "arrow_prev", "arrow_next"}
+    names = {"arrow_up", "arrow_down", "arrow_left", "arrow_right", "arrow_prev", "arrow_next", "back"}
     names |= {k[5:] for k in dir(decl) if k.startswith("cuia_")}
     for name in names:
         setattr(DeclHost, "cuia_" + name, _cuia(name))

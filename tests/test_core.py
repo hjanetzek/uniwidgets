@@ -294,3 +294,62 @@ def test_api_check():
     with pytest.raises(RuntimeError):
         zw.export(Future)
     assert zw.declaration(zw.export(Synth)) is Synth
+
+
+class LearnCtl(T.FakeControl):
+    """The control screen's MIDI learn and options (zynthian_gui_control / ChainControl)"""
+
+    def __init__(self, proc):
+        super().__init__(proc)
+        self.midi_learning = 0
+        self.learn_z = None
+        self.opened = []
+        sm = type("SM", (), {"get_midi_learn_zctrl": lambda s2: self.learn_z})()
+        self.zyngui = type("UI", (), {"state_manager": sm, "chain_manager": None})()
+
+    def midi_learn(self, i, mode):
+        self.midi_learning, self.learn_z = mode, self.knobs[i]
+
+    def exit_midi_learn(self):
+        self.midi_learning, self.learn_z = 0, None
+
+    def controller_options(self, i):
+        self.opened.append(self.knobs[i])
+
+
+class Tools(zw.Widget):
+    def build(self):
+        return zw.Column(zw.Header(zw.Label("T")), zw.Section("S", zw.auto("cut"), zw.auto("res"), zw.auto("env"),
+                                                             zw.auto("lfo"), zw.auto("kbd")))
+
+
+def test_learn_and_options_modes():
+    from zynwidgets.core.runtime import Instance
+    p = proc()
+    host = T.RecordingHost(LearnCtl(p))
+    rt = Instance(Tools, host)
+    rt.resize(590, 440)
+    rt.set_processor(p)
+    rt.show()
+    learn = next(n for n in rt.nodes if n.kind == "learn")
+    opts = next(n for n in rt.nodes if n.kind == "options")
+    kbd = next(n for n in rt.nodes if n.props.get("sym") == "kbd")
+    rt.press(learn.id); rt.release()
+    assert rt.tool == "learn" and rt.states[learn.id]["on"]
+    v = p.controllers_dict["kbd"].value
+    ptr = Pointer(rt)
+    g = L.fader_geom(kbd.rect)
+    ptr.down(g["cx"], g["top"]); ptr.move(g["cx"], g["bottom"]); ptr.up()
+    assert p.controllers_dict["kbd"].value == v                     # no value change
+    assert host.control.learn_z is p.controllers_dict["kbd"] and host.control.knobs[0] is p.controllers_dict["kbd"]
+    assert rt.states[kbd.id]["learn"] and rt.states[kbd.id]["bind"] == "??"
+    host.control.exit_midi_learn()                                   # a CC arrived
+    rt.tick()
+    assert not rt.states[kbd.id]["learn"] and rt.tool == "learn"
+    rt.press(opts.id); rt.release()                                  # options: learn mode off
+    assert rt.tool == "options" and not rt.states[learn.id]["on"]
+    cut = next(n for n in rt.nodes if n.props.get("sym") == "cut")
+    rt.press(cut.id); rt.release()
+    assert host.control.opened == [p.controllers_dict["cut"]] and rt.tool == "options"
+    assert rt.cuia("back") and rt.tool == ""
+    assert not rt.cuia("back")

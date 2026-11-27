@@ -39,6 +39,8 @@ def static_props(rt, n):
         p.update(title=n.props["title"], accent=_c(n.props.get("accent")), titleRole=_c(n.props.get("title_role")))
     elif k == "tabbar":
         p.update(tabs=n.props["tabs"], sub=n.props.get("sub") or [], accent=_c(n.props.get("accent")) or "select")
+    elif k in ("learn", "options"):
+        p.update(label=n.props["label"], accent="select")
     elif k in ("button", "pad", "native"):
         p.update(label=n.props["label"], accent=_c(n.props.get("accent")) or ("meter_low" if k == "pad" else "text"))
     elif k == "label":
@@ -111,6 +113,7 @@ class _QtHost(Host):
 class DeclModel(QObject):
     rebuilt = Signal()
     drawn = Signal(int)
+    toolChanged = Signal()
 
     def __init__(self, decl, control, parent=None):
         super().__init__(parent)
@@ -141,6 +144,17 @@ class DeclModel(QObject):
 
     def refresh(self, force=False):
         self.rt.tick()
+        self._tool()
+
+    def _tool(self):
+        if self.rt.tool != getattr(self, "_last_tool", ""):
+            self._last_tool = self.rt.tool
+            self.toolChanged.emit()
+
+    @Property(str, notify=toolChanged)
+    def tool(self):
+        """"learn" / "options" while the header's mode toggle is on: taps don't change values"""
+        return self.rt.tool
 
     def zynpot(self, i, d):
         return self.rt.zynpot(i, d)
@@ -149,7 +163,9 @@ class DeclModel(QObject):
         return self.rt.switch(i, t)
 
     def cuia(self, name, params=None):
-        return self.rt.cuia(name, params)
+        r = self.rt.cuia(name, params)
+        self._tool()
+        return r
 
     def hide(self):
         self.rt.hide()
@@ -231,10 +247,12 @@ class DeclModel(QObject):
     @Slot(int)
     def press(self, nid):
         self.rt.press(nid)
+        self._tool()
 
     @Slot(int, int)
     def pressSub(self, nid, sub):
         self.rt.press(nid, sub)
+        self._tool()
 
     @Slot(int)
     def release(self, nid):

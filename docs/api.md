@@ -82,11 +82,17 @@ are reference pixels. The core solves the rectangles; both backends draw at the 
 | `Pad(label, note=60, vel=100)`, `Pads(*pads)` | audition pads (note on while pressed) |
 | `TabBar(tabs, bind="tab", sub=None)` | tabs bound to a state field (or `on_tap=f(i)`) |
 | `NativeButton("Z")` | collapses the widget to zynthian's own controller pages |
+| `LearnButton("LEARN")` | MIDI learn mode: while lit, tapping a control starts MIDI learn for its controller (zynthian's chain MIDI learn); the control is framed and shows "??" until a CC binds it, and every control shows its binding (Qt; the Tk UI of upstream lacks the helper). Tap again or BACK to leave |
+| `OptionsButton("OPT")` | options mode: while lit, tapping a control opens its controller options (as a long press on zynthian's control screen). It stays lit after the menu closes, until tapped again or BACK |
+| `Header(*children)` | a row of the children plus Z, LEARN and OPT |
 | `Label(text or spans, role="text", size=0.7, align="left")` | spans: `["ULTRAMASTER ", ("KR-106", "select")]` |
 | `Meter(monitor, lo=-60, hi=0, label=None)` | a level from an output port |
 | `XY(xsym, ysym, label=None)` | a 2D pad on two controllers |
 | `Plot(x=Axis, y=Axis, draw=None, handles=[], fps=15)` | a curve area: axes in plugin units (`zw.Axis(lo, hi, grid=n or [values])`, `zw.LogAxis(lo, hi)`), grid lines, `zw.Handle(x=sym, y=sym, color, label, on_tap, on_double)` |
 | `Canvas(draw, fps=15)` | a free drawing area |
+
+While LEARN or OPT is lit (only one at a time), taps don't change values and drags don't move
+anything; the tapped control's group is selected so its knob slot is the one learned / shown.
 
 Every control binds by symbol and has `label=`, `accent=` (default: its section's accent, else
 `"select"`), `group=` (an encoder group key inside its section; default: in fours).

@@ -5,7 +5,8 @@ plain data; the runtime (runtime.py) resolves them against the processor, the la
 
 from zynwidgets.core import theme
 
-INTERACTIVE = {"fader", "knob", "selector", "toggle", "button", "pad", "tabbar", "native", "xy", "plot"}
+INTERACTIVE = {"fader", "knob", "selector", "toggle", "button", "pad", "tabbar", "native", "learn", "options", "xy",
+               "plot"}
 BOUND = {"fader", "knob", "selector", "toggle", "value", "xy"}       # kinds bound to one or two symbols
 CONTAINERS = {"row", "column", "grid", "stack", "section"}
 
@@ -189,6 +190,30 @@ class NativeButton(Node):
 
     def __init__(self, label="Z", **kw):
         super().__init__(label=str(label), **kw)
+
+
+class LearnButton(Node):
+    """MIDI learn mode: while it is on, tapping a control starts MIDI learn for its controller (as
+    zynthian's control screen); values don't change. Off (or BACK) ends it"""
+    kind = "learn"
+
+    def __init__(self, label="LEARN", **kw):
+        super().__init__(label=str(label), **kw)
+
+
+class OptionsButton(Node):
+    """Options mode: while it is on, tapping a control opens its controller options (as a long
+    press on zynthian's control screen); values don't change. It stays on until tapped again"""
+    kind = "options"
+
+    def __init__(self, label="OPT", **kw):
+        super().__init__(label=str(label), **kw)
+
+
+def Header(*children, z="Z", learn="LEARN", options="OPT", weight=1, **kw):
+    """A header row: the children, then Z, the MIDI learn and the options toggles"""
+    tools = [NativeButton(z, weight=7), LearnButton(learn, weight=11), OptionsButton(options, weight=9)]
+    return Row(*children, *tools, weight=weight, **kw)
 
 
 class Label(Node):

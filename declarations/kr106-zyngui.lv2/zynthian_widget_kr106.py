@@ -298,9 +298,9 @@ class KR106(zw.Widget):
                 c = sum(i in CONTINUOUS for i in ids)
                 widths.append(max(1.5, c + 0.55 * (len(ids) - c) + 0.5))
         return zw.Column(
-            zw.Row(zw.Label(["ULTRAMASTER ", ("KR-106", "select")], weight=42),
-                   zw.NativeButton("Z", weight=7),
-                   zw.TabBar(TABS, bind="tab", weight=51), weight=1),
+            zw.Row(zw.Label(["ULTRAMASTER ", ("KR-106", "select")], weight=32),
+                   zw.NativeButton("Z", weight=6), zw.LearnButton(weight=10), zw.OptionsButton(weight=8),
+                   zw.TabBar(TABS, bind="tab", weight=44), weight=1),
             zw.Row(*(zw.Section(title, *(self.control(i) for i in ids), accent=BAND[BAND_COLORS.get(title, "white")],
                                 weight=w)
                      for (title, ids), w in zip(sections, widths)), gap=2, weight=11))
