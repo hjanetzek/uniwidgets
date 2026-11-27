@@ -44,10 +44,10 @@ def model():
     if not os.path.isfile(TTL):
         pytest.skip("edrumsynth.ttl not found")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    from PySide6.QtCore import QCoreApplication
     import fakes
     from zynwidgets.shim import adapter
-    QCoreApplication.instance() or QCoreApplication([])
+    from zynwidgets.qt import render
+    render.app()
     proc = fakes.Processor("eDrumSynth", TTL)
     proc.engine = fakes.Engine("eDrumSynth", {})
     m = ports.create("edrumsynth", adapter.ControlAdapter(fakes.Backend(proc)))

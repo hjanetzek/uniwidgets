@@ -168,7 +168,7 @@ def fader_fraction(rect, py):
 
 def knob_geom(rect):
     x, y, w, h = rect
-    fs = max(9.0, min(w * 0.2, h * 0.09))
+    fs = max(9.0, min(w * 0.2, h * 0.06, 16.0))
     lh = fs * 1.4
     r = max(6.0, min(w, h - 2 * lh - 4) / 2 - 3)
     return {"fs": fs, "label": (x, y + 2, w, lh), "value": (x, y + h - 2 - lh, w, lh),

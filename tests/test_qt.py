@@ -1,0 +1,80 @@
+"""The Qt backend offscreen (needs PySide6; skipped without): DeclView.qml over a DeclModel, value
+changes as row updates, the semantic slots, and the shim view picking a declaration."""
+
+import os
+import textwrap
+
+import pytest
+
+pytest.importorskip("PySide6")
+
+from zynwidgets import testing as T  # noqa: E402
+from zynwidgets.qt import render  # noqa: E402
+from zynwidgets.shim import adapter  # noqa: E402
+
+from test_tk import DECL  # noqa: E402
+
+SHOTS = os.environ.get("ZW_SHOTS")
+
+
+@pytest.fixture(scope="module")
+def app():
+    return render.app()
+
+
+def mini(tmp_path):
+    path = tmp_path / "zynthian_widget_mini.py"
+    path.write_text(DECL)
+    tog = {"out": False, "min": 0, "max": 1, "default": 0, "toggled": True, "integer": True, "points": []}
+    p = T.processor_from_ports("Mini", [("cut", 0, 1, 0.5), ("res", 0, 1, 0.1), ("amp", 0, 1, 0.3)],
+                               monitors={"out": -12.0})
+    p.controllers_dict["on"] = T.Zctrl(dict(tog, symbol="on", name="On"))
+    p.engine.custom_gui_fpath = str(path)
+    return path, p
+
+
+def test_model_rows_and_slots(app, tmp_path):
+    from zynwidgets import qt as zwqt
+    from zynwidgets.qt.model import DeclModel
+    path, p = mini(tmp_path)
+    decl = zwqt.find_declaration(str(path))
+    assert decl is not None and decl.__name__ == "Mini"
+    backend = T.Backend(p)
+    m = DeclModel(decl, adapter.ControlAdapter(backend))
+    v = render.view(m)
+    m.set_processor(p)
+    render.settle()
+    rows = m.nodes.rows
+    assert len(rows) == len(m.rt.nodes) and rows[0]["nw"] > 500
+    changed = []
+    m.nodes.dataChanged.connect(lambda a, b, r: changed.append(a.row()))
+    cut = next(n for n in m.rt.nodes if n.props.get("sym") == "cut")
+    m.press(cut.id)
+    m.setFraction(cut.id, 0.8)
+    m.release(cut.id)
+    assert p.controllers_dict["cut"].value == 0.8 and cut.id in changed
+    assert all(r in (cut.id,) or m.rt.nodes[r].kind in ("section", "fader", "toggle", "knob") for r in changed)
+    assert backend.knobs[0] is p.controllers_dict["cut"]
+    p.engine.monitors["out"] = -3.0
+    m.refresh()
+    img = render.grab(v, os.path.join(SHOTS, "mini-qt.png") if SHOTS else None)
+    assert img.width() == 590
+
+
+def test_view_prefers_the_declaration(app, tmp_path):
+    from PySide6.QtCore import QObject
+    from zynwidgets.shim.qt import view as V
+    path, p = mini(tmp_path)
+
+    class CC(QObject):
+        selectMode = False
+        ui = None
+        shown = True
+        chain_manager = type("CM", (), {"processors": {p.id: p}})()
+    cc = CC()
+    tv = V.TkWidgetView(cc)
+    tv.backend = T.Backend(p)
+    tv.control = adapter.ControlAdapter(tv.backend)
+    assert tv.set_processor(p)
+    assert tv.port is not None and tv.portUrl.toLocalFile().endswith("DeclView.qml")
+    assert tv.port.rt.root is not None

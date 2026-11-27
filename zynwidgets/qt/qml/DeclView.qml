@@ -1,0 +1,293 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A zynwidgets declaration in the Qt UI: one delegate per node of the model (zynwidgets.qt.model:
+// kind, the rectangle the core solved, static props, state), from the themed components. Drags
+// stay in QML (faders, knobs, XY pads, plot handles); only the resulting values go to the
+// model, throttled. Loaded by the shim's area (TkWidgetArea.qml) like a manual port: it sets
+// model and theme.
+import QtQuick
+import ZynWidgets 1.0
+
+Rectangle {
+    id: root
+    property var model: null
+    property var theme: null
+
+    PortTheme { id: pal; src: root.theme }
+    color: pal.background
+
+    function sendSize() { if (root.model && width > 0 && height > 0) root.model.setSize(width, height) }
+    function sendTheme() {
+        if (root.model)
+            root.model.setTheme(pal.roles, pal.fontFamily, pal.textFamily)
+    }
+    onWidthChanged: sendSize()
+    onHeightChanged: sendSize()
+    onModelChanged: { sendTheme(); sendSize() }
+    onThemeChanged: sendTheme()
+
+    function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
+
+    Repeater {
+        model: root.model ? root.model.nodes : null
+        delegate: Loader {
+            id: dl
+            required property string kind
+            required property real nx
+            required property real ny
+            required property real nw
+            required property real nh
+            required property var props
+            required property var st
+            required property int nid
+            x: nx; y: ny; width: nw; height: nh
+            sourceComponent: ({
+                section: sectionC, fader: faderC, knob: knobC, toggle: toggleC, selector: selectorC,
+                tabbar: tabC, button: buttonC, pad: buttonC, native: buttonC, label: labelC,
+                value: valueC, meter: meterC, plot: plotC, canvas: canvasC, xy: xyC
+            })[kind] || null
+            onLoaded: item.d = dl
+        }
+    }
+
+    Component {
+        id: sectionC
+        Section {
+            property var d
+            th: pal
+            title: d ? d.props.title : ""
+            readonly property string acc: d ? (d.props.accent || (d.st.sel ? "select" : "button")) : "button"
+            accent: pal.c(acc)
+            titleColor: !d ? pal.text : (d.props.titleRole ? pal.c(d.props.titleRole)
+                        : (d.props.accent || d.st.sel ? pal.textOn(acc) : pal.textOff))
+        }
+    }
+    Component {
+        id: faderC
+        Fader {
+            property var d
+            th: pal
+            label: d ? d.props.label : ""
+            available: d ? d.st.avail !== false : true
+            value: d && d.st.f !== undefined ? d.st.f : 0
+            text: d ? (d.st.text || "") : ""
+            accent: pal.c(d ? d.props.accent : "")
+            selected: d ? d.st.sel === true : false
+            onPressedDown: root.model.press(d.nid)
+            onMoved: (fr) => root.model.setFraction(d.nid, fr)
+            onReleasedUp: root.model.release(d.nid)
+        }
+    }
+    Component {
+        id: knobC
+        Knob {
+            property var d
+            th: pal
+            label: d ? d.props.label : ""
+            available: d ? d.st.avail !== false : true
+            value: d && d.st.f !== undefined ? d.st.f : 0
+            text: d ? (d.st.text || "") : ""
+            accent: pal.c(d ? d.props.accent : "")
+            selected: d ? d.st.sel === true : false
+            onPressedDown: root.model.press(d.nid)
+            onMoved: (fr) => root.model.setFraction(d.nid, fr)
+            onReleasedUp: root.model.release(d.nid)
+        }
+    }
+    Component {
+        id: toggleC
+        Rectangle {
+            id: tg
+            property var d
+            color: "transparent"; radius: pal.radius
+            border.color: d && d.st.sel ? pal.frameActive : "transparent"; border.width: 2
+            TouchButton {
+                th: pal
+                anchors.centerIn: parent
+                width: parent.width - 6; height: Math.max(8, Math.min(parent.height - 6, 72))
+                text: tg.d ? tg.d.props.label : ""
+                accent: pal.c(tg.d ? tg.d.props.accent : "")
+                on: tg.d ? tg.d.st.on === true : false
+                dimmed: tg.d ? tg.d.st.avail === false : false
+                onPressedDown: root.model.press(tg.d.nid)
+                onReleasedUp: root.model.release(tg.d.nid)
+            }
+        }
+    }
+    Component {
+        id: selectorC
+        Selector {
+            property var d
+            th: pal
+            label: d ? d.props.label : ""
+            options: d ? d.props.options : []
+            columns: d && d.props.cols > 0 ? Math.min(d.props.cols, Math.max(1, options.length))
+                     : (options.length > 4 ? Math.ceil(options.length / Math.ceil(options.length / 3)) : 1)
+            current: d && d.st.cur !== undefined ? d.st.cur : -1
+            accent: pal.c(d ? d.props.accent : "")
+            selected: d ? d.st.sel === true : false
+            available: d ? d.st.avail !== false : true
+            onChosen: (n) => root.model.choose(d.nid, n)
+        }
+    }
+    Component {
+        id: tabC
+        TabBar {
+            property var d
+            th: pal
+            accent: pal.c(d ? d.props.accent : "select")
+            tabs: d ? d.props.tabs.map((t, i) => d.props.sub[i] ? t + "\n" + d.props.sub[i] : t) : []
+            current: d ? d.st.cur : 0
+            onTapped: (i) => { root.model.pressSub(d.nid, i); root.model.release(d.nid) }
+        }
+    }
+    Component {
+        id: buttonC
+        TouchButton {
+            property var d
+            th: pal
+            text: d ? d.props.label : ""
+            accent: pal.c(d ? d.props.accent : "text")
+            on: d ? d.st.on === true : false
+            onPressedDown: root.model.press(d.nid)
+            onReleasedUp: root.model.release(d.nid)
+        }
+    }
+    Component {
+        id: labelC
+        Text {
+            property var d
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: !d || d.props.align === "left" ? Text.AlignLeft
+                                 : (d.props.align === "center" ? Text.AlignHCenter : Text.AlignRight)
+            leftPadding: 2; rightPadding: 2
+            fontSizeMode: Text.Fit; minimumPixelSize: 7
+            font.pixelSize: Math.max(7, height * (d ? d.props.size : 0.7))
+            font.bold: d ? d.props.bold : true
+            font.family: d && d.props.font === "text_font" && pal.textFamily ? pal.textFamily : pal.fontFamily
+            textFormat: Text.StyledText
+            color: pal.c(d ? d.props.role : "text")
+            text: d ? d.props.spans.map(s => s[1] ? "<font color='" + pal.c(s[1]) + "'>" + root.esc(s[0]) + "</font>"
+                                                   : root.esc(s[0])).join("") : ""
+        }
+    }
+    Component {
+        id: valueC
+        Text {
+            property var d
+            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+            fontSizeMode: Text.Fit; minimumPixelSize: 7
+            font.pixelSize: Math.max(7, height * (d ? d.props.size : 0.6))
+            font.family: pal.textFamily
+            color: pal.c(d ? d.props.role : "text")
+            text: d ? (d.st.text || "") : ""
+        }
+    }
+    Component {
+        id: meterC
+        LevelMeter {
+            property var d
+            th: pal
+            value: d && d.st.f !== undefined ? d.st.f : 0
+            color: value > 0.95 ? pal.meterHigh : pal.meterLow
+            label: d ? d.props.label : ""
+        }
+    }
+    Component {
+        id: canvasC
+        ZwCanvas {
+            property var d
+            model: root.model
+            nid: d ? d.nid : -1
+        }
+    }
+    Component {
+        id: plotC
+        Panel {
+            id: pl
+            property var d
+            th: pal
+            readonly property var hs: d && d.st.handles ? d.st.handles : []
+            ZwCanvas { anchors.fill: parent; model: root.model; nid: pl.d ? pl.d.nid : -1 }
+            Repeater {
+                model: pl.hs.length
+                Handle {
+                    required property int index
+                    th: pal
+                    r: Math.max(6, Math.min(14, pl.height * 0.04))
+                    cx: ma.pressed && ma.hi === index ? ma.lx : pl.hs[index].x
+                    cy: ma.pressed && ma.hi === index ? ma.ly : pl.hs[index].y
+                    accent: pal.c(pl.hs[index].color)
+                    text: pl.hs[index].label
+                    selected: ma.pressed && ma.hi === index
+                }
+            }
+            MouseArea {
+                id: ma
+                anchors.fill: parent
+                preventStealing: true
+                property int hi: -1
+                property real lx: 0
+                property real ly: 0
+                property real sx: -1
+                property real sy: -1
+                function send() { if (hi >= 0 && (lx !== sx || ly !== sy)) { sx = lx; sy = ly; root.model.dragHandle(pl.d.nid, hi, lx, ly) } }
+                onPressed: (m) => {
+                    hi = -1
+                    var best = Math.pow(28 * Math.max(0.5, pl.height / 300), 2)
+                    for (var i = 0; i < pl.hs.length; i++) {
+                        var dd = Math.pow(pl.hs[i].x - m.x, 2) + Math.pow(pl.hs[i].y - m.y, 2)
+                        if (dd <= best) { best = dd; hi = i }
+                    }
+                    lx = m.x; ly = m.y; sx = -1; sy = -1
+                    if (hi >= 0) { root.model.pressSub(pl.d.nid, hi); send() }
+                    else root.model.press(pl.d.nid)
+                }
+                onPositionChanged: (m) => {
+                    lx = Math.max(0, Math.min(width, m.x)); ly = Math.max(0, Math.min(height, m.y))
+                    if (!throttle.running) { send(); throttle.start() }
+                }
+                onReleased: { throttle.stop(); send(); root.model.release(pl.d.nid) }
+                onCanceled: { throttle.stop(); send(); root.model.release(pl.d.nid) }
+                Timer { id: throttle; interval: 40; onTriggered: if (ma.pressed) { ma.send(); restart() } }
+            }
+        }
+    }
+    Component {
+        id: xyC
+        Panel {
+            id: xy
+            property var d
+            th: pal
+            readonly property real fx: ma2.pressed ? ma2.fx : (d ? d.st.fx : 0.5)
+            readonly property real fy: ma2.pressed ? ma2.fy : (d ? d.st.fy : 0.5)
+            Rectangle { x: 0; width: parent.width; height: 1; y: parent.height * (1 - xy.fy); color: pal.grid }
+            Rectangle { y: 0; height: parent.height; width: 1; x: parent.width * xy.fx; color: pal.grid }
+            Text {
+                x: 4; y: 4; color: pal.label; font.family: pal.textFamily
+                font.pixelSize: Math.max(9, parent.height * 0.05); text: xy.d ? xy.d.props.label : ""
+            }
+            Handle {
+                th: pal
+                r: Math.max(6, Math.min(16, xy.height * 0.04))
+                cx: xy.width * xy.fx; cy: xy.height * (1 - xy.fy)
+                accent: pal.c(xy.d ? xy.d.props.accent : "")
+                selected: ma2.pressed
+            }
+            MouseArea {
+                id: ma2
+                anchors.fill: parent
+                preventStealing: true
+                property real fx: 0.5
+                property real fy: 0.5
+                property string sent: ""
+                function upd(m) { fx = Math.max(0, Math.min(1, m.x / width)); fy = Math.max(0, Math.min(1, 1 - m.y / height)) }
+                function send() { var k = fx + "," + fy; if (k !== sent) { sent = k; root.model.setXY(xy.d.nid, fx, fy) } }
+                onPressed: (m) => { upd(m); sent = ""; root.model.press(xy.d.nid); send() }
+                onPositionChanged: (m) => { upd(m); if (!throttle2.running) { send(); throttle2.start() } }
+                onReleased: { throttle2.stop(); send(); root.model.release(xy.d.nid) }
+                onCanceled: { throttle2.stop(); send(); root.model.release(xy.d.nid) }
+                Timer { id: throttle2; interval: 40; onTriggered: if (ma2.pressed) { ma2.send(); restart() } }
+            }
+        }
+    }
+}

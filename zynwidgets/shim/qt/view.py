@@ -18,6 +18,7 @@ from PySide6.QtGui import QColor, QPainter
 from PySide6.QtQuick import QQuickPaintedItem
 
 from zynwidgets import ports
+from zynwidgets import qt as zwqt
 from zynwidgets.shim import adapter, fonts, host as _host, scheduler
 from zynwidgets.shim.qt.control import ChainControlBackend
 from zynwidgets.shim.qt.painter import Painter
@@ -69,11 +70,13 @@ class TkWidgetView(QObject):
         self._last_refresh = 0.0
         self.antialias = os.environ.get("ZYNTHIAN_QT_TK_ANTIALIAS", "1") != "0"
         self.paint_stats = _host.Stats()
-        # Manual QML ports (zynwidgets.ports) chosen over the Tk widget by plugin URI:
-        # one model per processor; _port is the one shown (None: the Tk widget on the shim)
+        # Manual QML ports (zynwidgets.ports, by plugin URI) and zynwidgets declarations (a widget
+        # module that declares one), chosen over the Tk widget: one model per processor; _port
+        # is the one shown (None: the Tk widget on the shim)
         self._ports = {}
         self._port = None
         self._port_name = ""
+        self._port_url = QUrl()
         # First-show timing (stats "show_cold" / "show_warm"): set_processor to the next frame
         self._window = None
         self._show_t0 = None
@@ -158,17 +161,35 @@ class TkWidgetView(QObject):
     def setWindow(self, window):
         self._window = window
 
-    def _show_port(self, proc):
+    def _find(self, proc):
+        """("port", name) for a manual port, ("decl", class) for a declaration, else None"""
         name = ports.find(proc)
-        if not name:
+        if name:
+            return "port", name
+        if os.environ.get("ZYNWIDGETS_DECLARATIONS", "1") != "0":
+            decl = zwqt.find_declaration(self.module_path(proc))
+            if decl is not None:
+                return "decl", decl
+        return None
+
+    def _show_port(self, proc):
+        found = self._find(proc)
+        if not found:
             return False
+        kind, what = found
+        name = what if kind == "port" else "zw:" + what.__name__
         pid = getattr(proc, "id", id(proc))
         model = self._ports.get(pid)
-        if model is None or getattr(model, "port_name", None) != name:
-            model = ports.create(name, self.control, self)
+        if model is None or getattr(model, "port_name", None) != name or \
+                (kind == "decl" and getattr(model, "decl", None) is not what):
+            if model is not None:
+                model.deleteLater()
+            model = ports.create(what, self.control, self) if kind == "port" else \
+                zwqt.create_model(what, self.control, self)
             if model is None:
                 return False
             model.port_name = name
+            model.port_url = QUrl.fromLocalFile(ports.qml_path(what) if kind == "port" else str(zwqt.DECL_QML))
             if hasattr(model, "collapse"):
                 model.collapse = self.toggleCollapsed
             self._ports[pid] = model
@@ -182,8 +203,11 @@ class TkWidgetView(QObject):
 
     def _set_port(self, model, name):
         if model is not self._port:
+            if self._port is not None and hasattr(self._port, "hide"):
+                self._port.hide()
             self._port = model
             self._port_name = name
+            self._port_url = getattr(model, "port_url", QUrl()) if model is not None else QUrl()
             self.portChanged.emit()
 
     def hide(self):
@@ -272,7 +296,7 @@ class TkWidgetView(QObject):
 
     @Property(QUrl, notify=portChanged)
     def portUrl(self):
-        return QUrl.fromLocalFile(ports.qml_path(self._port_name)) if self._port is not None else QUrl()
+        return self._port_url if self._port is not None else QUrl()
 
     @Property(str, constant=True)
     def placement(self):

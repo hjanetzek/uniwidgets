@@ -9,7 +9,6 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QCoreApplication  # noqa: E402
 
 import fakes  # noqa: E402
 from zynwidgets import ports
@@ -21,7 +20,8 @@ CASES = {"eka_press": "press/lv2/eka_press.ttl", "eka_q4": "q4/lv2/eka_q4.ttl", 
 
 @pytest.fixture(scope="module")
 def app():
-    return QCoreApplication.instance() or QCoreApplication([])
+    from zynwidgets.qt import render
+    return render.app()
 
 
 def make(name):

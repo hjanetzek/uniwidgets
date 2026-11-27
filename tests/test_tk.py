@@ -1,0 +1,93 @@
+"""The Tk backend headless: a declaration module loaded by the shim's host (as zynthian_gui_control
+would), on the tkinter stand-in; items are created once, updates are coords/itemconfigure."""
+
+import textwrap
+
+import pytest
+
+from zynwidgets import testing as T
+
+DECL = textwrap.dedent('''
+    import zynwidgets as zw
+    API = (0, 1)
+
+    class Mini(zw.Widget):
+        tab = zw.state(0)
+
+        def build(self):
+            return zw.Column(
+                zw.Row(zw.Label(["MI", ("NI", "select")]), zw.NativeButton(), zw.TabBar(["A", "B"]), weight=1),
+                zw.Row(zw.Section("ONE", zw.auto("cut"), zw.auto("res"), zw.Toggle("on"), accent=zw.Color("#c8342a")),
+                       zw.Section("TWO", zw.Knob("amp"), zw.Meter(monitor="out")), weight=6))
+
+    zynthian_widget_mini = zw.export(Mini)
+''')
+
+
+@pytest.fixture
+def mini(tmp_path):
+    path = tmp_path / "zynthian_widget_mini.py"
+    path.write_text(DECL)
+    tog = {"out": False, "min": 0, "max": 1, "default": 0, "toggled": True, "integer": True, "points": []}
+    with T.tk_standin():
+        p = T.processor_from_ports("Mini", [("cut", 0, 1, 0.5), ("res", 0, 1, 0.1), ("amp", 0, 1, 0.3)],
+                                   monitors={"out": -12.0})
+        p.controllers_dict["on"] = T.Zctrl(dict(tog, symbol="on", name="On"))
+        h, backend = T.make_host(p, (590, 440))
+        assert h.show_widget(p, str(path)), h.error
+        yield h, backend, p
+
+
+def test_created_once_then_updated(mini):
+    h, backend, p = mini
+    w = h.current
+    assert type(w).__name__ == "zynthian_widget_Mini" and w.rt.root is not None
+    store = w.widget_canvas._tks_store
+    n_items = len(store.items())
+    assert n_items > 40
+    creates = w.view.creates
+    h.update()
+    p.controllers_dict["cut"].set_value(0.9)
+    h.update()
+    assert w.view.creates == creates and len(store.items()) == n_items
+    cut = next(n for n in w.rt.nodes if n.props.get("sym") == "cut")
+    assert w.rt.states[cut.id]["f"] == 0.9
+
+
+def test_pointer_through_tk_bindings(mini):
+    h, backend, p = mini
+    w = h.current
+    from zynwidgets.core import layout as L
+    res = next(n for n in w.rt.nodes if n.props.get("sym") == "res")
+    g = L.fader_geom(res.rect)
+    h.press(g["cx"], g["top"])
+    h.motion(g["cx"], (g["top"] + g["bottom"]) / 2)
+    h.release(g["cx"], (g["top"] + g["bottom"]) / 2)
+    assert abs(p.controllers_dict["res"].value - 0.5) < 0.01
+    assert backend.knobs[0] is p.controllers_dict["cut"] and backend.knobs[2] is p.controllers_dict["on"]
+    tb = next(n for n in w.rt.nodes if n.kind == "tabbar")
+    x, y, ww, hh = L.tab_cells(tb.rect, 2)[1]
+    h.press(x + 3, y + 3)
+    h.release(x + 3, y + 3)
+    assert w.rt.w.tab == 1
+
+
+def test_monitor_and_knobs(mini):
+    h, backend, p = mini
+    w = h.current
+    meter = next(n for n in w.rt.nodes if n.kind == "meter")
+    h.update()
+    assert abs(w.rt.states[meter.id]["f"] - 48 / 60) < 1e-6
+    assert h.zynpot(0, 3)
+    assert p.controllers_dict["cut"].value > 0.5
+    assert h.cuia("arrow_right")
+    assert backend.knobs[0] is p.controllers_dict["amp"]
+
+
+def test_paint_tk_on_the_shim(mini):
+    pytest.importorskip("PySide6")
+    import os
+    h, backend, p = mini
+    shots = os.environ.get("ZW_SHOTS")
+    img = T.paint_shim(h, os.path.join(shots, "mini-tk.png") if shots else None)
+    assert img.width() == 590

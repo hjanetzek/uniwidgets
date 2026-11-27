@@ -1,0 +1,248 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The Qt backend's model: a declaration instance (the core's runtime) as a QObject for DeclView.qml.
+The nodes are a list model (one row per node: kind, rectangle, static props, state); a value
+change is a dataChanged of that row only, so a moving fader dirties one delegate. QML handles
+drags locally and calls the semantic slots (setFraction, choose, press, release, setXY,
+dragHandle) with the result, throttled; there is no Python round trip per pointer move.
+
+It is shown through the shim's view (zynwidgets.shim.qt.view.TkWidgetView) like a manual port:
+set_processor, refresh (ChainControl's 50 ms tick), zynpot, switch, cuia, stats, collapse."""
+
+import time
+
+from PySide6.QtCore import QAbstractListModel, QModelIndex, QObject, Qt, Property, Signal, Slot
+
+from zynwidgets.core import theme as T
+from zynwidgets.core.runtime import Host, Instance
+
+ROLES = {"kind": Qt.UserRole + 1, "nx": Qt.UserRole + 2, "ny": Qt.UserRole + 3, "nw": Qt.UserRole + 4,
+         "nh": Qt.UserRole + 5, "props": Qt.UserRole + 6, "st": Qt.UserRole + 7, "nid": Qt.UserRole + 8}
+ST_ROLE = ROLES["st"]
+
+
+def _c(c):
+    return "" if c is None else str(c)
+
+
+def static_props(rt, n):
+    """What a node's delegate needs besides its state (JSON-able)"""
+    k = n.kind
+    p = {}
+    if k in ("fader", "knob", "toggle", "selector", "xy", "value"):
+        p["label"] = rt.label(n)
+        p["accent"] = _c(rt.accent(n))
+    if k == "selector":
+        p["options"] = rt.options(n)
+        p["cols"] = int(n.props.get("cols") or 0)
+    elif k == "section":
+        p.update(title=n.props["title"], accent=_c(n.props.get("accent")), titleRole=_c(n.props.get("title_role")))
+    elif k == "tabbar":
+        p.update(tabs=n.props["tabs"], sub=n.props.get("sub") or [], accent=_c(n.props.get("accent")) or "select")
+    elif k in ("button", "pad", "native"):
+        p.update(label=n.props["label"], accent=_c(n.props.get("accent")) or ("meter_low" if k == "pad" else "text"))
+    elif k == "label":
+        p.update(spans=[[s, _c(c)] for s, c in n.props["spans"]], role=_c(n.props.get("role")) or "text",
+                 size=float(n.props.get("size", 0.7)), align=n.props.get("align", "left"),
+                 font=n.props.get("font", "font"), bold=bool(n.props.get("bold", True)))
+    elif k == "value":
+        p.update(role=_c(n.props.get("role")) or "text", size=float(n.props.get("size", 0.6)))
+    elif k == "meter":
+        p.update(horizontal=bool(n.props.get("horizontal")), label=n.props.get("label") or "")
+    elif k == "plot":
+        p.update(n=len(n.handles))
+    return p
+
+
+class NodeModel(QAbstractListModel):
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.rows = []
+
+    def roleNames(self):
+        return {v: k.encode() for k, v in ROLES.items()}
+
+    def rowCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(self.rows)
+
+    def data(self, index, role=Qt.DisplayRole):
+        if not index.isValid() or not 0 <= index.row() < len(self.rows):
+            return None
+        r = self.rows[index.row()]
+        for k, v in ROLES.items():
+            if v == role:
+                return r.get(k)
+        return None
+
+    def reset(self, rows):
+        self.beginResetModel()
+        self.rows = rows
+        self.endResetModel()
+
+    def set_state(self, i, st):
+        if 0 <= i < len(self.rows):
+            self.rows[i]["st"] = st
+            ix = self.index(i, 0)
+            self.dataChanged.emit(ix, ix, [ST_ROLE])
+
+
+class _QtHost(Host):
+    def __init__(self, model):
+        self.model = model
+        self.control = model.control
+
+    def collapse(self):
+        if callable(self.model.collapse):
+            self.model.collapse()
+
+    def rebuilt(self, rt):
+        self.model._rebuilt()
+
+    def changed(self, rt, ids):
+        for i in ids:
+            self.model.nodes.set_state(i, rt.states.get(i, {}))
+
+    def drawn(self, rt, ids):
+        for i in ids:
+            self.model._drawn(i)
+
+
+class DeclModel(QObject):
+    rebuilt = Signal()
+    drawn = Signal(int)
+
+    def __init__(self, decl, control, parent=None):
+        super().__init__(parent)
+        self.decl = decl
+        self.control = control
+        self.collapse = None            # set by the view: Z collapses the widget
+        self.port_name = "zw:" + decl.__name__
+        self._nodes = NodeModel(self)
+        self.stores = {}                # node id -> the shim canvas its display list is diffed onto
+        self.diffs = {}
+        self.rt = Instance(decl, _QtHost(self))
+        self.stats = self.rt.stats
+
+    @property
+    def processor(self):
+        return self.rt.processor
+
+    @property
+    def nodes_model(self):
+        return self._nodes
+
+    # The view's calls (as a manual port's)
+
+    def set_processor(self, processor):
+        if processor is not self.rt.processor or self.rt.root is None:
+            self.rt.set_processor(processor)
+        self.rt.show()
+
+    def refresh(self, force=False):
+        self.rt.tick()
+
+    def zynpot(self, i, d):
+        return self.rt.zynpot(i, d)
+
+    def switch(self, i, t):
+        return self.rt.switch(i, t)
+
+    def cuia(self, name, params=None):
+        return self.rt.cuia(name, params)
+
+    def hide(self):
+        self.rt.hide()
+
+    # The runtime's
+
+    def _rebuilt(self):
+        rt = self.rt
+        rows = []
+        for n in rt.nodes:
+            x, y, w, h = n.rect
+            rows.append({"kind": n.kind, "nx": x, "ny": y, "nw": w, "nh": h, "props": static_props(rt, n),
+                         "st": rt.states.get(n.id, {}), "nid": n.id})
+        self.stores = {}
+        self.diffs = {}
+        self._nodes.reset(rows)
+        self.rebuilt.emit()
+
+    def _drawn(self, i):
+        from zynwidgets.core.draw import CanvasDiff
+        from zynwidgets.qt.canvas import new_store
+        d = self.diffs.get(i)
+        if d is None:
+            cv = new_store()
+            self.stores[i] = cv
+            d = self.diffs[i] = CanvasDiff(cv, self.colors(), {"font": self.family, "text_font": self.text_family})
+        d.apply(self.rt.drawings.get(i, []))
+        self.drawn.emit(i)
+
+    # The theme (the display lists' roles -> colours): QML tells it
+
+    _colors = None
+    family = "Audiowide"
+    text_family = ""
+
+    def colors(self):
+        if self._colors is None:
+            from zynwidgets.tk import role_table
+            import types
+            self._colors = role_table(types.SimpleNamespace())
+        return self._colors
+
+    @Slot("QVariantMap", str, str)
+    def setTheme(self, colors, family, text_family):
+        c = {k: str(v) for k, v in colors.items() if k in T.ROLES}
+        if c and c != self._colors:
+            self._colors = dict(self.colors(), **c)
+            self.family, self.text_family = family, text_family or family
+            for d in self.diffs.values():
+                d.colors = self._colors
+                d.fonts = {"font": self.family, "text_font": self.text_family}
+                d.prev, old = [], d.ids
+                for iid in old:
+                    d.canvas.delete(iid)
+                d.ids = []
+            for i in list(self.diffs):
+                self._drawn(i)
+
+    # QML
+
+    @Property(QObject, constant=True)
+    def nodes(self):
+        return self._nodes
+
+    @Slot(float, float)
+    def setSize(self, w, h):
+        t0 = time.perf_counter()
+        self.rt.resize(w, h)
+        self.stats.add("resize", time.perf_counter() - t0)
+
+    @Slot(int, float)
+    def setFraction(self, nid, f):
+        self.rt.set_fraction(nid, f)
+
+    @Slot(int, int)
+    def choose(self, nid, i):
+        self.rt.choose(nid, i)
+
+    @Slot(int)
+    def press(self, nid):
+        self.rt.press(nid)
+
+    @Slot(int, int)
+    def pressSub(self, nid, sub):
+        self.rt.press(nid, sub)
+
+    @Slot(int)
+    def release(self, nid):
+        self.rt.release(nid)
+
+    @Slot(int, float, float)
+    def setXY(self, nid, fx, fy):
+        self.rt.set_xy(nid, fx, fy)
+
+    @Slot(int, int, float, float)
+    def dragHandle(self, nid, hi, x, y):
+        self.rt.drag_handle(nid, hi, x, y)

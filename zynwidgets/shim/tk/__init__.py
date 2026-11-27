@@ -11,6 +11,8 @@ release to the one that got the press (Tk's implicit grab)."""
 import itertools
 import logging
 
+_zynwidgets_standin = True     # (zw.export: this is not the Tk UI)
+
 from zynwidgets.shim import canvas as _canvas
 from zynwidgets.shim import colors as _colors
 from zynwidgets.shim import scheduler as _scheduler

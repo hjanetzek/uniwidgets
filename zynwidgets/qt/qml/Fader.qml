@@ -1,7 +1,7 @@
 // A vertical fader for a controller (0..1): the cap follows the finger at once (a local value
-// while dragging, the model's value otherwise), moved(fraction) on every move, as the mixer's
-// faders. Label above, value text below; a frame when selected (e.g. the encoder group).
-// GPL-3.0-or-later.
+// while dragging, the model's value otherwise); moved(fraction) on press, then at most every
+// moveMs while dragging and on release (no Python call per pointer move). Label above, value
+// text below; a frame when selected (e.g. the encoder group). GPL-3.0-or-later.
 import QtQuick
 
 Item {
@@ -14,8 +14,10 @@ Item {
     property bool selected: false
     property bool available: true
     property real fontSize: Math.max(9, Math.min(width * 0.22, height * 0.045))
+    property int moveMs: 40
     signal moved(real fraction)
     signal pressedDown()
+    signal releasedUp()
 
     readonly property real shown: ma.pressed ? ma.dragValue : value
 
@@ -90,8 +92,13 @@ Item {
         enabled: f.available
         preventStealing: true
         property real dragValue: 0
+        property real sent: -1
         function frac(my) { return Math.max(0, Math.min(1, 1 - (my - travel.y) / travel.height)) }
-        onPressed: (m) => { dragValue = frac(m.y); f.pressedDown(); f.moved(dragValue) }
-        onPositionChanged: (m) => { dragValue = frac(m.y); f.moved(dragValue) }
+        function send() { if (dragValue !== sent) { sent = dragValue; f.moved(dragValue) } }
+        onPressed: (m) => { dragValue = frac(m.y); sent = -1; f.pressedDown(); send() }
+        onPositionChanged: (m) => { dragValue = frac(m.y); if (!throttle.running) { send(); throttle.start() } }
+        onReleased: { throttle.stop(); send(); f.releasedUp() }
+        onCanceled: { throttle.stop(); send(); f.releasedUp() }
+        Timer { id: throttle; interval: f.moveMs; onTriggered: if (ma.pressed && ma.dragValue !== ma.sent) { ma.send(); restart() } }
     }
 }

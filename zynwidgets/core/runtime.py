@@ -878,6 +878,16 @@ class Instance:
             lb = getattr(z, "short_name", None) or getattr(z, "name", None) or n.props["sym"]
         return str(lb) if lb is not None else ""
 
+    def accent(self, n):
+        """A control's accent: its own, else its section's, else the theme's select"""
+        a = n.props.get("accent")
+        if a is None:
+            p = n.parent
+            while p is not None and p.kind != "section":
+                p = p.parent
+            a = p.props.get("accent") if p is not None else None
+        return a or "select"
+
     def options(self, n):
         o = n.props.get("options")
         if o:
