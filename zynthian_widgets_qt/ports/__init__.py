@@ -10,7 +10,9 @@ ZYNTHIAN_QT_WIDGET_PORTS chooses (for comparisons with the shim):
 
 Ports of dmtry3's Eka widgets (dmtry3/zynthian-eka, GPL-3.0-or-later, "Eka by dmtry3"):
 reimplementations of their function in QML; the DSP-mirroring math (transfer curve, biquads)
-follows the Eka widgets and plugin sources. GPL-3.0-or-later as the rest of this package."""
+follows the Eka widgets and plugin sources. The KR-106 port follows Nicola Sulas' (Nicolaz71)
+Ultramaster KR-106 UI (GPL-3.0-or-later): its tables are copied, its drawing is replaced by the
+generic components. GPL-3.0-or-later as the rest of this package."""
 
 import importlib
 import logging
@@ -24,6 +26,7 @@ REGISTRY = {
     EKA + "press": "eka_press",
     EKA + "q4": "eka_q4",
     EKA + "echo": "eka_echo",
+    "https://kayrock.org/kr106": "kr106",
 }
 
 _modules = {}

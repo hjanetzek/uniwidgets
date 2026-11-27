@@ -11,7 +11,7 @@ Rectangle {
     property bool on: false
     property bool dimmed: false
     property int longMs: 0
-    property real fontSize: Math.max(10, height * 0.34)
+    property real fontSize: Math.max(10, Math.min(height * 0.34, 22))
     signal tapped()
     signal longPressed()
     signal pressedDown()

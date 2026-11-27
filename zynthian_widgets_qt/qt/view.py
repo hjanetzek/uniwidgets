@@ -164,6 +164,8 @@ class TkWidgetView(QObject):
             if model is None:
                 return False
             model.port_name = name
+            if hasattr(model, "collapse"):
+                model.collapse = self.toggleCollapsed
             self._ports[pid] = model
         if self.host.current is not None:
             self.host.hide()

@@ -1,0 +1,97 @@
+// A vertical fader for a controller (0..1): the cap follows the finger at once (a local value
+// while dragging, the model's value otherwise), moved(fraction) on every move, as the mixer's
+// faders. Label above, value text below; a frame when selected (e.g. the encoder group).
+// GPL-3.0-or-later.
+import QtQuick
+
+Item {
+    id: f
+    property var th
+    property real value: 0
+    property string label: ""
+    property string text: ""
+    property color accent: th.text
+    property bool selected: false
+    property bool available: true
+    property real fontSize: Math.max(9, Math.min(width * 0.22, height * 0.045))
+    signal moved(real fraction)
+    signal pressedDown()
+
+    readonly property real shown: ma.pressed ? ma.dragValue : value
+
+    Rectangle {
+        anchors.fill: parent
+        color: "transparent"
+        radius: f.th.radius
+        border.color: f.selected ? f.th.frameActive : "transparent"
+        border.width: 2
+    }
+    Text {
+        id: lbl
+        y: 2; width: parent.width; height: f.fontSize * 1.4
+        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+        fontSizeMode: Text.HorizontalFit; minimumPixelSize: 7
+        font.pixelSize: f.fontSize; font.bold: true; font.family: f.th.textFamily
+        font.capitalization: f.th.caps ? Font.AllUppercase : Font.MixedCase
+        color: f.available ? f.th.text : f.th.label
+        text: f.label
+    }
+    Text {
+        id: val
+        anchors.bottom: parent.bottom; anchors.bottomMargin: 2
+        width: parent.width; height: f.fontSize * 1.4
+        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+        fontSizeMode: Text.HorizontalFit; minimumPixelSize: 7
+        font.pixelSize: f.fontSize * 0.9; font.family: f.th.textFamily
+        color: f.th.textOff
+        text: f.text
+    }
+    Item {
+        id: travel
+        readonly property real capH: Math.max(12, Math.min(28, f.height * 0.07))
+        x: 0; y: lbl.y + lbl.height + capH / 2 + 2
+        width: parent.width; height: val.y - y - capH / 2 - 6
+        Rectangle {   // slot
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.max(4, f.width * 0.1); height: parent.height
+            radius: width / 2
+            color: f.th.track
+        }
+        Repeater {    // scale ticks
+            model: 9
+            Rectangle {
+                required property int index
+                x: f.width * 0.18; width: f.width * 0.64; height: 1
+                y: index * travel.height / 8
+                color: f.th.divider; opacity: 0.5
+            }
+        }
+        Rectangle {   // the filled part, in the accent
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.max(4, f.width * 0.1); radius: width / 2
+            y: parent.height * (1 - f.shown); height: parent.height * f.shown
+            color: f.available ? f.accent : f.th.label
+            opacity: 0.8
+        }
+        Rectangle {   // the cap
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(f.width * 0.8, 46); height: travel.capH
+            y: parent.height * (1 - f.shown) - height / 2
+            radius: Math.min(f.th.radius, height / 3)
+            color: f.available ? f.th.button : f.th.track
+            border.color: f.available ? f.accent : f.th.label
+            border.width: 2
+            Rectangle { anchors.centerIn: parent; width: parent.width * 0.7; height: 2; color: f.available ? f.accent : f.th.label }
+        }
+    }
+    MouseArea {
+        id: ma
+        anchors.fill: parent
+        enabled: f.available
+        preventStealing: true
+        property real dragValue: 0
+        function frac(my) { return Math.max(0, Math.min(1, 1 - (my - travel.y) / travel.height)) }
+        onPressed: (m) => { dragValue = frac(m.y); f.pressedDown(); f.moved(dragValue) }
+        onPositionChanged: (m) => { dragValue = frac(m.y); f.moved(dragValue) }
+    }
+}

@@ -24,6 +24,11 @@ QtObject {
     readonly property color meterLow: v("widgetMeterLow", "#40b040")
     readonly property color meterHigh: v("widgetMeterHigh", "#e04040")
     readonly property color track: Qt.tint(panel, "#1effffff")        // empty meter / slider
+    readonly property color select: v("select", "#ff0000")           // the selected item
+    readonly property color selectText: v("selectText", "#ffffff")
+    readonly property color frameActive: v("frameActive", "#ffffff")  // the active group's frame
+    readonly property color divider: v("divider", "#666666")
+    readonly property real panelRadius: v("panelRadius", 0)
     readonly property color bypass: v("textBypassed", "#b0b0b0")
     readonly property real radius: v("radius", 3)
     readonly property bool pill: v("pillButtons", false)
