@@ -110,13 +110,36 @@ in `~/.config/zynthian/zynthian_custom_config.sh` and restarts zynthian (RESTART
 The device's zynthian-ui needs the hook (zynthian-ui branch `qt-widget-shim`, synced with its
 `tools/sync_ui.sh -H HOST -u USER -R`; the next package upgrade replaces it).
 
+## Manual QML ports
+
+`zynthian_widgets_qt/ports/` holds hand-written Qt Quick versions of some widgets; the view
+shows a port instead of the Tk widget when one is registered for the processor's plugin URI
+(`ports/__init__.py`, `REGISTRY`). Each port is a package with a model (`model.py`, a
+`ports.base.PortModel`: controllers, monitors, control pages, one state map per refresh, curves
+computed in Python per plot size), its pure logic (`logic.py`, tested without Qt) and its QML.
+Reusable QML pieces are in `ports/components/` (`PortTheme` maps zynthian-ui's `Theme` tokens,
+`Panel`, `TouchButton` with long press, `LevelMeter`, `Polyline` on Shapes, `Handle`,
+`ValueBar`, `GridLines`); zynthian-ui passes the theme to the area (`theme`, branch
+`qt-widget-shim`). Ported so far: Eka Press, Q-4 and Echo (dmtry3/zynthian-eka,
+GPL-3.0-or-later, "Eka by dmtry3"; the ports are reimplementations, the DSP-mirroring math
+follows the Eka sources).
+
+| Variable | Default | |
+|---|---|---|
+| `ZYNTHIAN_QT_WIDGET_PORTS` | 1 | `0`: no ports (the shim shows the Tk widgets); `eka_q4,eka_echo`: only those; `-eka_press`: all but those |
+
+For the software renderer, keep moving parts in few scene graph nodes (one `Shape` with a
+`PathMultiline` rather than many moving `Rectangle`s: each is a dirty region). Comparison with
+the shim: zynthian-stuff `results/2026-11-26-third-party-widgets-analysis.md`, section 11.
+
 ## Running the tests
 
 On any machine (pure Python, no Qt): `uv run --no-project --with pytest python -m pytest tests`.
 Widgets whose plugin TTL is on the LV2 path get its controllers; three Eka widgets need a
 configured zynthian (`ZYNTHIAN_WIDGET_TESTS_FULL=1`). `python tests/headless.py [widget.py...]`
 prints item counts and timings; `python tests/bench_paint.py [WxH] [widget.py...]` the paint cost
-(needs PySide6, e.g. the desktop venv).
+(needs PySide6, e.g. the desktop venv). The ports' models with fake processors:
+`uv run --no-project --with pytest --with "pyside6-essentials==6.12.*" python -m pytest tests/test_ports_qt.py`.
 
 Looks and touch are checked in the QEMU compare VMs (Tk reference next to the Qt UI):
 screenshots in zynthian-stuff `ui-parity/shots/widget-shim/`.
