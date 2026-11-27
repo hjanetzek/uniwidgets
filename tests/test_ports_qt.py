@@ -12,7 +12,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QCoreApplication  # noqa: E402
 
 import fakes  # noqa: E402
-from zynthian_widgets_qt import adapter, ports  # noqa: E402
+from zynwidgets import ports
+from zynwidgets.shim import adapter  # noqa: E402
 
 EKA = os.path.join(os.path.dirname(__file__), "..", "widgets", "eka", "plugins")
 CASES = {"eka_press": "press/lv2/eka_press.ttl", "eka_q4": "q4/lv2/eka_q4.ttl", "eka_echo": "echo/lv2/eka_echo.ttl"}

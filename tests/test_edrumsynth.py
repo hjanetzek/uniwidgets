@@ -7,8 +7,8 @@ import types
 
 import pytest
 
-from zynthian_widgets_qt import ports
-from zynthian_widgets_qt.ports.edrumsynth import logic as L
+from zynwidgets import ports
+from zynwidgets.ports.edrumsynth import logic as L
 
 TTL = os.environ.get("EDRUMSYNTH_TTL", os.path.expanduser(
     "~/bastel/cynthian/lv2/lxrdrums/edrumsynth.lv2/edrumsynth.ttl"))
@@ -46,7 +46,7 @@ def model():
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtCore import QCoreApplication
     import fakes
-    from zynthian_widgets_qt import adapter
+    from zynwidgets.shim import adapter
     QCoreApplication.instance() or QCoreApplication([])
     proc = fakes.Processor("eDrumSynth", TTL)
     proc.engine = fakes.Engine("eDrumSynth", {})

@@ -3,8 +3,8 @@
 import pytest
 
 import fakes
-from zynthian_widgets_qt import colors, fonts, loader, scheduler
-from zynthian_widgets_qt import tk
+from zynwidgets.shim import colors, fonts, loader, scheduler
+from zynwidgets.shim import tk
 
 
 @pytest.fixture(autouse=True)

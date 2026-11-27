@@ -7,7 +7,7 @@ import re
 import types
 from pathlib import Path
 
-from zynthian_widgets_qt import adapter, host, loader, scheduler
+from zynwidgets.shim import adapter, host, loader, scheduler
 
 
 def gui_config():

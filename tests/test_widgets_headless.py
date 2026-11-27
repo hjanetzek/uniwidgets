@@ -10,7 +10,7 @@ import pytest
 
 import fakes
 import headless
-from zynthian_widgets_qt import adapter, host, loader, scheduler
+from zynwidgets.shim import adapter, host, loader, scheduler
 
 WIDGETS = headless.all_widgets()
 # Need a configured zynthian (they import zyngine / zynseq, which read its config at import):
@@ -83,7 +83,7 @@ def test_modules_get_the_shim_not_tkinter(tmp_path):
                    "class zynthian_widget_probe(zynthian_widget_base.zynthian_widget_base):\n    pass\n")
     loader.set_gui_config(fakes.gui_config())
     m = loader.load(str(mod))
-    from zynthian_widgets_qt import tk, widget_base
+    from zynwidgets.shim import tk, widget_base
     assert m.TK is tk and m.FONT is tk.font and m.F2 is tk.font
     assert m.BASE is widget_base and m.CFG.color_bg == "#000000"
     import sys

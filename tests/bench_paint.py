@@ -22,8 +22,8 @@ app = QGuiApplication(sys.argv[:1])
 
 import fakes  # noqa: E402
 import headless  # noqa: E402
-from zynthian_widgets_qt import fonts, scheduler  # noqa: E402
-from zynthian_widgets_qt.qt.painter import Painter  # noqa: E402
+from zynwidgets.shim import fonts, scheduler  # noqa: E402
+from zynwidgets.shim.qt.painter import Painter  # noqa: E402
 
 fonts.set_backend(fonts.QtMetrics())
 

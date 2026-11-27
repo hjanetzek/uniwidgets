@@ -4,10 +4,10 @@ and the registry's choice by plugin URI."""
 import math
 import types
 
-from zynthian_widgets_qt import ports
-from zynthian_widgets_qt.ports.eka_echo import logic as E
-from zynthian_widgets_qt.ports.eka_press import logic as P
-from zynthian_widgets_qt.ports.eka_q4 import logic as Q
+from zynwidgets import ports
+from zynwidgets.ports.eka_echo import logic as E
+from zynwidgets.ports.eka_press import logic as P
+from zynwidgets.ports.eka_q4 import logic as Q
 
 
 def test_press_curve_below_threshold_is_unity():
