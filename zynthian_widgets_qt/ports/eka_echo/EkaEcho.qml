@@ -3,6 +3,7 @@
 // "Eka by dmtry3"): the tap map and the FX screen. Chrome from the theme, L/R and mode accents
 // from the plugin. Model: model.py.
 import QtQuick
+import QtQuick.Shapes
 import "../components"
 
 Rectangle {
@@ -23,30 +24,33 @@ Rectangle {
     color: pal.background
     onModelChanged: if (model) model.setPlot("taps", tapPanel.width, tapPanel.height)
 
-    // The wet signal ribbon (L up, R down) in an area; used in both screens
-    component Ribbon: Item {
+    // The wet signal ribbon (L up, R down) in an area; used in both screens. One Shape with a
+    // multi-segment path per side: one scene graph node (96 moving Rectangles cost the software
+    // renderer about a quarter of a core: each is a dirty region)
+    component Ribbon: Shape {
         id: rib
         property real amount: 0.25
-        Repeater {
-            model: root.s.wetL ? root.s.wetL.length : 0
-            Item {
-                required property int index
-                readonly property real xx: index * rib.width / Math.max(1, (root.s.wetL.length - 1))
-                readonly property real vl: root.s.wetL[index]
-                readonly property real vr: root.s.wetR[index]
-                Rectangle {
-                    visible: parent.vl > 0.03
-                    x: parent.xx - 1; width: 2
-                    height: parent.vl * rib.height * rib.amount; y: rib.height / 2 - height
-                    color: root.byp ? Qt.darker(pal.bypass, 3) : "#1e3852"
-                }
-                Rectangle {
-                    visible: parent.vr > 0.03
-                    x: parent.xx - 1; width: 2
-                    height: parent.vr * rib.height * rib.amount; y: rib.height / 2
-                    color: root.byp ? Qt.darker(pal.bypass, 3) : "#1a3c35"
-                }
+        function segs(vals, dir) {
+            const out = []
+            const n = vals ? vals.length : 0
+            const mid = height / 2
+            for (let i = 0; i < n; i++) {
+                if (vals[i] <= 0.03)
+                    continue
+                const x = i * width / Math.max(1, n - 1)
+                out.push([Qt.point(x, mid), Qt.point(x, mid + dir * vals[i] * height * amount)])
             }
+            return out
+        }
+        ShapePath {
+            strokeColor: root.byp ? Qt.darker(pal.bypass, 3) : "#1e3852"
+            strokeWidth: 2; fillColor: "transparent"; capStyle: ShapePath.FlatCap
+            PathMultiline { paths: rib.segs(root.s.wetL, -1) }
+        }
+        ShapePath {
+            strokeColor: root.byp ? Qt.darker(pal.bypass, 3) : "#1a3c35"
+            strokeWidth: 2; fillColor: "transparent"; capStyle: ShapePath.FlatCap
+            PathMultiline { paths: rib.segs(root.s.wetR, 1) }
         }
     }
     component Hdr: Text {
