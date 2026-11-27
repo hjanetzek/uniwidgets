@@ -1,0 +1,904 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The runtime of one declaration instance (one per processor), without UI imports: binding by
+symbol, the tree (rebuilt when what build() read changes), encoder groups and the knobs,
+navigation, following the native page, value states per node, monitors, the drawing callbacks,
+and the semantic gestures (tap, double tap, long press, value changes) both backends feed.
+
+A backend gives it a Host (the control screen, collapse, notes, the clock) and listens:
+  host.rebuilt(rt)       the tree and layout are new (rt.nodes, node.rect, rt.states)
+  host.changed(rt, ids)  these nodes' states changed (rt.states[id])
+  host.drawn(rt, ids)    these canvas / plot nodes have a new display list (rt.drawings[id])"""
+
+import logging
+import time
+
+from zynwidgets.core import binding as B
+from zynwidgets.core import layout as L
+from zynwidgets.core import nodes as N
+from zynwidgets.core.draw import Graphics
+from zynwidgets.core.widget import check_api, reset as RESET
+
+DOUBLE_SEC = 0.35
+
+
+class Stats:
+    """Calls and seconds per kind (build, update, draw), as the shim's"""
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.data = {}
+        self.t0 = time.monotonic()
+
+    def add(self, kind, seconds):
+        n, s, mx = self.data.get(kind, (0, 0.0, 0.0))
+        self.data[kind] = (n + 1, s + seconds, max(mx, seconds))
+
+    def summary(self):
+        el = max(1e-6, time.monotonic() - self.t0)
+        return {k: {"n": n, "ms": round(s / n * 1000, 3), "max_ms": round(mx * 1000, 3), "load": round(s / el, 4)}
+                for k, (n, s, mx) in self.data.items()}
+
+
+class Host:
+    """What a backend gives the runtime (override what differs)"""
+
+    control = None          # zynthian's control screen (Tk zynthian_gui_control, or the shim's adapter)
+
+    def collapse(self):
+        pass
+
+    def now(self):
+        return time.monotonic()
+
+    def send_note(self, chan, note, vel):
+        try:
+            from zyncoder.zyncore import lib_zyncore
+            lib_zyncore.ui_send_note_on(chan & 0x0F, note & 0x7F, vel & 0x7F)
+        except Exception as e:
+            logging.debug(f"zynwidgets: no note: {e}")
+
+    def rebuilt(self, rt):
+        pass
+
+    def changed(self, rt, ids):
+        pass
+
+    def drawn(self, rt, ids):
+        pass
+
+
+_MISSING = object()
+
+
+class Instance:
+
+    def __init__(self, cls, host):
+        check_api(cls)
+        self.cls = cls
+        self.host = host
+        self.w = cls()
+        self.w._rt = self
+        self.events = {"set": {}, "change": {}, "state": {}}
+        for name in dir(cls):
+            f = getattr(cls, name, None)
+            for kind, syms in getattr(f, "_zw_events", ()):
+                for s in syms:
+                    self.events[kind].setdefault(s, []).append(getattr(self.w, name))
+        self.processor = None
+        self.zctrls = {}
+        self.size = L.REF
+        self.scale = 1.0
+        self.root = None
+        self.nodes = []
+        self.states = {}
+        self.drawings = {}
+        self.groups = []            # [[sym, ...]] in page order
+        self.group = 0
+        self.by_sym = {}            # sym -> [node ids]
+        self.last = {}              # sym -> last seen value (bound, build deps, on_change)
+        self.build_deps = {}
+        self._rec = None
+        self._need_build = True
+        self._changed_state = set()
+        self.monitors = {}
+        self._monitor_t = 0.0
+        self.uses_monitors = False
+        self._draw = {}             # node id -> {"deps": {...}, "mons": {...}, "t": time, "force": bool}
+        self.pressed = None         # [node id, sub, t, consumed]
+        self._last_tap = (None, 0.0)
+        self._suppress = None       # a node whose drag is ignored until release (after a double tap)
+        self.notes = {}
+        self.shown = False
+        self._bound = None
+        self._screen_key = _MISSING
+        self.stats = Stats()
+        self.error = ""
+
+    # Processor, size, visibility
+
+    def set_processor(self, processor):
+        if processor is not self.processor:
+            self.processor = processor
+            self.w.__dict__["_zw_state"] = {}
+            self.group = 0
+            self._screen_key = _MISSING
+        try:
+            self.zctrls = self.w.resolve(processor) or {}
+        except Exception as e:
+            logging.exception(f"zynwidgets {self.cls.__name__}: resolve: {e}")
+            self.zctrls = {}
+        self._id_sym = {id(z): s for s, z in self.zctrls.items()}
+        self.monitors = {}
+        self._monitor_t = 0.0
+        self.rebuild()
+
+    def resize(self, w, h):
+        w, h = max(1.0, float(w)), max(1.0, float(h))
+        if (w, h) != self.size:
+            self.size = (w, h)
+            if self.root is not None:
+                self._layout()
+                for nid in self._draw:
+                    self._draw[nid]["force"] = True
+                self.host.rebuilt(self)
+                self._redraw(force=True)
+
+    def show(self):
+        self.shown = True
+        self._bound = None
+        self.bind_knobs()
+
+    def hide(self):
+        self.shown = False
+        self.release_all()
+
+    # Reads (recorded while build() or a draw callback runs)
+
+    def zctrl(self, sym):
+        return self.zctrls.get(sym)
+
+    def read(self, sym, default=0.0):
+        z = self.zctrls.get(sym)
+        v = B.value(z, default) if z is not None else default
+        if self._rec is not None:
+            self._rec["v"][sym] = v
+        return v
+
+    def read_monitor(self, sym, default=0.0):
+        self.uses_monitors = True
+        try:
+            v = float(self.monitors.get(sym, default))
+        except (TypeError, ValueError):
+            v = default
+        if self._rec is not None:
+            self._rec["m"][sym] = v
+        return v
+
+    def write(self, sym, value):
+        return B.write(self.zctrls.get(sym), value)
+
+    def note(self, note, vel=100):
+        try:
+            ch = self.w.note_chan()
+        except Exception:
+            ch = 0
+        self.host.send_note(ch, note, vel)
+
+    # The tree
+
+    def state_changed(self, name, value):
+        self._changed_state.add(name)
+        self._need_build = True
+        for f in self.events["state"].get(name, ()):
+            self._call(f, name, value)
+
+    def _build_tree(self):
+        self._rec = {"v": {}, "m": {}}
+        try:
+            root = self.w.build()
+        finally:
+            rec, self._rec = self._rec, None
+        if isinstance(root, (list, tuple)):
+            root = N.Column(*root)
+        if not isinstance(root, N.Node):
+            raise TypeError(f"{self.cls.__name__}.build() returned {type(root).__name__}, not a zw node")
+        return self._resolve(root), rec
+
+    def _resolve(self, node):
+        """zw.auto -> the component for the controller's kind"""
+        if node.kind == "auto":
+            sym = node.props["sym"]
+            z = self.zctrls.get(sym)
+            kw = dict(node.props)
+            kw.pop("sym")
+            k = B.kind(z) if z is not None else "fader"
+            gk = node.group_key
+            if k == "toggle":
+                n = N.Toggle(sym, group=gk, **kw)
+            elif k == "selector":
+                n = N.Selector(sym, group=gk, **kw)
+            elif k == "step":
+                n = N.Fader(sym, steps=B.choice_values(z), group=gk, **kw)
+            else:
+                n = N.Fader(sym, group=gk, **kw)
+            n.weight, n.min, n.key = node.weight, node.min, node.key
+            n.on_tap, n.on_long, n.on_double = node.on_tap, node.on_long, node.on_double
+            return n
+        node.children = [self._resolve(c) for c in node.children]
+        return node
+
+    def rebuild(self):
+        if self.processor is None:
+            return
+        t0 = time.perf_counter()
+        old_groups = self.groups
+        try:
+            root, rec = self._build_tree()
+        except Exception as e:
+            self.error = f"{type(e).__name__}: {e}"
+            logging.exception(f"zynwidgets {self.cls.__name__}.build(): {e}")
+            self._need_build = False
+            return
+        self.error = ""
+        self.build_deps = rec["v"]
+        self.root = root
+        self.nodes = list(root.walk())
+        self.by_sym = {}
+        self.uses_monitors = bool(rec["m"])
+        for i, n in enumerate(self.nodes):
+            n.id = i
+            for c in n.children:
+                c.parent = n
+            for s in self._syms(n):
+                self.by_sym.setdefault(s, []).append(i)
+            if n.kind == "meter":
+                self.uses_monitors = True
+        self.groups = self._assign_groups(root)
+        keep = self._changed_state and self._changed_state <= set(self.w.nav.keep_group)
+        if self._changed_state and not keep:
+            self.group = 0
+        elif old_groups and self.group < len(old_groups) and old_groups[self.group] in self.groups:
+            self.group = self.groups.index(old_groups[self.group])
+        self.group = B.clamp(self.group, 0, max(0, len(self.groups) - 1))
+        self._changed_state = set()
+        self._need_build = False
+        for s in set(self.by_sym) | set(self.build_deps) | set(self.events["change"]):
+            self.last[s] = self._raw(s)
+        self._draw = {n.id: {"deps": {}, "mons": {}, "t": 0.0, "force": True}
+                      for n in self.nodes if n.kind in ("canvas", "plot")}
+        self.drawings = {}
+        self._layout()
+        self.states = {n.id: self._state(n) for n in self.nodes}
+        self.stats.add("build", time.perf_counter() - t0)
+        self.host.rebuilt(self)
+        self._redraw(force=True)
+        self._bound = None
+        self.bind_knobs()
+
+    def _layout(self):
+        if self.root is not None:
+            self.scale = L.solve(self.root, self.size[0], self.size[1], self.w.margin)
+
+    @staticmethod
+    def _syms(n):
+        out = []
+        s = n.props.get("sym")
+        if s:
+            out.append(s)
+        if n.props.get("ysym"):
+            out.append(n.props["ysym"])
+        if n.kind == "plot":
+            for h in n.handles:
+                out.extend(x for x in (h.x, h.y) if x)
+        return out
+
+    def _assign_groups(self, root):
+        """Encoder groups: per section, the bound controls by group= key, else in fours"""
+        groups = []
+        for sec in root.walk():
+            if sec.kind != "section":
+                continue
+            ctl = [n for n in sec.walk() if n is not sec and n.kind in N.BOUND and n.props.get("sym")
+                   and self._section_of(n) is sec]
+            keyed, loose = {}, []
+            order = []
+            for n in ctl:
+                n.section = sec
+                gk = getattr(n, "group_key", None)
+                if gk is None:
+                    loose.append(n)
+                else:
+                    if gk not in keyed:
+                        keyed[gk] = []
+                        order.append(("k", gk))
+                    keyed[gk].append(n)
+            chunks = [loose[i:i + 4] for i in range(0, len(loose), 4)]
+            # loose chunks go where their first member stands among the keyed groups
+            entries = [(ctl.index(keyed[k][0]), keyed[k]) for _, k in order]
+            entries += [(ctl.index(c[0]), c) for c in chunks]
+            for _, members in sorted(entries, key=lambda e: e[0]):
+                gi = len(groups)
+                for n in members:
+                    n.group = gi
+                groups.append([n.props["sym"] for n in members])
+        return groups
+
+    @staticmethod
+    def _section_of(n):
+        p = n.parent
+        while p is not None and p.kind != "section":
+            p = p.parent
+        return p
+
+    # States
+
+    def _raw(self, sym):
+        z = self.zctrls.get(sym)
+        return getattr(z, "value", None) if z is not None else None
+
+    def _state(self, n):
+        k = n.kind
+        z = self.zctrls.get(n.props.get("sym")) if n.props.get("sym") else None
+        sel = n.group is not None and n.group == self.group
+        if k in ("fader", "knob"):
+            return {"f": B.fraction(z) if z is not None else 0.0, "text": B.text(z, n.props.get("fmt")),
+                    "avail": z is not None, "sel": sel}
+        if k == "toggle":
+            return {"on": z is not None and B.value(z) > B.limits(z)[0], "avail": z is not None, "sel": sel}
+        if k == "selector":
+            vals = B.choice_values(z, n.props.get("values")) if z is not None else []
+            return {"cur": B.nearest(vals, B.value(z)) if z is not None else -1, "avail": z is not None, "sel": sel}
+        if k == "value":
+            return {"text": B.text(z, n.props.get("fmt"))}
+        if k == "xy":
+            zy = self.zctrls.get(n.props.get("ysym"))
+            return {"fx": B.fraction(z) if z is not None else 0.5, "fy": B.fraction(zy) if zy is not None else 0.5,
+                    "avail": z is not None and zy is not None, "sel": sel}
+        if k == "button":
+            on = n.props.get("on")
+            try:
+                on = bool(on()) if callable(on) else bool(on)
+            except Exception:
+                on = False
+            return {"on": on, "down": self._is_down(n)}
+        if k == "pad":
+            return {"on": self._is_down(n)}
+        if k == "tabbar":
+            return {"cur": int(getattr(self.w, n.props["bind"], 0) or 0) if n.props.get("bind") else -1}
+        if k == "section":
+            return {"sel": any(self.nodes[i].group == self.group for i in self._bound_in(n))}
+        if k == "meter":
+            v = self.monitors.get(n.props["monitor"], n.props["lo"])
+            try:
+                v = float(v)
+            except (TypeError, ValueError):
+                v = n.props["lo"]
+            lo, hi = n.props["lo"], n.props["hi"]
+            return {"f": B.clamp((v - lo) / (hi - lo), 0.0, 1.0) if hi > lo else 0.0}
+        if k == "plot":
+            return {"handles": self._handles(n)}
+        return {}
+
+    def _bound_in(self, sec):
+        return [m.id for m in sec.walk() if m is not sec and m.group is not None and m.section is sec]
+
+    def _handles(self, n):
+        out = []
+        _, _, w, h = n.rect
+        for i, hd in enumerate(n.handles):
+            xv = B.value(self.zctrls.get(hd.x), n.x.denorm(0.5)) if hd.x else n.x.denorm(0.5)
+            yv = B.value(self.zctrls.get(hd.y), n.y.denorm(0.5)) if hd.y else n.y.denorm(0.5)
+            px, py = n.px(xv, yv)
+            out.append({"x": B.clamp(px, 0, w), "y": B.clamp(py, 0, h), "color": hd.color or "select",
+                        "label": hd.label or ""})
+        return out
+
+    def _is_down(self, n):
+        return self.pressed is not None and self.pressed[0] == n.id
+
+    def _refresh(self, ids):
+        changed = []
+        for i in ids:
+            if 0 <= i < len(self.nodes):
+                st = self._state(self.nodes[i])
+                if st != self.states.get(i):
+                    self.states[i] = st
+                    changed.append(i)
+        if changed:
+            self.host.changed(self, changed)
+        return changed
+
+    # The host's tick (Tk ~32 ms, Qt 50 ms)
+
+    def tick(self):
+        if self.processor is None:
+            return
+        t0 = time.perf_counter()
+        now = self.host.now()
+        if self._need_build:
+            self.rebuild()
+        changed_syms = []
+        for s, old in list(self.last.items()):
+            v = self._raw(s)
+            if v != old:
+                self.last[s] = v
+                changed_syms.append(s)
+        if any(s in self.build_deps and self._raw(s) is not None and B.value(self.zctrls[s]) != self.build_deps[s]
+               for s in changed_syms):
+            self.rebuild()
+        elif changed_syms:
+            ids = sorted({i for s in changed_syms for i in self.by_sym.get(s, ())})
+            self._refresh(ids)
+        for s in changed_syms:
+            for f in self.events["change"].get(s, ()):
+                self._call(f, s, B.value(self.zctrls.get(s)))
+        mons = False
+        if self.uses_monitors and now >= self._monitor_t:
+            self._monitor_t = now + 1.0 / max(0.5, float(self.w.monitor_hz or 10))
+            try:
+                self.monitors = self.processor.engine.get_monitors_dict() or {}
+            except Exception:
+                self.monitors = {}
+            mons = True
+            self._refresh([n.id for n in self.nodes if n.kind == "meter"])
+        self._refresh([n.id for n in self.nodes if n.kind == "button" and callable(n.props.get("on"))])
+        self._check_long(now)
+        if self.shown:
+            self._follow_page()
+        self._redraw(changed_syms=changed_syms, monitors=mons)
+        if changed_syms or mons:
+            self.stats.add("update", time.perf_counter() - t0)
+
+    # Drawing (the escape hatch)
+
+    def _redraw(self, force=False, changed_syms=(), monitors=False):
+        if not self._draw:
+            return
+        now = self.host.now()
+        done = []
+        for nid, d in self._draw.items():
+            n = self.nodes[nid]
+            fn = n.props.get("draw")
+            need = force or d["force"]
+            if not need:
+                need = any(s in d["deps"] and B.value(self.zctrls.get(s)) != d["deps"][s] for s in changed_syms)
+                if not need and monitors and d["mons"]:
+                    need = any(self.monitors.get(m, v) != v for m, v in d["mons"].items())
+                if need and now - d["t"] < 1.0 / max(1, n.props.get("fps") or 15):
+                    continue
+            if not need:
+                continue
+            t0 = time.perf_counter()
+            _, _, w, h = n.rect
+            g = Graphics(w, h, self.scale)
+            if n.kind == "plot":
+                self._plot_grid(g, n)
+            self._rec = {"v": {}, "m": {}}
+            try:
+                if callable(fn):
+                    fn(g, n)
+            except Exception as e:
+                logging.exception(f"zynwidgets {self.cls.__name__}: draw: {e}")
+            finally:
+                rec, self._rec = self._rec, None
+            if rec["m"]:
+                self.uses_monitors = True
+            d.update(deps=rec["v"], mons=rec["m"], t=now, force=False)
+            for s in rec["v"]:
+                if s not in self.last:
+                    self.last[s] = self._raw(s)
+            self.drawings[nid] = g.items
+            done.append(nid)
+            self.stats.add("draw", time.perf_counter() - t0)
+        if done:
+            self.host.drawn(self, done)
+
+    def _plot_grid(self, g, n):
+        _, _, w, h = n.rect
+        for xv in n.x.grid_values():
+            x = w * n.x.norm(xv)
+            g.line(x, 0, x, h, role="grid")
+        for yv in n.y.grid_values():
+            y = h * (1 - n.y.norm(yv))
+            g.line(0, y, w, y, role="zero" if abs(yv) < 1e-9 else "grid")
+
+    # Encoder groups and knobs
+
+    def select_group(self, gi, bind=True):
+        if not self.groups:
+            return
+        gi = int(B.clamp(gi, 0, len(self.groups) - 1))
+        if gi != self.group:
+            self.group = gi
+            self._refresh([n.id for n in self.nodes if n.group is not None or n.kind == "section"])
+        if bind:
+            self.bind_knobs()
+
+    def _select_node(self, n):
+        if n.group is not None:
+            self.select_group(n.group)
+
+    def bind_knobs(self):
+        """The four knobs follow the selected group (set_zcontroller, in both UIs)"""
+        if not self.shown or not self.groups:
+            return
+        syms = self.groups[self.group] if self.group < len(self.groups) else []
+        zs = tuple(self.zctrls.get(syms[i]) if i < len(syms) else None for i in range(4))
+        if zs == self._bound:
+            return
+        self._bound = zs
+        control = self.host.control
+        if control is None:
+            return
+        for i, z in enumerate(zs):
+            try:
+                control.set_zcontroller(i, z)
+            except Exception as e:
+                logging.debug(f"zynwidgets: set_zcontroller({i}): {e}")
+
+    def _follow_page(self):
+        """The user picked a native controller page: select the tab and group that hold it"""
+        control = self.host.control
+        try:
+            info = control.screen_info
+            key = tuple(info[:3]) if info else None
+        except Exception:
+            return
+        if self._screen_key is _MISSING:
+            self._screen_key = key
+            return
+        if key == self._screen_key:
+            return
+        self._screen_key = key
+        try:
+            syms = [self._id_sym.get(id(z)) for z in (control.zcontrollers or [])]
+        except Exception:
+            return
+        syms = {s for s in syms if s}
+        if not syms:
+            return
+        for gi, g in enumerate(self.groups):
+            if syms & set(g):
+                self.select_group(gi)
+                return
+        name = self.w.nav.updown
+        tab = self._tab_count(name)
+        if not tab:
+            return
+        cur = getattr(self.w, name)
+        st = self.w.__dict__.setdefault("_zw_state", {})
+        found = None
+        for v in range(tab):
+            if v == cur:
+                continue
+            st[name] = v
+            try:
+                root, _ = self._build_tree()
+                root_nodes = list(root.walk())
+                for i, n in enumerate(root_nodes):
+                    for c in n.children:
+                        c.parent = n
+                groups = self._assign_groups(root)
+            except Exception:
+                continue
+            finally:
+                st[name] = cur
+            for gi, g in enumerate(groups):
+                if syms & set(g):
+                    found = (v, gi)
+                    break
+            if found:
+                break
+        if found:
+            setattr(self.w, name, found[0])
+            self.rebuild()
+            self.select_group(found[1])
+
+    def _tab_count(self, name):
+        if not name or name == "group":
+            return 0
+        for n in self.nodes:
+            if n.kind == "tabbar" and n.props.get("bind") == name:
+                return len(n.props["tabs"])
+        return 0
+
+    # User changes
+
+    def _call(self, f, *args):
+        try:
+            return f(*args)
+        except Exception as e:
+            logging.exception(f"zynwidgets {self.cls.__name__}: {getattr(f, '__name__', f)}: {e}")
+            return None
+
+    def user_set(self, sym, value):
+        """A change from the user (touch, knob): on_set handlers first"""
+        z = self.zctrls.get(sym)
+        if z is None:
+            return
+        handlers = self.events["set"].get(sym)
+        write = True
+        if handlers:
+            write = False
+            for f in handlers:
+                if self._call(f, sym, value) is True:
+                    write = True
+        if write:
+            B.write(z, value)
+        self._after_user()
+
+    def _after_user(self):
+        if self._need_build:
+            self.rebuild()
+            return
+        changed = [s for s, old in self.last.items() if self._raw(s) != old]
+        # (self.last is updated by tick: on_change handlers still see the change)
+        if any(s in self.build_deps and B.value(self.zctrls.get(s)) != self.build_deps[s] for s in changed):
+            self.rebuild()
+            return
+        self._refresh(sorted({i for s in changed for i in self.by_sym.get(s, ())}))
+        self._redraw(changed_syms=changed)
+
+    def _node(self, nid):
+        return self.nodes[nid] if 0 <= nid < len(self.nodes) else None
+
+    def set_fraction(self, nid, f):
+        n = self._node(nid)
+        if n is None or n.kind not in ("fader", "knob") or self._suppress == nid:
+            return
+        z = self.zctrls.get(n.props["sym"])
+        if z is None:
+            return
+        self._select_node(n)
+        self.user_set(n.props["sym"], B.from_fraction(z, f, n.props.get("steps")))
+
+    def choose(self, nid, i):
+        n = self._node(nid)
+        if n is None or n.kind != "selector":
+            return
+        z = self.zctrls.get(n.props["sym"])
+        if z is None:
+            return
+        vals = B.choice_values(z, n.props.get("values"))
+        self._select_node(n)
+        if 0 <= i < len(vals):
+            self.user_set(n.props["sym"], vals[i])
+
+    def set_xy(self, nid, fx, fy):
+        n = self._node(nid)
+        if n is None or n.kind != "xy" or self._suppress == nid:
+            return
+        self._select_node(n)
+        for sym, f in ((n.props["sym"], fx), (n.props["ysym"], fy)):
+            z = self.zctrls.get(sym)
+            if z is not None:
+                self.user_set(sym, B.from_fraction(z, f))
+
+    def drag_handle(self, nid, hi, px, py):
+        n = self._node(nid)
+        if n is None or n.kind != "plot" or not 0 <= hi < len(n.handles) or self._suppress == nid:
+            return
+        hd = n.handles[hi]
+        xv, yv = n.value_at(px, py)
+        for sym, v in ((hd.x, xv), (hd.y, yv)):
+            z = self.zctrls.get(sym) if sym else None
+            if z is not None:
+                lo, hi_ = B.limits(z)
+                v = B.clamp(v, lo, hi_)
+                if getattr(z, "is_integer", False):
+                    v = round(v)
+                self.user_set(sym, v)
+
+    def toggle(self, nid):
+        n = self._node(nid)
+        if n is None or n.kind != "toggle":
+            return
+        z = self.zctrls.get(n.props["sym"])
+        if z is None:
+            return
+        lo, hi = B.limits(z)
+        self._select_node(n)
+        self.user_set(n.props["sym"], lo if B.value(z) > lo else hi)
+
+    def _fire(self, n, f, sub=None):
+        if f is RESET:
+            syms = self._syms(n) if n.kind != "plot" else [s for s in (n.handles[sub].x, n.handles[sub].y) if s] \
+                if sub is not None and 0 <= sub < len(n.handles) else []
+            for s in syms:
+                B.reset(self.zctrls.get(s))
+            self._after_user()
+        elif callable(f):
+            self._call(f)
+            self._after_user()
+
+    def press(self, nid, sub=None):
+        """A pointer / finger down on a node (sub: the tab, the handle)"""
+        n = self._node(nid)
+        if n is None:
+            return
+        now = self.host.now()
+        prev_id, prev_t = self._last_tap
+        dbl_f = n.on_double
+        if n.kind == "plot" and sub is not None and 0 <= sub < len(n.handles):
+            dbl_f = n.handles[sub].on_double or dbl_f
+        double = dbl_f is not None and prev_id == (nid, sub) and now - prev_t < DOUBLE_SEC
+        self.pressed = [nid, sub, now, False]
+        self._last_tap = ((nid, sub), now)
+        if double:
+            self.pressed[3] = True
+            self._last_tap = (None, 0.0)
+            self._suppress = nid
+            self._fire(n, dbl_f, sub)
+            return
+        k = n.kind
+        delayed = n.on_long is not None or (n.on_double is not None and k in ("button", "toggle"))
+        if k == "tabbar" and sub is not None:
+            bind = n.props.get("bind")
+            if n.on_tap is not None:
+                self._call(n.on_tap, int(sub))
+                self._after_user()
+            elif bind:
+                setattr(self.w, bind, int(sub))
+                self._after_user()
+            return
+        if k == "native":
+            self.host.collapse()
+            return
+        if k == "pad":
+            self.notes[nid] = n.props["note"]
+            self.note(n.props["note"], n.props["vel"])
+            self._refresh([nid])
+            if n.on_tap:
+                self._fire(n, n.on_tap)
+            return
+        if k in ("fader", "knob", "selector", "xy"):
+            self._select_node(n)
+        if k == "plot" and sub is not None and 0 <= sub < len(n.handles) and n.handles[sub].on_tap:
+            self._fire(n, n.handles[sub].on_tap)
+        if delayed:
+            self._refresh([nid])
+            return
+        if k == "toggle":
+            self.toggle(nid)
+        if n.on_tap is not None:
+            self._fire(n, n.on_tap)
+        self._refresh([nid])
+
+    def release(self, nid=None):
+        p = self.pressed
+        self.pressed = None
+        self._suppress = None
+        if p is None:
+            return
+        pid, sub, t, consumed = p
+        n = self._node(pid)
+        if n is None:
+            return
+        if n.kind == "pad" and pid in self.notes:
+            self.note(self.notes.pop(pid), 0)
+        delayed = n.on_long is not None or (n.on_double is not None and n.kind in ("button", "toggle"))
+        if delayed and not consumed:
+            if n.kind == "toggle":
+                self.toggle(pid)
+            if n.on_tap is not None:
+                self._fire(n, n.on_tap)
+        self._refresh([pid])
+
+    def release_all(self):
+        if self.pressed is not None:
+            self.release()
+        for nid, note in list(self.notes.items()):
+            self.note(note, 0)
+        self.notes = {}
+
+    def _check_long(self, now):
+        p = self.pressed
+        if p is None or p[3]:
+            return
+        n = self._node(p[0])
+        if n is not None and n.on_long is not None and now - p[2] >= (n.long_ms or 600) / 1000.0:
+            p[3] = True
+            self._fire(n, n.on_long)
+
+    # Knobs, switches, CUIAs
+
+    def zynpot(self, i, d):
+        if i not in (0, 1, 2, 3):
+            return False
+        if not self.groups:
+            return False
+        syms = self.groups[self.group]
+        if i >= len(syms) or not d:
+            return True
+        sym = syms[i]
+        z = self.zctrls.get(sym)
+        if z is None:
+            return True
+        n = self.nodes[self.by_sym[sym][0]] if self.by_sym.get(sym) else None
+        k = n.kind if n is not None else "fader"
+        if k == "toggle":
+            lo, hi = B.limits(z)
+            self.user_set(sym, hi if d > 0 else lo)
+        elif k == "selector" or (k == "fader" and n.props.get("steps")):
+            vals = B.choice_values(z, n.props.get("values") if k == "selector" else n.props.get("steps"))
+            cur = B.nearest(vals, B.value(z))
+            self.user_set(sym, vals[int(B.clamp(cur + (1 if d > 0 else -1), 0, len(vals) - 1))])
+        else:
+            try:
+                z.nudge(d)
+            except Exception:
+                lo, hi = B.limits(z)
+                B.write(z, B.clamp(B.value(z) + d * (hi - lo) / 100, lo, hi))
+            self._after_user()
+        return True
+
+    def switch(self, i, t):
+        f = getattr(self.w, "switch", None)
+        if callable(f):
+            return bool(self._call(f, i, t))
+        return False
+
+    def cuia(self, name, params=None):
+        name = name.lower()
+        f = getattr(self.w, "cuia_" + name, None)
+        if callable(f):
+            r = self._call(f, params)
+            if r:
+                self._after_user()
+                return True
+        nav = self.w.nav
+        step = {"arrow_up": -1, "arrow_down": 1, "arrow_left": -1, "arrow_right": 1,
+                "arrow_prev": -1, "arrow_next": 1}.get(name)
+        if step is None:
+            return False
+        target = nav.updown if name in ("arrow_up", "arrow_down") else nav.leftright
+        if not target:
+            return False
+        if target == "group":
+            if self.groups:
+                self.select_group((self.group + step) % len(self.groups))
+            return True
+        n = self._tab_count(target) or 0
+        cur = int(getattr(self.w, target, 0) or 0)
+        if n:
+            setattr(self.w, target, (cur + step) % n)
+        else:
+            setattr(self.w, target, max(0, cur + step))
+        self._after_user()
+        return True
+
+    # Static view properties (labels, options) the backends draw
+
+    def label(self, n):
+        lb = n.props.get("label")
+        if lb is None and n.props.get("sym"):
+            z = self.zctrls.get(n.props["sym"])
+            lb = getattr(z, "short_name", None) or getattr(z, "name", None) or n.props["sym"]
+        return str(lb) if lb is not None else ""
+
+    def options(self, n):
+        o = n.props.get("options")
+        if o:
+            return [str(x) for x in o]
+        z = self.zctrls.get(n.props.get("sym"))
+        if z is None:
+            return [str(v) for v in (n.props.get("values") or [])]
+        vals = B.choice_values(z, n.props.get("values"))
+        lb = B.labels(z)
+        if len(lb) == len(vals):
+            return lb
+        return [str(int(v)) if float(v).is_integer() else str(v) for v in vals]
+
+    # Hit testing for raw pointer events (the Tk backend; Qt's QML sends the semantic calls)
+
+    def hit(self, x, y):
+        """The topmost interactive node at x, y"""
+        for n in reversed(self.nodes):
+            if not n.interactive:
+                continue
+            nx, ny, nw, nh = n.rect
+            if nx <= x <= nx + nw and ny <= y <= ny + nh:
+                return n
+        return None

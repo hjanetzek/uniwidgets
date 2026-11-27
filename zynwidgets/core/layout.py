@@ -1,0 +1,225 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The layout solver: the node tree -> a rectangle per node, in pixels of the widget's area. Both
+backends place their items at these rectangles, so the layouts match. Sizes: weight= (share of
+the parent), min= (pixels at the reference size REF, scaled with the area); gaps and margins are
+reference pixels too. Also the components' inner geometry (a fader's travel, a selector's
+cells), which the Tk backend draws and the core's hit testing uses."""
+
+import math
+
+REF = (590.0, 440.0)      # zynthian's V5 widget area, the size declarations are designed at
+
+SLIDERS = {"fader", "knob", "meter", "xy", "plot", "canvas", "value"}
+
+
+def scale_of(w, h):
+    return max(0.25, min(w / REF[0], h / REF[1]))
+
+
+def _split(total, children, s, gap):
+    """Sizes along one axis by weight, at least min (scaled)"""
+    n = len(children)
+    avail = max(0.0, total - gap * (n - 1))
+    mins = [float(c.min or 0) * s for c in children]
+    weights = [max(0.0, c.weight) for c in children]
+    sizes = [0.0] * n
+    free = set(range(n))
+    rest = avail
+    while free:
+        wsum = sum(weights[i] for i in free) or 1.0
+        fixed = [i for i in free if rest * weights[i] / wsum < mins[i]]
+        if not fixed:
+            for i in free:
+                sizes[i] = rest * weights[i] / wsum
+            break
+        for i in fixed:
+            sizes[i] = mins[i]
+            rest -= mins[i]
+            free.discard(i)
+        rest = max(0.0, rest)
+    return sizes
+
+
+def solve(root, w, h, margin=4):
+    s = scale_of(w, h)
+    m = margin * s
+    _place(root, m, m, max(1.0, w - 2 * m), max(1.0, h - 2 * m), s)
+    return s
+
+
+def _inset(rect, d):
+    x, y, w, h = rect
+    return x + d, y + d, max(1.0, w - 2 * d), max(1.0, h - 2 * d)
+
+
+def _place(node, x, y, w, h, s):
+    node.rect = (x, y, w, h)
+    k = node.kind
+    ch = node.children
+    if not ch:
+        return
+    if k == "section":
+        _place_section(node, s)
+        return
+    if k in ("row", "column", "grid"):
+        x, y, w, h = _inset(node.rect, (node.props.get("margin") or 0) * s)
+    gap = (node.props.get("gap", 4) or 0) * s
+    if k == "row":
+        cx = x
+        for c, cw in zip(ch, _split(w, ch, s, gap)):
+            _place(c, cx, y, cw, h, s)
+            cx += cw + gap
+    elif k == "grid":
+        cols = node.props.get("cols", 2)
+        rows = math.ceil(len(ch) / cols)
+        cw = (w - gap * (cols - 1)) / cols
+        rh = (h - gap * (rows - 1)) / max(1, rows)
+        for i, c in enumerate(ch):
+            r, col = divmod(i, cols)
+            _place(c, x + col * (cw + gap), y + r * (rh + gap), cw, rh, s)
+    elif k == "stack":
+        for c in ch:
+            _place(c, x, y, w, h, s)
+    else:   # column (and any other container: stacked vertically)
+        cy = y
+        for c, chh in zip(ch, _split(h, ch, s, gap)):
+            _place(c, x, cy, w, chh, s)
+            cy += chh + gap
+
+
+def band_height(h):
+    return max(18.0, min(32.0, h * 0.07))
+
+
+def section_body(node):
+    x, y, w, h = node.rect
+    b = band_height(h)
+    return x, y + b + 4, w, max(1.0, h - b - 8)
+
+
+def _place_section(node, s):
+    bx, by, bw, bh = section_body(node)
+    ch = node.children
+    if any(c.kind in ("row", "column", "grid", "stack", "section") for c in ch):
+        gap = 4 * s
+        cy = by
+        for c, chh in zip(ch, _split(bh, ch, s, gap)):
+            _place(c, bx + 4, cy, bw - 8, chh, s)
+            cy += chh + gap
+        return
+    sliders = [c for c in ch if c.kind in SLIDERS]
+    switches = [c for c in ch if c.kind not in SLIDERS]
+    split = node.props.get("split")
+    if split is None:
+        split = 1.0 if not switches else (0.5 if len(switches) > 4 else 0.62)
+    if not switches:
+        split = 1.0
+    if not sliders:
+        split = 0.0
+    sh = bh * split
+    if sliders:
+        x = bx + 4
+        for c, cw in zip(sliders, _split(bw - 8, sliders, s, 0)):
+            _place(c, x, by, cw, sh, s)
+            x += cw
+    if switches:
+        n = len(switches)
+        cols = node.props.get("cols")
+        if cols == "row":
+            cols = n
+        elif not cols:
+            if sliders:
+                cols = math.ceil(n / 2) if n > 4 else max(1, n)
+            else:
+                cols = min(3, n) if bw > 260 * s else (min(2, n) if bw > 145 * s else 1)
+        cols = max(1, min(int(cols), n))
+        rows = math.ceil(n / cols)
+        sy = by + sh + (4 if sliders else 0)
+        gw, gh = bw - 8, max(1.0, bh - sh - (4 if sliders else 0))
+        gap = 4
+        cw = (gw - (cols - 1) * gap) / cols
+        chh = min(gh, (gh - (rows - 1) * gap) / rows)
+        for i, c in enumerate(switches):
+            r, col = divmod(i, cols)
+            _place(c, bx + 4 + col * (cw + gap), sy + r * (chh + gap), cw, chh, s)
+
+
+# The components' inner geometry (the QML components follow the same proportions)
+
+
+def fader_geom(rect):
+    x, y, w, h = rect
+    fs = max(9.0, min(w * 0.22, h * 0.045))
+    lh = fs * 1.4
+    cap = max(12.0, min(28.0, h * 0.07))
+    top = y + 2 + lh + cap / 2 + 2
+    bottom = y + h - 2 - lh - cap / 2 - 6
+    if bottom < top + 4:
+        bottom = top + 4
+    return {"fs": fs, "label": (x, y + 2, w, lh), "value": (x, y + h - 2 - lh, w, lh), "top": top,
+            "bottom": bottom, "cap": cap, "cx": x + w / 2, "slot": max(4.0, w * 0.1),
+            "cap_w": min(w * 0.8, 46.0)}
+
+
+def fader_fraction(rect, py):
+    g = fader_geom(rect)
+    return max(0.0, min(1.0, (g["bottom"] - py) / (g["bottom"] - g["top"])))
+
+
+def knob_geom(rect):
+    x, y, w, h = rect
+    fs = max(9.0, min(w * 0.2, h * 0.09))
+    lh = fs * 1.4
+    r = max(6.0, min(w, h - 2 * lh - 4) / 2 - 3)
+    return {"fs": fs, "label": (x, y + 2, w, lh), "value": (x, y + h - 2 - lh, w, lh),
+            "cx": x + w / 2, "cy": y + 2 + lh + (h - 4 - 2 * lh) / 2, "r": r}
+
+
+def selector_cols(n, cols=None):
+    if cols:
+        return max(1, min(int(cols), n or 1))
+    return math.ceil(n / math.ceil(n / 3)) if n > 4 else 1
+
+
+def selector_geom(rect, n, cols=None, label=True):
+    x, y, w, h = rect
+    fs = max(9.0, min(16.0, h * 0.12))
+    lh = fs * 1.4 if label else 0.0
+    cols = selector_cols(n, cols)
+    rows = max(1, math.ceil(n / cols))
+    gx, gy = x + 4, y + 2 + lh + 2
+    gw, gh = w - 8, max(1.0, h - (2 + lh + 2) - 4)
+    gap = 3
+    cw = (gw - (cols - 1) * gap) / cols
+    chh = min(56.0, (gh - (rows - 1) * gap) / rows)
+    cells = []
+    for i in range(n):
+        r, c = divmod(i, cols)
+        cells.append((gx + c * (cw + gap), gy + r * (chh + gap), cw, chh))
+    return {"fs": fs, "label": (x, y + 2, w, lh), "cells": cells}
+
+
+def tab_cells(rect, n, gap=4):
+    x, y, w, h = rect
+    n = max(1, n)
+    cw = (w - (n - 1) * gap) / n
+    return [(x + i * (cw + gap), y, cw, h) for i in range(n)]
+
+
+def toggle_geom(rect):
+    x, y, w, h = rect
+    bh = max(8.0, min(h - 6, 72.0))
+    return x + 3, y + (h - bh) / 2, max(4.0, w - 6), bh
+
+
+def hit_cell(cells, px, py):
+    for i, (x, y, w, h) in enumerate(cells):
+        if x <= px <= x + w and y <= py <= y + h:
+            return i
+    # the nearest cell (touches between segments still count)
+    best, bd = -1, None
+    for i, (x, y, w, h) in enumerate(cells):
+        d = (max(x - px, 0, px - x - w)) ** 2 + (max(y - py, 0, py - y - h)) ** 2
+        if bd is None or d < bd:
+            best, bd = i, d
+    return best

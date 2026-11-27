@@ -1,0 +1,352 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The node tree a declaration's build() returns: layout containers and components. Nodes are
+plain data; the runtime (runtime.py) resolves them against the processor, the layout solver
+(layout.py) gives them rectangles and the backends draw them."""
+
+from zynwidgets.core import theme
+
+INTERACTIVE = {"fader", "knob", "selector", "toggle", "button", "pad", "tabbar", "native", "xy", "plot"}
+BOUND = {"fader", "knob", "selector", "toggle", "value", "xy"}       # kinds bound to one or two symbols
+CONTAINERS = {"row", "column", "grid", "stack", "section"}
+
+
+class Node:
+    kind = "node"
+
+    def __init__(self, *children, weight=1.0, min=0, key=None, on_tap=None, on_long=None, on_double=None,
+                 long_ms=600, **props):
+        flat = []
+        for c in children:
+            if c is None or c is False:
+                continue
+            if isinstance(c, (list, tuple)):
+                flat.extend(x for x in c if x is not None and x is not False)
+            else:
+                flat.append(c)
+        for c in flat:
+            if not isinstance(c, Node):
+                raise TypeError(f"{type(self).__name__}: a child is {type(c).__name__}, not a zw node")
+        self.children = flat
+        self.weight = float(weight)
+        self.min = min
+        self.key = key
+        self.on_tap = on_tap
+        self.on_long = on_long
+        self.on_double = on_double
+        self.long_ms = long_ms
+        self.props = props
+        # set by the runtime
+        self.id = -1
+        self.rect = (0.0, 0.0, 0.0, 0.0)
+        self.parent = None
+        self.group = None            # encoder group index (bound controls)
+        self.section = None          # the Section node it is in
+
+    def __repr__(self):
+        return f"<{self.kind} {self.props.get('sym') or self.props.get('title') or self.props.get('label') or ''} {self.rect}>"
+
+    @property
+    def interactive(self):
+        return self.kind in INTERACTIVE or bool(self.on_tap or self.on_long or self.on_double)
+
+    def walk(self):
+        yield self
+        for c in self.children:
+            yield from c.walk()
+
+
+# Layout
+
+
+class Row(Node):
+    """Children side by side; widths by weight= (min= pixels at the 590x440 reference)"""
+    kind = "row"
+
+    def __init__(self, *children, gap=4, margin=0, **kw):
+        super().__init__(*children, gap=gap, margin=margin, **kw)
+
+
+class Column(Node):
+    """Children one below the other; heights by weight="""
+    kind = "column"
+
+    def __init__(self, *children, gap=4, margin=0, **kw):
+        super().__init__(*children, gap=gap, margin=margin, **kw)
+
+
+class Grid(Node):
+    """Children in rows of cols cells"""
+    kind = "grid"
+
+    def __init__(self, *children, cols=2, gap=4, margin=0, **kw):
+        super().__init__(*children, cols=max(1, int(cols)), gap=gap, margin=margin, **kw)
+
+
+class Stack(Node):
+    """Children on top of each other, each filling the area"""
+    kind = "stack"
+
+
+class Spacer(Node):
+    kind = "spacer"
+
+    def __init__(self, weight=1.0, **kw):
+        super().__init__(weight=weight, **kw)
+
+
+class Section(Node):
+    """A titled frame with an accent band, and an encoder group (or several: the controls'
+    group= keys, else chunks of four). Its controls: faders and knobs in a row on top, switches
+    and selectors in a grid below (split: the faders' share of the height, cols: the switch
+    columns, "row": all in one row)."""
+    kind = "section"
+
+    def __init__(self, title, *children, accent=None, title_role=None, split=None, cols=None, **kw):
+        super().__init__(*children, title=str(title), accent=theme.check(accent, "accent"),
+                         title_role=theme.check(title_role, "title_role"), split=split, cols=cols, **kw)
+
+
+# Components
+
+
+def _bound(cls_kind):
+    class _B(Node):
+        kind = cls_kind
+
+        def __init__(self, sym, label=None, accent=None, group=None, **kw):
+            super().__init__(sym=sym, label=label, accent=theme.check(accent, "accent"), **kw)
+            self.group_key = group
+    return _B
+
+
+class Fader(_bound("fader")):
+    """A fader on a controller: label above, value text below (fmt(value, zctrl) -> str),
+    steps= snaps (default: the zctrl's enum values for an enum)"""
+
+    def __init__(self, sym, label=None, fmt=None, steps=None, horizontal=False, **kw):
+        super().__init__(sym, label=label, fmt=fmt, steps=steps, horizontal=horizontal, **kw)
+
+
+class Knob(_bound("knob")):
+    """A rotary control (vertical drag)"""
+
+    def __init__(self, sym, label=None, fmt=None, **kw):
+        super().__init__(sym, label=label, fmt=fmt, **kw)
+
+
+class Selector(_bound("selector")):
+    """All options as segments, the current one lit (options: labels, values: the controller
+    values, default: the zctrl's enum)"""
+
+    def __init__(self, sym, options=None, values=None, label=None, cols=None, **kw):
+        super().__init__(sym, label=label, options=options, values=values, cols=cols, **kw)
+
+
+class Toggle(_bound("toggle")):
+    """An on/off button on a controller"""
+
+
+class Value(_bound("value")):
+    """A controller's value as text"""
+
+    def __init__(self, sym, label=None, fmt=None, role="text", size=0.6, **kw):
+        super().__init__(sym, label=label, fmt=fmt, role=theme.check(role), size=size, **kw)
+
+
+class Button(Node):
+    """A button (on_tap, on_long, on_double); on: a callable -> bool (lit), evaluated per tick"""
+    kind = "button"
+
+    def __init__(self, label, on=None, accent=None, **kw):
+        super().__init__(label=str(label), on=on, accent=theme.check(accent, "accent"), **kw)
+
+
+class Pad(Node):
+    """An audition pad: note on while pressed (on the processor's channel)"""
+    kind = "pad"
+
+    def __init__(self, label, note=60, vel=100, accent="meter_low", **kw):
+        super().__init__(label=str(label), note=int(note), vel=int(vel), accent=theme.check(accent, "accent"), **kw)
+
+
+def Pads(*pads, gap=4, **kw):
+    """Pads in a row"""
+    return Row(*pads, gap=gap, **kw)
+
+
+class TabBar(Node):
+    """Tabs bound to a state field (bind="tab"): a tap sets it; sub: a second line per tab"""
+    kind = "tabbar"
+
+    def __init__(self, tabs, bind="tab", sub=None, accent=None, **kw):
+        super().__init__(tabs=[str(t) for t in tabs], bind=bind, sub=[str(s) for s in sub] if sub else None,
+                         accent=theme.check(accent, "accent"), **kw)
+
+
+class NativeButton(Node):
+    """Collapses the widget to the native controller pages (zynthian's own list)"""
+    kind = "native"
+
+    def __init__(self, label="Z", **kw):
+        super().__init__(label=str(label), **kw)
+
+
+class Label(Node):
+    """Static text; text may be a list of spans: "plain" or (text, role / zw.Color)"""
+    kind = "label"
+
+    def __init__(self, text, role="text", size=0.7, align="left", font="font", bold=True, **kw):
+        spans = text if isinstance(text, (list, tuple)) else [text]
+        spans = [(s, None) if isinstance(s, str) else (str(s[0]), theme.check(s[1])) for s in spans]
+        super().__init__(spans=spans, role=theme.check(role), size=size, align=align, font=font, bold=bold, **kw)
+
+    @property
+    def text(self):
+        return "".join(s for s, _ in self.props["spans"])
+
+
+class Meter(Node):
+    """A level from a monitor (an output port) in lo..hi (dB by default)"""
+    kind = "meter"
+
+    def __init__(self, monitor, lo=-60.0, hi=0.0, label=None, horizontal=False, **kw):
+        super().__init__(monitor=monitor, lo=float(lo), hi=float(hi), label=label, horizontal=horizontal, **kw)
+
+
+class Axis:
+    """A linear axis lo..hi (grid: lines, or a list of values)"""
+
+    log = False
+
+    def __init__(self, lo, hi, grid=0, label=None):
+        self.lo, self.hi = float(lo), float(hi)
+        self.grid = grid
+        self.label = label
+
+    def norm(self, v):
+        span = self.hi - self.lo
+        return (float(v) - self.lo) / span if span else 0.0
+
+    def denorm(self, f):
+        return self.lo + float(f) * (self.hi - self.lo)
+
+    def samples(self, n):
+        n = max(2, int(n))
+        return [self.denorm(i / (n - 1)) for i in range(n)]
+
+    def grid_values(self):
+        if isinstance(self.grid, (list, tuple)):
+            return [float(v) for v in self.grid]
+        n = int(self.grid or 0)
+        return [self.denorm(i / n) for i in range(1, n)] if n > 1 else []
+
+
+class LogAxis(Axis):
+    log = True
+
+    def __init__(self, lo, hi, grid=None, label=None):
+        super().__init__(lo, hi, grid, label)
+        if self.lo <= 0:
+            raise ValueError("LogAxis: lo must be > 0")
+
+    def norm(self, v):
+        import math
+        v = max(float(v), 1e-12)
+        return math.log(v / self.lo) / math.log(self.hi / self.lo)
+
+    def denorm(self, f):
+        return self.lo * (self.hi / self.lo) ** float(f)
+
+    def grid_values(self):
+        if isinstance(self.grid, (list, tuple)):
+            return [float(v) for v in self.grid]
+        out, d = [], 1.0
+        while d <= self.hi:
+            for m in (1, 2, 5):
+                v = m * d
+                if self.lo < v < self.hi:
+                    out.append(v)
+            d *= 10
+        return out
+
+
+class Handle:
+    """A draggable point of a Plot on one or two controllers (x=, y= symbols)"""
+
+    def __init__(self, x=None, y=None, color=None, label=None, on_tap=None, on_double=None):
+        self.x, self.y = x, y
+        self.color = theme.check(color, "handle colour")
+        self.label = label
+        self.on_tap, self.on_double = on_tap, on_double
+
+
+class Plot(Node):
+    """A curve area: axes in plugin units, grid lines, handles, and draw(g, plot) for the curve"""
+    kind = "plot"
+
+    def __init__(self, x=None, y=None, draw=None, handles=(), fps=15, **kw):
+        super().__init__(draw=draw, fps=fps, **kw)
+        self.x = x or Axis(0, 1)
+        self.y = y or Axis(0, 1)
+        self.handles = list(handles)
+
+    # node pixels <-> axis units (rect set by the solver)
+
+    def px(self, xv, yv):
+        x, y, w, h = self.rect
+        return w * self.x.norm(xv), h * (1.0 - self.y.norm(yv))
+
+    def map(self, xs, ys):
+        """[x0, y0, x1, y1, ...] in node pixels, ys clamped to the plot"""
+        _, _, w, h = self.rect
+        out = []
+        for xv, yv in zip(xs, ys):
+            out.append(w * self.x.norm(xv))
+            out.append(h * (1.0 - min(1.0, max(0.0, self.y.norm(yv)))))
+        return out
+
+    def map_fill(self, xs, ys, base=None):
+        """A polygon under the curve down to base (default: the axis' lower end)"""
+        _, _, w, h = self.rect
+        b = self.y.lo if base is None else base
+        by = h * (1.0 - min(1.0, max(0.0, self.y.norm(b))))
+        pts = self.map(xs, ys)
+        if not pts:
+            return []
+        return [pts[0], by] + pts + [pts[-2], by]
+
+    def value_at(self, px, py):
+        """Node pixels -> (x value, y value)"""
+        _, _, w, h = self.rect
+        fx = min(1.0, max(0.0, px / w)) if w else 0.0
+        fy = min(1.0, max(0.0, 1.0 - py / h)) if h else 0.0
+        return self.x.denorm(fx), self.y.denorm(fy)
+
+
+class XY(Node):
+    """A 2D pad on two controllers"""
+    kind = "xy"
+
+    def __init__(self, xsym, ysym, label=None, accent=None, **kw):
+        super().__init__(sym=xsym, ysym=ysym, label=label, accent=theme.check(accent, "accent"), **kw)
+
+
+class Canvas(Node):
+    """The escape hatch: draw(g, node) into a display list (draw.Graphics)"""
+    kind = "canvas"
+
+    def __init__(self, draw, fps=15, **kw):
+        super().__init__(draw=draw, fps=fps, **kw)
+
+
+class Auto(Node):
+    """zw.auto(sym): the component the controller's kind asks for (resolved by the runtime)"""
+    kind = "auto"
+
+    def __init__(self, sym, label=None, group=None, **kw):
+        super().__init__(sym=sym, label=label, **kw)
+        self.group_key = group
+
+
+def auto(sym, label=None, group=None, **kw):
+    return Auto(sym, label=label, group=group, **kw)

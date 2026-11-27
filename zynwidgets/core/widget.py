@@ -1,0 +1,222 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The declaration side: zw.Widget (the class a widget file derives), zw.state, zw.Nav, the event
+decorators and zw.export. A Widget instance is driven by a runtime (runtime.Instance), which
+the host UI's backend creates; the widget's methods below forward to it."""
+
+import sys
+
+API = (0, 1)        # the declaration API this library implements: (major, minor); 0.x until it is frozen
+
+
+class state:
+    """A per-instance state field (tab = zw.state(0)); setting it rebuilds the tree"""
+
+    def __init__(self, default=0):
+        self.default = default
+        self.name = None
+
+    def __set_name__(self, owner, name):
+        self.name = name
+
+    def __get__(self, obj, owner=None):
+        if obj is None:
+            return self
+        return obj.__dict__.get("_zw_state", {}).get(self.name, self.default)
+
+    def __set__(self, obj, value):
+        st = obj.__dict__.setdefault("_zw_state", {})
+        if st.get(self.name, self.default) == value:
+            return
+        st[self.name] = value
+        rt = obj.__dict__.get("_rt")
+        if rt is not None:
+            rt.state_changed(self.name, value)
+
+
+class Nav:
+    """The arrows: updown / leftright = a state field name (cycles it), "group" (the encoder
+    groups) or None (not handled). keep_group: states whose change keeps the selected group
+    (by index); any other state change selects the first group of the new tree."""
+
+    def __init__(self, updown="tab", leftright="group", keep_group=()):
+        self.updown, self.leftright = updown, leftright
+        self.keep_group = tuple(keep_group)
+
+
+def _mark(kind, syms):
+    def deco(f):
+        f.__dict__.setdefault("_zw_events", []).append((kind, tuple(syms)))
+        return f
+    return deco
+
+
+def on_set(*syms):
+    """A user change of these controllers (touch, knob) before it is written: f(self, sym, value);
+    return True to have the library write it as well"""
+    return _mark("set", syms)
+
+
+def on_change(*syms):
+    """After any change of these controllers (also MIDI, presets): f(self, sym, value)"""
+    return _mark("change", syms)
+
+
+def on_state(*names):
+    """After a state field changed: f(self, name, value)"""
+    return _mark("state", names)
+
+
+class _Reset:
+    """on_double=zw.reset: the node's controller(s) back to their defaults"""
+
+    def __repr__(self):
+        return "zw.reset"
+
+
+reset = _Reset()
+
+
+def select(widget, **states):
+    """on_tap=zw.select(self, band=1): set state fields"""
+    def f():
+        for k, v in states.items():
+            setattr(widget, k, v)
+    return f
+
+
+class Widget:
+    """Derive, set title / nav / tables, write build(self) -> node tree."""
+
+    API = API
+    title = ""
+    nav = Nav()
+    monitor_hz = 10
+    multi_instance = True
+    hide_on_select = True
+    margin = 4
+
+    def build(self):
+        raise NotImplementedError
+
+    # Optional: map symbols -> zctrls yourself (default: processor.controllers_dict)
+    def resolve(self, processor):
+        try:
+            return dict(processor.controllers_dict)
+        except (AttributeError, TypeError):
+            return {}
+
+    def note_chan(self):
+        """The MIDI channel (0-based) of self.note() / pads (default: the processor's)"""
+        ch = getattr(self.processor, "midi_chan", None)
+        try:
+            ch = int(ch)
+        except (TypeError, ValueError):
+            return 0
+        return ch if 0 <= ch < 16 else 0
+
+    # Values and actions (forwarded to the runtime)
+
+    @property
+    def processor(self):
+        rt = self.__dict__.get("_rt")
+        return rt.processor if rt else None
+
+    def zctrl(self, sym):
+        return self._rt.zctrl(sym)
+
+    def value(self, sym, default=0.0):
+        return self._rt.read(sym, default)
+
+    def values(self, *syms):
+        return tuple(self._rt.read(s, 0.0) for s in syms)
+
+    def set(self, sym, value):
+        return self._rt.write(sym, value)
+
+    def monitor(self, sym, default=0.0):
+        return self._rt.read_monitor(sym, default)
+
+    def note(self, note, vel=100):
+        self._rt.note(note, vel)
+
+    def collapse(self):
+        self._rt.host.collapse()
+
+    @property
+    def group(self):
+        return self._rt.group
+
+    def select_group(self, i):
+        self._rt.select_group(i)
+
+
+def _api_ok(api):
+    try:
+        major, minor = api
+    except (TypeError, ValueError):
+        return False
+    return major == API[0] and minor <= API[1]
+
+
+def check_api(cls):
+    api = getattr(cls, "API", None)
+    mod = sys.modules.get(cls.__module__)
+    api = getattr(mod, "API", api) if mod is not None and api is API else api
+    if not _api_ok(api):
+        raise RuntimeError(f"{cls.__name__} needs zynwidgets API {api}, this zynwidgets has {API[0]}.{API[1]}")
+
+
+def _tk_ui():
+    """The Tk UI is running (real tkinter loaded and zynthian's Tk widget base importable)"""
+    tk = sys.modules.get("tkinter")
+    if tk is None or not hasattr(tk, "Tk") or getattr(tk, "_zynwidgets_standin", False):
+        return False
+    try:
+        import zyngui.zynthian_widget_base  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def export(cls):
+    """The module's widget class for zynthian: a Tk widget (zynthian_widget_base subclass) in the
+    Tk UI; elsewhere a placeholder that makes one on first use. Both carry __zw_decl__ (the Qt
+    hook draws the declaration natively). Also sets the module's MULTI_INSTANCE."""
+    if not (isinstance(cls, type) and issubclass(cls, Widget)):
+        raise TypeError("zw.export needs a zw.Widget subclass")
+    check_api(cls)
+    try:
+        g = sys._getframe(1).f_globals
+        g.setdefault("MULTI_INSTANCE", bool(cls.multi_instance))
+        if "API" in g and getattr(cls, "API", API) is API:
+            cls.API = g["API"]
+            check_api(cls)
+    except (AttributeError, ValueError):
+        pass
+    if _tk_ui():
+        from zynwidgets.tk import make_class
+        return make_class(cls)
+
+    class Export:
+        __zw_decl__ = cls
+
+        def __new__(klass, *args, **kw):
+            from zynwidgets.tk import make_class
+            return make_class(cls)(*args, **kw)
+
+    Export.__name__ = Export.__qualname__ = f"zynthian_widget_{cls.__name__}"
+    Export.__module__ = cls.__module__
+    return Export
+
+
+def declaration(obj):
+    """The zw.Widget class behind an exported object (or a module), None if it isn't one"""
+    d = getattr(obj, "__zw_decl__", None)
+    if d is not None:
+        return d
+    if hasattr(obj, "__dict__") and type(obj).__name__ == "module":
+        for v in vars(obj).values():
+            d = getattr(v, "__zw_decl__", None)
+            if d is not None:
+                return d
+    return None

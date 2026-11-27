@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Colours as roles: a declaration names a role ("text", "select", ...), each backend maps it to its
+theme (Qt: PortTheme from zynthian-ui's Theme; Tk: zynthian_gui_config). Colours that carry
+meaning (synth panel bands, EQ bands) are zw.Color("#rrggbb"), kept in every theme."""
+
+ROLES = (
+    "background", "panel", "panel_line", "text", "text_off", "label", "accent", "select",
+    "select_text", "frame_active", "button", "button_text", "on_text", "line", "fill", "bar",
+    "grid", "zero", "meter_low", "meter_high", "bypass", "track", "divider",
+)
+
+
+class Color(str):
+    """A fixed colour "#rrggbb" (contrast=True: text on it picks black or white)"""
+
+    def __new__(cls, value, contrast=False):
+        value = str(value).strip()
+        if not (value.startswith("#") and len(value) in (4, 7)):
+            raise ValueError(f"zw.Color needs '#rgb' or '#rrggbb', not {value!r}")
+        if len(value) == 4:
+            value = "#" + "".join(c * 2 for c in value[1:])
+        obj = super().__new__(cls, value.lower())
+        obj.contrast = contrast
+        return obj
+
+    def text_color(self):
+        r, g, b = (int(self[i:i + 2], 16) for i in (1, 3, 5))
+        return "#000000" if 0.299 * r + 0.587 * g + 0.114 * b > 150 else "#ffffff"
+
+
+def role(name):
+    """A theme role by name (checked)"""
+    if name not in ROLES:
+        raise ValueError(f"unknown role {name!r} (roles: {', '.join(ROLES)})")
+    return name
+
+
+def is_color(c):
+    return isinstance(c, str) and c.startswith("#")
+
+
+def check(c, what="colour"):
+    """A role name or a '#rrggbb' colour, else ValueError"""
+    if c is None or is_color(c) or c in ROLES:
+        return c
+    raise ValueError(f"{what}: {c!r} is neither a role nor a zw.Color")
+
+
+def resolve(c, table, default="text"):
+    """A role or colour -> '#rrggbb' through a backend's role table"""
+    if c is None:
+        c = default
+    if is_color(c):
+        return str(c)
+    return table.get(c) or table.get(default) or "#ffffff"
+
+
+def text_on(c, table):
+    """The text colour on a fill of c (a lit button, a section band)"""
+    if isinstance(c, Color) and c.contrast:
+        return c.text_color()
+    hexc = resolve(c, table)
+    try:
+        return Color(hexc).text_color()
+    except ValueError:
+        return table.get("on_text", "#000000")
+
+
+def blend(a, b, t):
+    """'#rrggbb' a..b at t (for derived shades)"""
+    a, b = Color(a), Color(b)
+    ca = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+    cb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(ca, cb))
