@@ -78,3 +78,29 @@ def test_view_prefers_the_declaration(app, tmp_path):
     assert tv.set_processor(p)
     assert tv.port is not None and tv.portUrl.toLocalFile().endswith("DeclView.qml")
     assert tv.port.rt.root is not None
+
+
+def test_fader_drag_is_local_and_throttled(app, tmp_path):
+    """A drag moves the fader in QML at once; Python gets the value at most every 40 ms"""
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    from zynwidgets import qt as zwqt
+    from zynwidgets.qt.model import DeclModel
+    path, p = mini(tmp_path)
+    m = DeclModel(zwqt.find_declaration(str(path)), adapter.ControlAdapter(T.Backend(p)))
+    v = render.view(m)
+    m.set_processor(p)
+    render.settle()
+    calls = []
+    real = m.rt.set_fraction
+    m.rt.set_fraction = lambda nid, f: (calls.append(f), real(nid, f))
+    res = next(n for n in m.rt.nodes if n.props.get("sym") == "res")
+    x, y, w, h = res.rect
+    cx = int(x + w / 2)
+    QTest.mousePress(v, Qt.LeftButton, Qt.NoModifier, QPoint(cx, int(y + h * 0.3)))
+    for i in range(30):
+        QTest.mouseMove(v, QPoint(cx, int(y + h * 0.3 + i * 4)))
+    QTest.mouseRelease(v, Qt.LeftButton, Qt.NoModifier, QPoint(cx, int(y + h * 0.3 + 29 * 4)))
+    render.settle()
+    assert 2 <= len(calls) <= 6, calls          # press, a few throttled moves, the release
+    assert abs(p.controllers_dict["res"].value - calls[-1]) < 1e-9

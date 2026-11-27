@@ -534,6 +534,8 @@ class Instance:
             return
         for i, z in enumerate(zs):
             try:
+                if z is not None:
+                    z.is_dirty = True       # (Tk draws a controller only when it is dirty)
                 control.set_zcontroller(i, z)
             except Exception as e:
                 logging.debug(f"zynwidgets: set_zcontroller({i}): {e}")
