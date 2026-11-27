@@ -1,0 +1,46 @@
+// A touch button: lit (accent fill) when on, outlined in its accent otherwise, dimmed when not
+// available. tapped() on a short press, longPressed() after longMs (0: no long press: the tap
+// fires on press, as Tk's ButtonPress handlers do). GPL-3.0-or-later.
+import QtQuick
+
+Rectangle {
+    id: b
+    property var th
+    property string text: ""
+    property color accent: th.text
+    property bool on: false
+    property bool dimmed: false
+    property int longMs: 0
+    property real fontSize: Math.max(10, height * 0.34)
+    signal tapped()
+    signal longPressed()
+    signal pressedDown()
+
+    radius: th.pill ? height / 2 : th.radius
+    color: on ? accent : (ma.pressed ? Qt.darker(th.button, 1.3) : th.button)
+    border.color: on || !dimmed ? accent : th.panelLine
+    border.width: on ? 2 : 1
+
+    Text {
+        anchors.fill: parent
+        anchors.margins: 2
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: 8
+        font.pixelSize: b.fontSize
+        font.family: b.th.fontFamily
+        font.capitalization: b.th.caps ? Font.AllUppercase : Font.MixedCase
+        color: b.on ? b.th.onText : (b.dimmed ? b.th.label : b.accent)
+        text: b.text
+    }
+    MouseArea {
+        id: ma
+        anchors.fill: parent
+        property bool fired: false
+        onPressed: { fired = false; b.pressedDown(); if (b.longMs <= 0) b.tapped(); else timer.restart() }
+        onReleased: { timer.stop(); if (b.longMs > 0 && !fired && containsMouse) b.tapped() }
+        onCanceled: timer.stop()
+        Timer { id: timer; interval: b.longMs; onTriggered: { ma.fired = true; b.longPressed() } }
+    }
+}

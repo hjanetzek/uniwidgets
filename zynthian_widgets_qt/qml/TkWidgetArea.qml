@@ -2,8 +2,10 @@
 // ChainControlScreen.qml into a Loader over the control subscreen, which tells it where to go
 // (Loader properties): contentWidth, areaY, areaHeight (the placement: overlay = the whole
 // content area, lowerHalf / lowerThird = that part of it), tkShown, barColor, textColor,
-// fontFamily. A bar above the widget names it and collapses it; collapsed, a bar at the bottom
-// brings it back. The canvas gets the touches below the bar (press, drag, release).
+// fontFamily, theme (zynthian-ui's Theme singleton; may be missing in older hooks). A bar above the widget names it and collapses it; collapsed, a bar at the bottom
+// brings it back. The canvas gets the touches below the bar (press, drag, release). A manual
+// port (view.port, view.portUrl: zynthian_widgets_qt/ports) replaces the canvas: its QML gets
+// the model and the theme and takes its own touches.
 import QtQuick
 import ZynthianWidgetsQt 1.0
 
@@ -53,8 +55,23 @@ Item {
             TapHandler { onTapped: root.view.toggleCollapsed() }
         }
 
+        Loader {
+            id: port
+            x: 0
+            y: bar.height
+            width: parent.width
+            height: parent.height - bar.height
+            active: root.view !== null && root.view.port !== null
+            source: active ? root.view.portUrl : ""
+            onLoaded: {
+                item.theme = Qt.binding(() => root.area.theme !== undefined ? root.area.theme : null)
+                item.model = Qt.binding(() => root.view ? root.view.port : null)
+            }
+        }
+
         TkCanvas {
             id: canvas
+            visible: !port.active
             x: 0
             y: bar.height
             width: parent.width
@@ -66,6 +83,7 @@ Item {
         }
         MouseArea {
             anchors.fill: canvas
+            enabled: !port.active
             preventStealing: true
             onPressed: (mouse) => root.view.press(mouse.x, mouse.y)
             onPositionChanged: (mouse) => root.view.move(mouse.x, mouse.y)

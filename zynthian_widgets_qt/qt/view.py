@@ -17,7 +17,7 @@ from PySide6.QtCore import QRectF
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtQuick import QQuickPaintedItem
 
-from zynthian_widgets_qt import adapter, fonts, host as _host, scheduler
+from zynthian_widgets_qt import adapter, fonts, host as _host, ports, scheduler
 from zynthian_widgets_qt.qt.control import ChainControlBackend
 from zynthian_widgets_qt.qt.painter import Painter
 
@@ -42,6 +42,7 @@ def _env_float(name, default):
 class TkWidgetView(QObject):
     changed = Signal()          # repaint
     stateChanged = Signal()     # active, collapsed, error, name, size
+    portChanged = Signal()      # a manual port shown instead of the Tk widget, or not
 
     def __init__(self, chain_control):
         super().__init__(chain_control)
@@ -67,6 +68,11 @@ class TkWidgetView(QObject):
         self._last_refresh = 0.0
         self.antialias = os.environ.get("ZYNTHIAN_QT_TK_ANTIALIAS", "1") != "0"
         self.paint_stats = _host.Stats()
+        # Manual QML ports (zynthian_widgets_qt.ports) chosen over the Tk widget by plugin URI:
+        # one model per processor; _port is the one shown (None: the Tk widget on the shim)
+        self._ports = {}
+        self._port = None
+        self._port_name = ""
         # ZYNTHIAN_QT_TK_STATS=FILE: the stats (stats()) as JSON every 2 s, for measurements
         self._stats_file = os.environ.get("ZYNTHIAN_QT_TK_STATS", "").strip()
         if self._stats_file:
@@ -81,17 +87,23 @@ class TkWidgetView(QObject):
         return path if path and os.path.isfile(path) else None
 
     def set_processor(self, proc):
-        """The page's processor has a widget the Qt UI has no view for: show it on the shim.
-        False if it can't (no module, it fails): ChainControl shows the note instead"""
+        """The page's processor has a widget the Qt UI has no view for: show its manual port if
+        there is one, else the Tk widget on the shim. False if it can't (no module, it fails):
+        ChainControl shows the note instead"""
+        try:
+            chain_manager = self.cc.chain_manager
+            self.host.purge(lambda pid: pid in chain_manager.processors)
+            for pid in [p for p in self._ports if p not in chain_manager.processors]:
+                self._ports.pop(pid).deleteLater()
+        except Exception:
+            pass
+        if self._show_port(proc):
+            return True
         path = self.module_path(proc)
         if not path:
             self.hide()
             return False
-        try:
-            chain_manager = self.cc.chain_manager
-            self.host.purge(lambda pid: pid in chain_manager.processors)
-        except Exception:
-            pass
+        self._set_port(None, "")
         ok = self.host.show_widget(proc, path)
         was = self._active
         self._active = ok
@@ -103,10 +115,37 @@ class TkWidgetView(QObject):
         self._request_paint()
         return ok
 
+    def _show_port(self, proc):
+        name = ports.find(proc)
+        if not name:
+            return False
+        pid = getattr(proc, "id", id(proc))
+        model = self._ports.get(pid)
+        if model is None or getattr(model, "port_name", None) != name:
+            model = ports.create(name, self.control, self)
+            if model is None:
+                return False
+            model.port_name = name
+            self._ports[pid] = model
+        if self.host.current is not None:
+            self.host.hide()
+        model.set_processor(proc)
+        self._set_port(model, name)
+        self._active = True
+        self.stateChanged.emit()
+        return True
+
+    def _set_port(self, model, name):
+        if model is not self._port:
+            self._port = model
+            self._port_name = name
+            self.portChanged.emit()
+
     def hide(self):
         if self._active:
             self._active = False
             self.host.hide()
+            self._set_port(None, "")
             self.stateChanged.emit()
 
     def screen_shown(self, shown):
@@ -118,12 +157,17 @@ class TkWidgetView(QObject):
         """The widget is on screen (not collapsed, not hidden by select mode)"""
         if not (self._active and self._screen_shown and not self._collapsed):
             return False
-        if self.cc.selectMode and self.host.hide_on_select_mode():
+        if self.cc.selectMode and (self._port is not None or self.host.hide_on_select_mode()):
             return False
         return True
 
     def refresh(self):
         if not self._active:
+            return
+        if self._port is not None:
+            # (a port does nothing off screen: the Tk widgets' update() checks shown too)
+            if self.visible():
+                self._port.refresh()
             return
         if self._fps > 0:
             now = time.monotonic()
@@ -133,14 +177,20 @@ class TkWidgetView(QObject):
         self.host.update()
 
     def zynpot(self, i, d):
+        if self._port is not None:
+            return self._active and self.visible() and self._port.zynpot(i, d)
         return self._active and self.visible() and self.host.zynpot(i, d)
 
     def switch(self, i, t):
+        if self._port is not None:
+            return self._active and self.visible() and self._port.switch(i, t)
         return self._active and self.visible() and self.host.switch(i, t)
 
     def cuia(self, name, params=None):
         if not (self._active and self.visible()):
             return False
+        if self._port is not None:
+            return bool(self._port.cuia(name, params))
         # A widget may patch the control screen's handler (Eka Roll: cuia_v5_zynpot_switch)
         patched = self.control.__dict__.get("cuia_" + name.lower())
         if callable(patched):
@@ -168,7 +218,16 @@ class TkWidgetView(QObject):
 
     @Property(bool, notify=stateChanged)
     def hideOnSelect(self):
-        return self._active and self.host.hide_on_select_mode()
+        return self._active and (self._port is not None or self.host.hide_on_select_mode())
+
+    @Property(QObject, notify=portChanged)
+    def port(self):
+        """The manual port's model (null: the Tk widget on the shim)"""
+        return self._port
+
+    @Property(QUrl, notify=portChanged)
+    def portUrl(self):
+        return QUrl.fromLocalFile(ports.qml_path(self._port_name)) if self._port is not None else QUrl()
 
     @Property(str, constant=True)
     def placement(self):
@@ -178,6 +237,8 @@ class TkWidgetView(QObject):
 
     @Property(str, notify=stateChanged)
     def title(self):
+        if self._port is not None:
+            return getattr(self._port.processor, "name", "") or self._port_name
         name = self.host.current_name or ""
         name = name.split("#")[0]
         proc = self.host.processor
@@ -253,6 +314,9 @@ class TkWidgetView(QObject):
         """The widget's Python and the painting per call (ms) and load (fraction of a core)"""
         out = self.host.stats.summary()
         out.update(self.paint_stats.summary())
+        if self._port is not None:
+            out["port"] = self._port_name
+            out.update({"port_" + k: v for k, v in self._port.stats.summary().items()})
         out["items"] = self.painter.items_painted
         out["virtual"] = list(self._virtual)
         return out
@@ -274,6 +338,8 @@ class TkWidgetView(QObject):
     def resetStats(self):
         self.host.stats.reset()
         self.paint_stats.reset()
+        for m in self._ports.values():
+            m.stats.reset()
 
 
 class TkCanvas(QQuickPaintedItem):
