@@ -1,6 +1,6 @@
 // A touch button: lit (accent fill) when on, outlined in its accent otherwise, dimmed when not
 // available. tapped() on a short press, longPressed() after longMs (0: no long press: the tap
-// fires on press, as Tk's ButtonPress handlers do). GPL-3.0-or-later.
+// fires on press, as Tk's ButtonPress handlers do); releasedUp() on release (pads: note off). GPL-3.0-or-later.
 import QtQuick
 
 Rectangle {
@@ -15,6 +15,7 @@ Rectangle {
     signal tapped()
     signal longPressed()
     signal pressedDown()
+    signal releasedUp()
 
     radius: th.pill ? height / 2 : th.radius
     color: on ? accent : (ma.pressed ? Qt.darker(th.button, 1.3) : th.button)
@@ -39,8 +40,8 @@ Rectangle {
         anchors.fill: parent
         property bool fired: false
         onPressed: { fired = false; b.pressedDown(); if (b.longMs <= 0) b.tapped(); else timer.restart() }
-        onReleased: { timer.stop(); if (b.longMs > 0 && !fired && containsMouse) b.tapped() }
-        onCanceled: timer.stop()
+        onReleased: { timer.stop(); b.releasedUp(); if (b.longMs > 0 && !fired && containsMouse) b.tapped() }
+        onCanceled: { timer.stop(); b.releasedUp() }
         Timer { id: timer; interval: b.longMs; onTriggered: { ma.fired = true; b.longPressed() } }
     }
 }

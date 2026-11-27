@@ -12,7 +12,8 @@ Ports of dmtry3's Eka widgets (dmtry3/zynthian-eka, GPL-3.0-or-later, "Eka by dm
 reimplementations of their function in QML; the DSP-mirroring math (transfer curve, biquads)
 follows the Eka widgets and plugin sources. The KR-106 port follows Nicola Sulas' (Nicolaz71)
 Ultramaster KR-106 UI (GPL-3.0-or-later): its tables are copied, its drawing is replaced by the
-generic components. GPL-3.0-or-later as the rest of this package."""
+generic components. GPL-3.0-or-later as the rest of this package, except the eDrumSynth port
+(edrumsynth/: GPL-3.0-only, as mdt-lv2's eDrumSynth, the LXR drum engine it shows)."""
 
 import importlib
 import logging
@@ -27,6 +28,7 @@ REGISTRY = {
     EKA + "q4": "eka_q4",
     EKA + "echo": "eka_echo",
     "https://kayrock.org/kr106": "kr106",
+    "https://github.com/hjanetzek/mdt-lv2/edrumsynth": "edrumsynth",
 }
 
 _modules = {}
