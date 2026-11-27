@@ -166,10 +166,9 @@ class TkWidgetView(QObject):
         name = ports.find(proc)
         if name:
             return "port", name
-        if os.environ.get("ZYNWIDGETS_DECLARATIONS", "1") != "0":
-            decl = zwqt.find_declaration(self.module_path(proc))
-            if decl is not None:
-                return "decl", decl
+        decl = zwqt.find_declaration(self.module_path(proc))
+        if decl is not None:
+            return "decl", decl
         return None
 
     def _show_port(self, proc):

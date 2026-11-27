@@ -1,49 +1,71 @@
-# zynthian-widgets-qt
+# zynwidgets
 
-Third-party zynthian widgets (Tk code, `zynthian_widget_*.py`) in the Qt UI of zynthian-ui (the
-Nura port), without porting them: a **Tk canvas shim**. Widget modules get a `tkinter` stand-in
-whose `Canvas` records items (a display list); a `QQuickPaintedItem` paints them with QPainter, as
-the Organelle's `OledDisplay` does (it works with the software renderer too). An adapter gives the
-widgets the parts of `zynthian_gui_control` they use, on the Qt `ChainControl`.
+One widget definition for zynthian's Tk and Qt UIs, and a shim for the Tk widgets that exist.
 
-Background, per-widget table, design and plan: zynthian-stuff
-`results/2026-11-26-third-party-widgets-analysis.md`. State: phases 0-2 (shim core, control
-adapter, converter); the KR-106 overlay and the bulk of the dmtry3 widgets are phase 3.
+- **The library** (`zynwidgets`, `import zynwidgets as zw`): a widget is a *declaration*, one
+  Python file in a `zyngui:widget` bundle that imports only `zynwidgets`. In upstream zynthian
+  (Tk) it is a normal Tk widget (canvas items, colours from `zynthian_gui_config`); in the Qt UI
+  (the Nura port) it is drawn natively in QML with the theme. Binding by symbol, encoder groups
+  and the knobs, tabs, navigation, value text, monitors, gestures and layout are written once,
+  in the core. API: [docs/api.md](docs/api.md); design: [docs/widget-library-design.md](docs/widget-library-design.md).
+- **Declarations**: KR-106 and eDrumSynth (`declarations/`, installed by `tools/deploy.sh`), Eka
+  Q-4 as an example of the drawing callback (`examples/`).
+- **The shim** (`zynwidgets.shim`): third-party Tk widgets (`zynthian_widget_*.py`) in the Qt UI
+  without porting them: a `tkinter` stand-in whose `Canvas` records items, painted by Qt.
+- **Agent skills**: `.claude/skills/zynwidgets-widget` (make a widget for a plugin from its TTL;
+  `tools/zw-check`) and `.claude/skills/zynwidgets-migrate` (port a Tk canvas widget). Install by
+  linking them into `~/.claude/skills/`.
+
+State: 0.1 (API `(0, 1)`, 0.x until it is frozen), a separate package; it may move into
+zynthian-ui later. GPL-3.0-or-later.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `zynthian_widgets_qt/tk/` | the `tkinter` stand-in: `Frame`, `Canvas`, `PhotoImage`, variables, constants; `tk/font.py` = `tkinter.font` |
-| `zynthian_widgets_qt/canvas.py` | the item store: Tk's item semantics (ids, tags, stacking, defaults, `coords`, `itemconfigure`, `bbox`, `find_*`) |
-| `zynthian_widgets_qt/fonts.py`, `colors.py` | Tk font specs (points -> pixels) and metrics; Tk colours |
-| `zynthian_widgets_qt/widget_base.py` | `zyngui.zynthian_widget_base` on the stand-in |
-| `zynthian_widgets_qt/loader.py` | loads widget modules with their own `__import__` (`tkinter`, `tkinter.font`, `zyngui.zynthian_widget_base`, `PIL.ImageTk` -> shim; the rest real) |
-| `zynthian_widgets_qt/host.py` | the widget host (no Qt): instances, `set_processor`, display, update, pointer, knobs, CUIAs; every call guarded, a widget failing 20 times is given up |
-| `zynthian_widgets_qt/adapter.py` | `widget.zyngui_control` / `widget.zyngui` on a backend |
-| `zynthian_widgets_qt/qt/` | `view.py` (`TkWidgetView`, `TkCanvas`), `painter.py` (QPainter), `control.py` (the backend on `ChainControl`), `hook.py` (what zynthian-ui calls) |
-| `zynthian_widgets_qt/qml/TkWidgetArea.qml` | the widget's area on chain control: a bar (name, collapse) and the canvas |
-| `tools/convert_widgets.py` | the converter (below) |
-| `tests/` | unit tests, headless runs of every widget, `headless.py` (item counts, timings), `bench_paint.py` (paint cost, needs PySide6) |
-| `widgets/` | the third-party repositories as submodules: `dmtry3` (UI Synths), `eka` (Eka plugins), `nicolaz71` (KR-106) |
+| `zynwidgets/__init__.py` | the public API (`zw.Widget`, components, `zw.export`) |
+| `zynwidgets/core/` | the core, no tkinter or Qt: `nodes`, `binding`, `layout` (solver, component geometry), `runtime` (one instance: tree, groups, knobs, navigation, states, monitors, gestures), `gestures` (raw pointer -> semantic), `draw` (display list, canvas diff), `theme` (roles), `widget` (`Widget`, `state`, `Nav`, events, `export`) |
+| `zynwidgets/tk/` | the Tk backend (the only module that imports tkinter) |
+| `zynwidgets/qt/` | the Qt backend: `model.py` (DeclModel, node list model), `canvas.py` (ZwCanvas), `qml/` (DeclView.qml and the themed components, also used by the manual ports), `render.py` (offscreen) |
+| `zynwidgets/hook.py` | what zynthian-ui's hook calls (`register_qml`, `create_view`) |
+| `zynwidgets/check.py`, `tools/zw-check` | zw-check |
+| `zynwidgets/testing.py` | the headless harness: fakes from a TTL, recording host, the Tk backend on the stand-in |
+| `zynwidgets/shim/` | the Tk widget shim: `tk/` (tkinter stand-in), `canvas.py`, `fonts.py`, `colors.py`, `widget_base.py`, `loader.py`, `host.py`, `adapter.py`, `qt/` (view, painter, ChainControl backend), `qml/TkWidgetArea.qml` |
+| `zynwidgets/ports/` | manual QML ports of Eka Press, Q-4 and Echo (until their declarations match them) |
+| `declarations/`, `examples/` | declaration bundles |
+| `tools/` | `deploy.sh`, `convert_widgets.py`, `zw-check` |
+| `tests/` | tests (core, Tk, Qt, declarations, shim); `tests/data/` plugin TTLs |
+| `widgets/` | third-party widget repositories as submodules (dmtry3, eka, nicolaz71) |
 
-## How it plugs into zynthian-ui
+## Writing a widget
 
-zynthian-ui's hook (branch `qt-widget-shim`: `zynqt/widget_shim.py` and a few lines in
-`ChainControl`, `ZynUI._run_cuia`, `ChainControlScreen.qml`, `ControlGrid.qml`, `ThemeBase.qml`)
-loads this package when **`ZYNTHIAN_QT_WIDGET_SHIM`** names the directory that holds
-`zynthian_widgets_qt` (e.g. `export ZYNTHIAN_QT_WIDGET_SHIM=$HOME/zynthian-widgets-qt` in
-`~/.config/zynthian/zynthian_custom_config.sh`; zynthian reads it at every start, also on
-`RESTART_UI`). Unset, nothing changes: such widgets show the "can't show" note.
+See [docs/api.md](docs/api.md) and the examples. In short: derive `zw.Widget`, return a tree of
+`Row`/`Column`/`Section` and components from `build()`, bind them by symbol (`zw.auto(sym)` picks
+the component), export with `zynthian_widget_<name> = zw.export(Class)`, ship it as a
+`zyngui:widget` bundle (`manifest.ttl` with `ui:binary`, `zyngui:apiVersion 1`, `zyngui:help`).
+Check it: `tools/zw-check BUNDLE --ttl PLUGIN.ttl --shots DIR` (images of both backends).
 
-With it, a page whose processor has a widget without a Qt view (`custom_gui_fpath`, i.e. a
-`zyngui:widget` bundle, not one of the widgets the Qt UI draws itself) gets `widgetType` "tk":
-the shim creates the widget (one per processor with `MULTI_INSTANCE`), the 50 ms refresh calls its
-`update()`, knobs, switches and CUIAs go to the widget first (`zynpot_cb`, `switch`, `cuia_*`),
-as in Tk. The stock widgets (envelope, filter, waveform, drawbars, the plugin widgets) are
+## How it plugs into zynthian
+
+- **Tk UI** (upstream, e.g. tomita): nothing to change. zynthian loads the bundle's module and
+  creates the class `zw.export` returned. The library has to be importable: `tools/deploy.sh` puts
+  it on `PYTHONPATH` in `~/.config/zynthian/zynthian_custom_config.sh`.
+- **Qt UI**: zynthian-ui's hook (branch `qt-widget-shim`: `zynqt/widget_shim.py` and a few lines in
+  `ChainControl`, `ZynUI._run_cuia`, `ChainControlScreen.qml`, `ControlGrid.qml`, `ThemeBase.qml`)
+  loads `zynwidgets.hook` when **`ZYNTHIAN_QT_WIDGET_SHIM`** names the directory that holds the
+  `zynwidgets` package (the older `zynthian_widgets_qt` still loads). For a page whose processor
+  has a widget the Qt UI has no view for, the view shows, in this order: a manual port registered
+  for the plugin URI, a declaration (the module imports zynwidgets and exports a `zw.Widget`),
+  else the Tk widget on the shim. Unset, such widgets show the "can't show" note.
+
+### The shim in the Qt UI
+
+A page whose widget runs on the shim gets `widgetType` "tk": the shim creates the widget (one per
+processor with `MULTI_INSTANCE`), the 50 ms refresh calls its `update()`, knobs, switches and
+CUIAs go to the widget first (`zynpot_cb`, `switch`, `cuia_*`), as in Tk. The stock widgets are
 unchanged.
 
-### Placement (the user's rule, for testing)
+#### Placement (the user's rule, for testing)
 
 Third-party widgets are not squeezed into the grid layouts' widget strip, nor full screen. The
 theme token **`thirdPartyWidgetPlacement`** (`ThemeBase.qml`, default **`overlay`**) or the
@@ -60,7 +82,7 @@ Below `ZYNTHIAN_QT_TK_WIDGET_MIN_SIZE` (default `560x400`) the widget is laid ou
 virtual size and painted scaled down (keeps the area's aspect). In select mode the widget hides
 (Tk's `hide_on_select_mode`).
 
-### Other settings
+#### Other settings
 
 | Variable | Default | |
 |---|---|---|
@@ -74,7 +96,7 @@ Fonts: the widgets use `zynthian_gui_config.font_family` (Audiowide) and their o
 Audiowide is installed on Nura (`/usr/share/fonts/zynthian/Audiowide`); a missing family falls
 back to Qt's substitute (other metrics, the widgets that `measure()` text adapt).
 
-## The converter
+### The converter
 
 ```
 tools/convert_widgets.py [-o DIR] [--link] [--only NAME...] [--list] [SOURCE...]
@@ -99,25 +121,26 @@ LV2_PATH lacks `lv2-widgets`: use `-o ~/.local/share/zynthian/plugins/lv2` there
 ## Trying it on a device or VM
 
 ```
-tools/deploy.sh [-H HOST] [-u USER] [-P PORT] [-V]     # default: kick-duet.local, jeff
-tools/deploy.sh ... -x                                  # remove it all again
+tools/deploy.sh [-H HOST] [-u USER] [-P PORT] [-V] [-k] [-n]   # default: kick-duet.local, jeff
+tools/deploy.sh ... -x                                          # remove it all again
 ```
 
-Copies the shim and the widget sources to `~/.local/share/zynthian-widgets-qt` on the device,
-runs the converter there for the plugins installed (bundles in
-`~/.local/share/zynthian/plugins/lv2-widgets`, listed for `-x`), sets `ZYNTHIAN_QT_WIDGET_SHIM`
-in `~/.config/zynthian/zynthian_custom_config.sh` and restarts zynthian (RESTART_UI). No sudo.
-The device's zynthian-ui needs the hook (zynthian-ui branch `qt-widget-shim`, synced with its
-`tools/sync_ui.sh -H HOST -u USER -R`; the next package upgrade replaces it).
+Copies the library, the declarations and the widget sources to `~/.local/share/zynwidgets` on the
+device, runs the converter there (bundles in `~/.local/share/zynthian/plugins/lv2-widgets`, the
+declarations instead of the third-party widgets they replace, listed for `-x`), sets
+`ZYNTHIAN_QT_WIDGET_SHIM` and `PYTHONPATH` in `~/.config/zynthian/zynthian_custom_config.sh` and
+restarts zynthian (RESTART_UI). No sudo. `-x` also removes an old `zynthian-widgets-qt` install.
+The Qt UI needs the hook (zynthian-ui branch `qt-widget-shim`, synced with its
+`tools/sync_ui.sh -H HOST -u USER -R`); the Tk UI needs nothing else.
 
 ## Manual QML ports
 
-`zynthian_widgets_qt/ports/` holds hand-written Qt Quick versions of some widgets; the view
+`zynwidgets/ports/` holds hand-written Qt Quick versions of some widgets; the view
 shows a port instead of the Tk widget when one is registered for the processor's plugin URI
 (`ports/__init__.py`, `REGISTRY`). Each port is a package with a model (`model.py`, a
 `ports.base.PortModel`: controllers, monitors, control pages, one state map per refresh, curves
 computed in Python per plot size), its pure logic (`logic.py`, tested without Qt) and its QML.
-Reusable QML pieces are in `ports/components/` (`PortTheme` maps zynthian-ui's `Theme` tokens,
+Reusable QML pieces are in `zynwidgets/qt/qml/` (`PortTheme` maps zynthian-ui's `Theme` tokens,
 `Panel`, `TouchButton` with long press, `LevelMeter`, `Polyline` on Shapes, `Handle`,
 `ValueBar`, `GridLines`); zynthian-ui passes the theme to the area (`theme`, branch
 `qt-widget-shim`). Ported so far: Eka Press, Q-4 and Echo (dmtry3/zynthian-eka,
@@ -135,19 +158,21 @@ the shim: zynthian-stuff `results/2026-11-26-third-party-widgets-analysis.md`, s
 ## Running the tests
 
 On any machine (pure Python, no Qt): `uv run --no-project --with pytest python -m pytest tests`.
-Widgets whose plugin TTL is on the LV2 path get its controllers; three Eka widgets need a
-configured zynthian (`ZYNTHIAN_WIDGET_TESTS_FULL=1`). `python tests/headless.py [widget.py...]`
-prints item counts and timings; `python tests/bench_paint.py [WxH] [widget.py...]` the paint cost
-(needs PySide6, e.g. the desktop venv). The ports' models with fake processors:
-`uv run --no-project --with pytest --with "pyside6-essentials==6.12.*" python -m pytest tests/test_ports_qt.py`.
+With the Qt backend and the images: `uv run --no-project --with pytest --with "pyside6-essentials==6.12.*"
+python -m pytest tests` (`ZW_SHOTS=DIR` writes PNGs of both backends). The shim's widgets whose
+plugin TTL is on the LV2 path get its controllers; three Eka widgets need a configured zynthian
+(`ZYNTHIAN_WIDGET_TESTS_FULL=1`). `python tests/headless.py [widget.py...]` prints the shim's item
+counts and timings; `python tests/bench_paint.py [WxH] [widget.py...]` the paint cost.
 
-Looks and touch are checked in the QEMU compare VMs (Tk reference next to the Qt UI):
-screenshots in zynthian-stuff `ui-parity/shots/widget-shim/`.
+Looks and touch are checked in the QEMU compare VMs (Tk reference next to the Qt UI): screenshots
+in zynthian-stuff `ui-parity/shots/zynwidgets/` and `ui-parity/shots/widget-shim/`.
 
 ## Licensing
 
-- This shim, the converter and the tests: GPL-3.0-or-later (as zynthian-ui). They contain no
-  code of the third-party widgets.
+- The library, the shim, the converter and the tests: GPL-3.0-or-later (as zynthian-ui). They
+  contain no code of the third-party widgets. Declarations: the author's choice within the GPL
+  (the KR-106 and Eka Q-4 declarations GPL-3.0-or-later with the originals' attributions; the
+  eDrumSynth declaration GPL-3.0-only, as mdt-lv2).
 - dmtry3/zynthian-ui-synths has **no licence**: it is only referenced as a submodule, never
   copied into this repository; the converter reorganises the files on the user's own machine.
   Don't package or redistribute its widgets until the author adds a licence.

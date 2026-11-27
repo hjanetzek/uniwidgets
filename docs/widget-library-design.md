@@ -1,7 +1,9 @@
 # zynwidgets: one widget definition for zynthian's Tk and Qt UIs (design)
 
-State: design only, 2026-11-27. Nothing here is implemented yet. Working name of the library:
-**`zynwidgets`** (Python package `zynwidgets`, imported as `zw`).
+State: phases 1-5 implemented as 0.1 (2026-11-27): the core, both backends, KR-106 and
+eDrumSynth as declarations in both UIs, the escape hatch with Eka Q-4 as an example, zw-check and
+the two skills. The library is **`zynwidgets`** (imported as `zw`); the user's decisions are in
+section 11. Usage: README.md and docs/api.md.
 
 Evidence it is built on:
 - the shim and the manual ports in this repository (README);
@@ -69,7 +71,7 @@ Qt objects in it:
 | **Navigation** | The arrows have defaults: up/down = tab, left/right = group (both configurable, e.g. up/down = voice). There is also Z / collapse to the native pages (the host's collapse) and **follow page**: when the user picks a native control page, the widget selects the tab and group that hold it (as the Tk widgets' `_follow_page` and Q-4 do) |
 | **Formatting** | The value text comes from the zctrl (`get_value2label`, unit) unless a `fmt=` callable is given (KR-106's `slider_text`) |
 | **Monitors** | Polled only when the declaration uses them (`zw.Meter(monitor=...)`, `self.monitor(sym)`), at `monitor_hz` (default 10). A widget without monitors skips `get_monitors_dict` (the KR-106 lesson) |
-| **Gestures** | One recogniser for both UIs: tap, double tap (reset to default), long press, vertical drag (fader), 2D drag (XY, handles). Backends feed raw pointer events; hit testing uses the solved layout. This gives the same behaviour everywhere and can be tested headless |
+| **Gestures** | The core handles the semantic gestures for both UIs: tap, double tap (reset to default), long press, and the value changes they cause. Drags stay local in the backend: Qt's QML components move the fader / knob / handle at once and send only the resulting value (throttled, and on release), with no Python round trip per pointer move (that round trip made the shim's sliders lag); Tk is Python anyway, so its raw pointer events go through the core's hit testing on the solved layout (also used by the headless tests) (section 11, decision 6) |
 | **Auditioning** | `zw.Pad(label, note=36)` / `self.note(note, vel)` sends through `lib_zyncore.ui_send_note_on` on the processor's channel, as eDrumSynth does. Both UIs have this path |
 | **Help** | The bundle's `zyngui:help` page, unchanged. Both UIs show it |
 | **Lifecycle** | `set_processor`, `show`, `hide`, `refresh` (the host's tick: Tk about 32 ms, Qt 50 ms), `resize`, `destroy`. `MULTI_INSTANCE` as today |
@@ -456,14 +458,43 @@ document, if the user wants feedback before building.
 - **Behaviour differences.** Encoder binding through `set_zcontroller` must behave the same in
   both UIs (the native page list, MIDI learn). Collapse/Z on Tk needs a small, defined host
   behaviour: hide the widget and show the page list.
-- **Licensing.** Proposal: the library GPL-3.0-or-later (as zynthian-ui and this repository).
-  A widget imports it, so a widget is GPL-compatible in practice. A note in the docs and the
-  skill makes generated widgets GPL-3.0-or-later by default, the author's choice within that.
-  eDrumSynth tables stay GPL-3.0-only. Is a permissive licence (LGPL/MIT) for the library
-  wanted, so that widgets can be non-GPL?
-- **Naming.** The repository `zynthian-widgets-qt` no longer fits: it would hold the shim, the
-  library and the skills. Options: rename to `zynwidgets`, or split it into `zynwidgets` (the
-  library + skills) and keep this repository for the shim and the converter.
-- **Gesture recogniser on Qt.** Routing pointer events through Python (core) instead of QML
-  MouseAreas gives one behaviour, but adds a round trip per move. The shim does this already
-  without complaints. Qt components keep a local drag value for smoothness.
+- **Licensing.** Decided: GPL-3.0-or-later for the library (decision 2).
+- **Naming.** Decided: the repository and the package are `zynwidgets` (decision 3).
+- **Gesture recogniser on Qt.** Decided (section 11, decision 6): drags stay in QML, only the
+  resulting value goes to the core; the core handles tap, long press, double tap and the value
+  changes.
+
+## 11. Decisions (the user, 2026-11-27) and how they were implemented
+
+1. **A separate package first**, not in zynthian-ui (it may move there later; option A of 4.2).
+   The skill may later be offered as an option of upstream's `zynthian-lv2-plugin` skill, not now.
+2. **Licence: GPL-3.0-or-later**, as zynthian; per-file attributions kept. The eDrumSynth
+   declaration is GPL-3.0-only, like mdt-lv2. Generated widgets default to GPL-3.0-or-later.
+3. **The name is zynwidgets** (import `zw`). The repository was renamed; one package holds the
+   library (`zynwidgets`, `zynwidgets.core`, `.tk`, `.qt`), the shim (`zynwidgets.shim`, formerly
+   `zynthian_widgets_qt`) and the Eka ports (`zynwidgets.ports`). zynthian-ui's hook loads
+   `zynwidgets.hook` (the old `zynthian_widgets_qt.qt.hook` as a fallback); the setting stays
+   `ZYNTHIAN_QT_WIDGET_SHIM`. `tools/deploy.sh` installs to `~/.local/share/zynwidgets` and `-x`
+   removes the old `~/.local/share/zynthian-widgets-qt` and its setting.
+4. **0.x until phase 4 is done** and reviewed: `API = (0, 1)`.
+5. **Theming options** (e.g. a pack for dmtry3's dense look): later, not now.
+6. **Qt gestures stay in QML**: drags are local, only the resulting value goes to the Python core
+   (throttled to 40 ms, and on release); the core handles semantic gestures and value changes.
+7. **No upstream or author contact yet** ("have it work first"): phase 6 is skipped for now.
+
+Implementation notes (where the result differs from sections 2-9):
+- The declaration's Qt view reuses the shim's view as the host (a declaration is shown like a
+  manual port: `DeclModel` + `DeclView.qml`), so zynthian-ui's hook needed no new calls.
+- Display lists use one diff (`core.draw.CanvasDiff`) for both backends: onto the real Tk canvas,
+  and onto the shim's recording canvas that the shim's painter paints on Qt.
+- Tk collapse (Z): `hide_widgets()` and the native controllers enabled; the next page shown
+  brings the widget back.
+- Tk draws a knob's controller only while `zctrl.is_dirty`: the core marks the zctrls it binds.
+- Eka Q-4 as a declaration lives in `examples/` (not installed): the Qt UI's manual Eka ports stay
+  for now and win over a declaration for the same URI.
+- zw-check knows a class' `optional` (symbols a plugin version may lack) and `left_out` (input
+  ports not shown, glob patterns).
+- Not done yet: `Steps` (a step grid), a `zyngui:declaration` ontology property, measurements on
+  the Duet and the Pi 4 (budget in section 6), a Shape path for Qt display lists, and the Eka Q-4
+  declaration in a VM (the Eka plugins aren't packaged for Nura).
+

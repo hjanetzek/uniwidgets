@@ -1,0 +1,147 @@
+# zynwidgets API (0.1, `API = (0, 1)`)
+
+A declaration is one Python file in a `zyngui:widget` bundle. It runs as a Tk widget in zynthian's
+Tk UI and is drawn natively (QML) by the Qt UI. Until the API is frozen (after the design's phase
+4 review) it stays at 0.x: a declaration states `API = (0, 1)`, the library accepts the same major
+and a minor up to its own.
+
+```python
+# zynthian_widget_mysynth.py
+import zynwidgets as zw
+
+API = (0, 1)
+
+class MySynth(zw.Widget):
+    title = "MY SYNTH"
+    tab = zw.state(0)
+    nav = zw.Nav(updown="tab", leftright="group")
+
+    def build(self):
+        page = [("OSC", ["osc_wave", "osc_tune"]), ("VCF", ["cutoff", "reso", "env"])] if self.tab == 0 \
+            else [("ENV", ["attack", "decay", "sustain", "release"])]
+        return zw.Column(
+            zw.Row(zw.Label(["MY ", ("SYNTH", "select")], weight=4), zw.NativeButton("Z"),
+                   zw.TabBar(["1 SOUND", "2 ENV"], bind="tab", weight=5), weight=1),
+            zw.Row(*(zw.Section(t, *(zw.auto(s) for s in syms)) for t, syms in page), weight=10))
+
+zynthian_widget_mysynth = zw.export(MySynth)
+```
+
+## The widget class
+
+| Attribute / method | |
+|---|---|
+| `title` | a name (not shown unless you put it in a `Label`) |
+| `nav = zw.Nav(updown="tab", leftright="group", keep_group=())` | the arrows: a state field name (cycles it), `"group"` (the encoder groups) or `None`. A state change selects the first group of the new tree, except for the states in `keep_group` |
+| `x = zw.state(default, count=None)` | per-instance state; setting it rebuilds the tree. `count`: values the arrows cycle through (default: the tabs of a `TabBar` bound to it) |
+| `build(self)` | the node tree for the current state; called again when a state field or a value read with `self.value()` changes |
+| `resolve(self, processor)` | symbol -> zctrl (default: `processor.controllers_dict`) |
+| `note_chan(self)` | the MIDI channel of `self.note()` and pads (default: the processor's) |
+| `monitor_hz` | how often monitors are read while used (default 10) |
+| `margin` | pixels around the tree at the reference size (default 4) |
+| `optional`, `left_out` | for zw-check: symbols that may be missing; input ports not shown (glob patterns) |
+| `hide_on_select`, `multi_instance` | as zynthian's widgets (default True, True: one instance per processor) |
+| `cuia_<name>(self, params)`, `switch(self, i, t)` | handle a CUIA / switch yourself (return True) |
+
+In the class: `self.value(sym, default)`, `self.values(*syms)`, `self.zctrl(sym)`, `self.set(sym, v)`,
+`self.monitor(sym, default)`, `self.note(note, vel)`, `self.collapse()`, `self.group`,
+`self.select_group(i)`, `self.processor`.
+
+Events:
+
+- `@zw.on_set(*syms)`: `f(self, sym, value)` before a user change (touch, knob) is written; return
+  True to have the library write it too (the KR-106 chorus rule);
+- `@zw.on_change(*syms)`: `f(self, sym, value)` after any change (MIDI, presets too);
+- `@zw.on_state(*names)`: `f(self, name, value)` after a state field changed;
+- on nodes: `on_tap=`, `on_long=` (`long_ms=`), `on_double=`; callables without arguments, or
+  `zw.reset` (the node's controllers back to their defaults), `zw.select(self, tab=2)` (set states).
+
+## Layout
+
+Sizes are relative: `weight=` (the share of the parent), `min=` (pixels at the reference size
+590 x 440, zynthian's V5 widget area, scaled with the area). Gaps (`gap=`) and margins (`margin=`)
+are reference pixels. The core solves the rectangles; both backends draw at the same ones.
+
+| Node | |
+|---|---|
+| `Row(*children, gap=4)`, `Column(...)` | side by side / one below the other, by weight |
+| `Grid(*children, cols=2)`, `Stack(*children)`, `Spacer(weight)` | |
+| `Section(title, *controls, accent=None, title_role=None, split=None, cols=None)` | a titled frame and its encoder group(s): faders and knobs in a row on top, switches and selectors in a grid below (`split`: the faders' share; `cols`: switch columns or `"row"`). Without `accent` the band lights when its group is selected |
+
+## Components
+
+| Node | |
+|---|---|
+| `auto(sym, label=None, group=None, **kw)` | the component the controller's kind asks for: toggle -> `Toggle`, enum of 2-4 named options -> `Selector`, a larger enum -> stepped `Fader`, else `Fader` |
+| `Fader(sym, label=None, fmt=None, steps=None)` | label above, value text below; `fmt(value, zctrl) -> str` (`zw.percent`, `zw.fixed(digits, signed=False)`) |
+| `Knob(sym, label=None, fmt=None)` | a rotary control (vertical drag) |
+| `Selector(sym, options=None, values=None, label=None, cols=None)` | all options as segments |
+| `Toggle(sym, label=None)` | on/off on a controller |
+| `Value(sym, fmt=None, role="text", size=0.6)` | the value as text |
+| `Button(label, on=None, accent=None, on_tap=..., on_long=..., on_double=...)` | `on`: a callable -> lit |
+| `Pad(label, note=60, vel=100)`, `Pads(*pads)` | audition pads (note on while pressed) |
+| `TabBar(tabs, bind="tab", sub=None)` | tabs bound to a state field (or `on_tap=f(i)`) |
+| `NativeButton("Z")` | collapses the widget to zynthian's own controller pages |
+| `Label(text or spans, role="text", size=0.7, align="left")` | spans: `["ULTRAMASTER ", ("KR-106", "select")]` |
+| `Meter(monitor, lo=-60, hi=0, label=None)` | a level from an output port |
+| `XY(xsym, ysym, label=None)` | a 2D pad on two controllers |
+| `Plot(x=Axis, y=Axis, draw=None, handles=[], fps=15)` | a curve area: axes in plugin units (`zw.Axis(lo, hi, grid=n or [values])`, `zw.LogAxis(lo, hi)`), grid lines, `zw.Handle(x=sym, y=sym, color, label, on_tap, on_double)` |
+| `Canvas(draw, fps=15)` | a free drawing area |
+
+Every control binds by symbol and has `label=`, `accent=` (default: its section's accent, else
+`"select"`), `group=` (an encoder group key inside its section; default: in fours).
+
+## Encoder groups and knobs
+
+A section's bound controls form encoder groups of at most four (in order, or by `group=` key).
+Touching a control selects its group; the four knobs then drive it (`set_zcontroller`, in both
+UIs): continuous controls nudge, selectors and stepped faders step, toggles switch. Left/right
+(by default) select the previous/next group. When the user picks one of zynthian's own
+controller pages, the widget selects the group (and the tab, through `nav.updown`) that holds it.
+
+## The drawing callback (escape hatch)
+
+`draw(g, node)` runs when what it read (`self.value`, `self.monitor`) or the size changed, at most
+`fps` times a second. `g` is a display list in node pixels; colours are roles or `zw.Color`
+(`role=` or `color=`):
+
+```python
+g.line(x0, y0, x1, y1, role="grid", width=1, dash=None)
+g.polyline(points, role="line", width=2, smooth=False)   # [x0, y0, x1, y1, ...] or [(x, y)]
+g.polygon(points, role="fill", outline=None)
+g.rect(x, y, w, h, role="panel", radius=0)
+g.bars([(x, y, w, h), ...], role="bar")
+g.arc(cx, cy, r, start, extent, role="accent", width=3)
+g.ellipse(cx, cy, rx, ry, role="select")
+g.text(x, y, "1k", role="label", size=0.8, anchor="center")
+```
+
+A `Plot` maps axis units: `plot.map(xs, ys)`, `plot.map_fill(xs, ys, base=0)`, `plot.x.samples(n)`,
+`plot.px(x, y)`, `plot.value_at(px, py)`; its grid lines are drawn for you. On Tk the list is
+diffed onto the canvas (steady state: `coords` / `itemconfigure` only); on Qt it is painted by
+the shim's painter into one item.
+
+## Roles
+
+`background panel panel_line text text_off label accent select select_text frame_active button
+button_text on_text line fill bar grid zero meter_low meter_high bypass track divider`. Qt maps
+them to the theme (`PortTheme.qml`, from zynthian-ui's Theme); Tk to `zynthian_gui_config`.
+`zw.Color("#rrggbb", contrast=False)` is a fixed colour, kept in every theme.
+
+## Behaviour in the two UIs
+
+- **Tk**: `zw.export` returns a `zynthian_widget_base` subclass; zynthian creates it like any
+  widget. Canvas items are created once per build; pointer events go through the core's hit
+  testing. Z hides the widget and shows the page list (the next page shown brings it back).
+- **Qt**: the hook (zynthian-ui `zynqt/widget_shim.py`, `ZYNTHIAN_QT_WIDGET_SHIM`) sees
+  `__zw_decl__` and shows `DeclView.qml`. Drags stay in QML (faders, knobs, XY, plot handles); the
+  resulting value goes to Python at most every 40 ms and on release. A manual port in
+  `zynwidgets/ports/` for the same plugin still wins (`ZYNTHIAN_QT_WIDGET_PORTS=-name` turns it off).
+
+## Testing
+
+`zynwidgets.testing`: `ttl_ports(path)`, `processor_from_ports(name, ports, monitors, uri)`,
+`instance(cls, processor, size) -> (runtime, host)` (a recording host with a fake clock, the four
+knobs in `host.control.knobs`), `tk_standin()` (the Tk backend on the shim's tkinter stand-in),
+`paint_shim(host, png)`. `zynwidgets.qt.render`: `app()`, `view(model, size)`, `grab(view, png)`.
+`tools/zw-check BUNDLE` runs all checks (`python -m zynwidgets.check -h`).

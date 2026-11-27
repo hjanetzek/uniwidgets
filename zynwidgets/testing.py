@@ -49,7 +49,9 @@ def _port(block, symbol, name, out):
     points += [(float(v), lbl) for v, lbl in re.findall(
         r'rdf:value\s+(-?[0-9.eE+-]+)\s*;\s*rdfs:label\s+"([^"]*)"', block)]
     lo, hi = num("minimum", 0.0), num("maximum", 1.0)
+    grp = re.search(r"pg:group\s+(?:<[^>]*?[#/:]([\w.-]+)>|\S+?:([\w.-]+))", block)
     return {
+        "group": (grp.group(1) or grp.group(2)) if grp else None,
         "symbol": symbol, "name": name, "out": out, "min": lo, "max": hi if hi > lo else lo + 1.0,
         "default": num("default", lo), "toggled": "lv2:toggled" in block,
         "integer": "lv2:integer" in block or "enumeration" in block,
