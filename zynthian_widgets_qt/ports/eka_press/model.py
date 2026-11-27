@@ -22,6 +22,7 @@ DRAG_SEC = 0.04
 
 class Model(PortModel):
     REFRESH_SEC = 0.10
+    CTL_SYMS = PARAMS
 
     def __init__(self, control, parent=None):
         super().__init__(control, parent)

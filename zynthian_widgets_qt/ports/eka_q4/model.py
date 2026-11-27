@@ -21,6 +21,11 @@ PICK_PX = 28.0
 
 class Model(PortModel):
     REFRESH_SEC = 0.08
+    CTL_SYMS = tuple(L.DEFAULTS)
+
+    def ctl_key(self):
+        k = super().ctl_key()
+        return None if k is None else (k, self.current_group(), self.selected)
 
     def __init__(self, control, parent=None):
         super().__init__(control, parent)

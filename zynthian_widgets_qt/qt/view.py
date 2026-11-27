@@ -73,6 +73,11 @@ class TkWidgetView(QObject):
         self._ports = {}
         self._port = None
         self._port_name = ""
+        # First-show timing (stats "show_cold" / "show_warm"): set_processor to the next frame
+        self._window = None
+        self._show_t0 = None
+        self._show_kind = None
+        self._shown_once = set()
         # ZYNTHIAN_QT_TK_STATS=FILE: the stats (stats()) as JSON every 2 s, for measurements
         self._stats_file = os.environ.get("ZYNTHIAN_QT_TK_STATS", "").strip()
         if self._stats_file:
@@ -97,6 +102,7 @@ class TkWidgetView(QObject):
                 self._ports.pop(pid).deleteLater()
         except Exception:
             pass
+        self._start_show_timer(proc)
         if self._show_port(proc):
             return True
         path = self.module_path(proc)
@@ -114,6 +120,38 @@ class TkWidgetView(QObject):
         self.stateChanged.emit()
         self._request_paint()
         return ok
+
+    def _start_show_timer(self, proc):
+        key = (ports.find(proc) or self.module_path(proc) or "?", getattr(proc, "id", id(proc)))
+        self._show_kind = "show_warm" if key in self._shown_once else "show_cold"
+        self._shown_once.add(key)
+        self._show_t0 = time.perf_counter()
+        if self._window is None:
+            from PySide6.QtGui import QGuiApplication
+            from PySide6.QtQuick import QQuickWindow
+            self._window = next((w for w in QGuiApplication.topLevelWindows() if isinstance(w, QQuickWindow)), None)
+        if self._window is not None:
+            try:
+                self._window.frameSwapped.disconnect(self._frame_swapped)
+            except Exception:
+                pass
+            try:
+                self._window.frameSwapped.connect(self._frame_swapped)
+            except Exception:
+                pass
+
+    def _frame_swapped(self):
+        try:
+            self._window.frameSwapped.disconnect(self._frame_swapped)
+        except Exception:
+            pass
+        if self._show_t0 is not None:
+            self.paint_stats.add(self._show_kind, time.perf_counter() - self._show_t0)
+            self._show_t0 = None
+
+    @Slot(QObject)
+    def setWindow(self, window):
+        self._window = window
 
     def _show_port(self, proc):
         name = ports.find(proc)

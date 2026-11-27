@@ -29,6 +29,7 @@ class PortModel(QObject):
     read_monitors(), and compute derived values in update_state(st, monitors_fresh)."""
 
     REFRESH_SEC = 0.1
+    CTL_SYMS = ()               # the controllers compute() reads: unchanged and no new monitors -> no compute
     stateChanged = Signal()
 
     def __init__(self, control, parent=None):
@@ -38,6 +39,7 @@ class PortModel(QObject):
         self.monitors = {}
         self._state = {}
         self._next_monitor = 0.0
+        self._ctl_key = None
         self.stats = Stats()
         self.width = 1.0
         self.height = 1.0
@@ -65,11 +67,25 @@ class PortModel(QObject):
             except Exception:
                 self.monitors = {}
             fresh = True
+        key = self.ctl_key()
+        if not (fresh or force or key is None or key != self._ctl_key or not self._state):
+            return
+        self._ctl_key = key
         st = self.compute(fresh)
         if st != self._state:
             self._state = st
             self.stateChanged.emit()
         self.stats.add("update", time.perf_counter() - t0)
+
+    def ctl_key(self):
+        """What compute() depends on besides the monitors (None: always compute)"""
+        if not self.CTL_SYMS:
+            return None
+        try:
+            cd = self.processor.controllers_dict
+            return tuple(cd[s].value if s in cd else None for s in self.CTL_SYMS)
+        except AttributeError:
+            return None
 
     def monitor_interval(self):
         return self.REFRESH_SEC

@@ -7,6 +7,7 @@
 // port (view.port, view.portUrl: zynthian_widgets_qt/ports) replaces the canvas: its QML gets
 // the model and the theme and takes its own touches.
 import QtQuick
+import QtQuick.Window
 import ZynthianWidgetsQt 1.0
 
 Item {
@@ -15,7 +16,7 @@ Item {
     readonly property var area: parent
     readonly property int barHeight: 24
     readonly property bool active: view !== null && view.active
-    onViewChanged: if (view) view.setArea(canvas.width, canvas.height)
+    onViewChanged: if (view) { view.setArea(canvas.width, canvas.height); view.setWindow(root.Window.window) }
 
     Rectangle {
         id: frame
