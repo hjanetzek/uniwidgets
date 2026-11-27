@@ -111,7 +111,8 @@ class Model(PortModel):
 
     @Property("QVariantList", constant=True)
     def voices(self):
-        return [{"label": lb, "pads": [{"label": p, "note": n} for p, n in pads]} for _, lb, _, pads in L.SLOTS]
+        return [{"label": lb, "engine": L.ENGINES[e].upper(), "pads": [{"label": p, "note": n} for p, n in pads]}
+                for _, lb, e, pads in L.SLOTS]
 
     # State
 

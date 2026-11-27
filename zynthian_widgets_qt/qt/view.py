@@ -91,6 +91,10 @@ class TkWidgetView(QObject):
         path = getattr(getattr(proc, "engine", None), "custom_gui_fpath", None)
         return path if path and os.path.isfile(path) else None
 
+    def has_port(self, proc):
+        """A manual port is registered for the processor's plugin (shown even without a zynthian widget)"""
+        return ports.find(proc) is not None
+
     def set_processor(self, proc):
         """The page's processor has a widget the Qt UI has no view for: show its manual port if
         there is one, else the Tk widget on the shim. False if it can't (no module, it fails):

@@ -75,3 +75,11 @@ def test_model_pages_voices_and_touch(model):
     m.toggleLxrCc()
     assert m.state["midiMode"] == 1 and m.state["lxrCc"] is True
     assert m.zynpot(0, 1) is True
+
+
+def test_kind():
+    z = lambda **kw: types.SimpleNamespace(**kw)
+    assert L.kind(z(is_toggle=True, labels=["off", "on"])) == "toggle"
+    assert L.kind(z(is_toggle=True, labels=["Mix", "Replace"])) == "select"
+    assert L.kind(z(is_toggle=False, labels=list("abcdef"))) == "step"
+    assert L.kind(z(is_toggle=False, labels=None)) == "slider"

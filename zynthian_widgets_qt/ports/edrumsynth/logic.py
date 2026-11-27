@@ -84,9 +84,11 @@ def sections(page, slot, engine, present=None):
 
 def kind(z):
     """slider / toggle / select / step (an enum with too many options for buttons)"""
-    if getattr(z, "is_toggle", False):
-        return "toggle"
     labels = getattr(z, "labels", None)
+    if getattr(z, "is_toggle", False):
+        # zynthian makes every two-label enum a toggle: named options (FM mode) stay segments
+        named = labels and len(labels) == 2 and [str(x).lower() for x in labels] not in (["off", "on"], ["0", "1"])
+        return "select" if named else "toggle"
     if labels and len(labels) > 1:
         return "select" if len(labels) <= SELECT_MAX else "step"
     return "slider"

@@ -90,7 +90,7 @@ Rectangle {
                     th: pal
                     width: parent.width; height: parent.height * 0.55
                     fontSize: Math.max(10, Math.min(height * 0.3, 20))
-                    text: vc.modelData.label + "\n" + (root.engines[vc.index] || "")
+                    text: vc.modelData.label + (root.engines[vc.index] && root.engines[vc.index] !== vc.modelData.engine ? "\n" + root.engines[vc.index] : "")
                     on: root.s.voice === vc.index && root.s.page !== 2
                     onPressedDown: root.model.setVoice(vc.index)
                 }
