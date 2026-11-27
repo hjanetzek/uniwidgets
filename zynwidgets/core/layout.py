@@ -175,9 +175,12 @@ def knob_geom(rect):
             "cx": x + w / 2, "cy": y + 2 + lh + (h - 4 - 2 * lh) / 2, "r": r}
 
 
-def selector_cols(n, cols=None):
+def selector_cols(n, cols=None, rect=None):
+    """The segments' columns: cols, else one row in a wide cell, else a column (more: a grid)"""
     if cols:
         return max(1, min(int(cols), n or 1))
+    if rect is not None and n <= 6 and rect[3] > 0 and rect[2] / rect[3] >= 2.5:
+        return max(1, n)
     return math.ceil(n / math.ceil(n / 3)) if n > 4 else 1
 
 
@@ -185,7 +188,7 @@ def selector_geom(rect, n, cols=None, label=True):
     x, y, w, h = rect
     fs = max(9.0, min(16.0, h * 0.12))
     lh = fs * 1.4 if label else 0.0
-    cols = selector_cols(n, cols)
+    cols = selector_cols(n, cols, rect)
     rows = max(1, math.ceil(n / cols))
     gx, gy = x + 4, y + 2 + lh + 2
     gw, gh = w - 8, max(1.0, h - (2 + lh + 2) - 4)

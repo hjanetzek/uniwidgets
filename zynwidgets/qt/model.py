@@ -12,6 +12,7 @@ import time
 
 from PySide6.QtCore import QAbstractListModel, QModelIndex, QObject, Qt, Property, Signal, Slot
 
+from zynwidgets.core import layout as L
 from zynwidgets.core import theme as T
 from zynwidgets.core.runtime import Host, Instance
 
@@ -33,7 +34,7 @@ def static_props(rt, n):
         p["accent"] = _c(rt.accent(n))
     if k == "selector":
         p["options"] = rt.options(n)
-        p["cols"] = int(n.props.get("cols") or 0)
+        p["cols"] = L.selector_cols(len(p["options"]), n.props.get("cols"), n.rect)
     elif k == "section":
         p.update(title=n.props["title"], accent=_c(n.props.get("accent")), titleRole=_c(n.props.get("title_role")))
     elif k == "tabbar":
@@ -193,7 +194,7 @@ class DeclModel(QObject):
 
     @Slot("QVariantMap", str, str)
     def setTheme(self, colors, family, text_family):
-        c = {k: str(v) for k, v in colors.items() if k in T.ROLES}
+        c = {k: (v.name() if hasattr(v, "name") else str(v)) for k, v in colors.items() if k in T.ROLES}
         if c and c != self._colors:
             self._colors = dict(self.colors(), **c)
             self.family, self.text_family = family, text_family or family

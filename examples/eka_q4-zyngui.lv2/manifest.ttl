@@ -1,0 +1,10 @@
+# Eka Q-4 as a zynwidgets declaration (an example of the escape hatch; needs zynwidgets).
+@prefix ui:     <http://lv2plug.in/ns/extensions/ui#> .
+@prefix zyngui: <http://zynthian.org/ns/lv2/zyngui#> .
+
+<http://dmtry3.github.io/zynthian-eka/q4> ui:ui <http://zynthian.org/plugins/zyngui/user/eka_q4#zw> .
+
+<http://zynthian.org/plugins/zyngui/user/eka_q4#zw>
+	a zyngui:widget ;
+	ui:binary <zynthian_widget_eka_q4.py> ;
+	zyngui:apiVersion 1 .

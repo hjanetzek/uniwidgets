@@ -120,8 +120,7 @@ Rectangle {
             th: pal
             label: d ? d.props.label : ""
             options: d ? d.props.options : []
-            columns: d && d.props.cols > 0 ? Math.min(d.props.cols, Math.max(1, options.length))
-                     : (options.length > 4 ? Math.ceil(options.length / Math.ceil(options.length / 3)) : 1)
+            columns: d && d.props.cols > 0 ? d.props.cols : 1
             current: d && d.st.cur !== undefined ? d.st.cur : -1
             accent: pal.c(d ? d.props.accent : "")
             selected: d ? d.st.sel === true : false

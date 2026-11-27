@@ -17,6 +17,8 @@ def load(bundle, name):
     from zynwidgets.core.widget import declaration
     import importlib.util
     path = ROOT / "declarations" / bundle / f"zynthian_widget_{name}.py"
+    if not path.exists():
+        path = ROOT / "examples" / bundle / f"zynthian_widget_{name}.py"
     spec = importlib.util.spec_from_file_location(f"decl_{name}", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -150,3 +152,47 @@ def test_kr106_both_backends():
 
 def test_edrumsynth_both_backends():
     _render_both("edrumsynth-zyngui.lv2", "edrumsynth", ed_proc)
+
+
+EKA_TTL = ROOT / "widgets/eka/plugins/q4/lv2/eka_q4.ttl"
+
+
+def q4_proc():
+    if not EKA_TTL.exists():
+        pytest.skip("Eka submodule not checked out")
+    mon = {"in_peak": -6.0, "out_peak": -9.0}
+    mon.update({f"spec_{i}": -50.0 + i for i in range(24)})
+    return T.processor_from_ports("Eka Q-4", T.ttl_ports(EKA_TTL), monitors=mon,
+                                  uri="http://dmtry3.github.io/zynthian-eka/q4")
+
+
+def test_eka_q4_hatch():
+    from zynwidgets.core.gestures import Pointer
+    decl, mod, _ = load("eka_q4-zyngui.lv2", "eka_q4")
+    p = q4_proc()
+    rt, host = T.instance(decl, p)
+    plot = next(n for n in rt.nodes if n.kind == "plot")
+    ops = [op for op, *_ in rt.drawings[plot.id]]
+    assert ops.count("polygon") == 2 and "line" in ops
+    h = rt.states[plot.id]["handles"][1]          # band 2 at 400 Hz, 0 dB
+    ptr = Pointer(rt)
+    x0, y0 = plot.rect[:2]
+    ptr.down(x0 + h["x"], y0 + h["y"])
+    ptr.move(x0 + h["x"], y0 + plot.rect[3] * 0.25)
+    ptr.up()
+    assert rt.w.band == 1 and abs(p.controllers_dict["b2_gain"].value - 9.0) < 0.5
+    host.clock.advance(1)
+    host.draws.clear()
+    rt.tick()
+    assert host.draws == [[next(n for n in rt.nodes if n.kind == "plot").id]]
+    host.clock.advance(0.5)
+    rt.press(plot.id, 1)
+    rt.release()
+    host.clock.advance(0.1)
+    rt.press(plot.id, 1)                          # double tap: the band's defaults
+    rt.release()
+    assert p.controllers_dict["b2_gain"].value == 0.0
+
+
+def test_eka_q4_both_backends():
+    _render_both("eka_q4-zyngui.lv2", "eka_q4", q4_proc)
