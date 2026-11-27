@@ -6,9 +6,11 @@ current zynthian-ui (tomita, and the Qt UI) reads, on this machine:
     widgets_user lookup by plugin NAME;
   - dmtry3 "Eka" (widgets/eka): the same, one per plugin (plugins/*/ui or /widget), the plugins'
     URIs in their own TTL;
-  - Nicolaz71's KR-106 (widgets/nicolaz71): already a bundle, copied as it is.
+  - Nicolaz71's KR-106 (widgets/nicolaz71): already a bundle, copied as it is;
+  - zynwidgets declarations (declarations/*-zyngui.lv2): copied as they are; a third-party widget
+    for the same plugin URI is then skipped (--no-declarations: the third-party ones instead).
 
-    tools/convert_widgets.py [-o DIR] [--link] [--only NAME...] [--list] [SOURCE...]
+    tools/convert_widgets.py [-o DIR] [--link] [--only NAME...] [--list] [--no-declarations] [SOURCE...]
 
 DIR: $ZYNTHIAN_PLUGINS_DIR/lv2-widgets, else ~/.local/share/zynthian/plugins/lv2-widgets (on
 LV2_PATH for zynthian; check_lv2_changes() sees new bundles while it runs). Each bundle is
@@ -159,6 +161,15 @@ def bundles(base):
     return sorted(str(Path(m).parent) for m in glob.glob(f"{base}/**/*zyngui.lv2/manifest.ttl", recursive=True))
 
 
+def bundle_uris(bundle):
+    """The plugin URIs a zyngui bundle adds a widget to (<uri> ui:ui <...>)"""
+    try:
+        text = (Path(bundle) / "manifest.ttl").read_text(errors="replace")
+    except OSError:
+        return set()
+    return set(re.findall(r"<([^>]+)>\s+ui:ui\s+<", text))
+
+
 # Writing
 
 
@@ -223,13 +234,17 @@ def main(argv=None):
     ap.add_argument("--link", action="store_true", help="symlink the modules instead of copying them")
     ap.add_argument("--only", nargs="*", default=None, help="widget names (zynthian_widget_<name>.py)")
     ap.add_argument("--list", action="store_true", help="only show what would be done")
+    ap.add_argument("--no-declarations", action="store_true",
+                    help="the third-party widgets, not the zynwidgets declarations that replace them")
     args = ap.parse_args(argv)
     out = args.out or default_out()
     sources = args.sources or [str(ROOT / "widgets" / d) for d in ("dmtry3", "eka", "nicolaz71")]
+    decls = [] if args.no_declarations else bundles(str(ROOT / "declarations"))
+    declared = {u: b for b in decls for u in bundle_uris(b)}
     eka_ttl = glob.glob(str(ROOT / "widgets/eka/plugins/*/lv2/*.ttl"))
     names = plugin_names(eka_ttl)
 
-    todo = []          # (kind, source, uri, licence)
+    todo = [("bundle", b, None, None) for b in decls]          # (kind, source, uri, licence)
     for src in sources:
         src = str(Path(src).resolve())
         for b in bundles(src):
@@ -244,8 +259,11 @@ def main(argv=None):
         name = Path(src).stem[len("zynthian_widget_"):] if kind == "widget" else Path(src).name
         if args.only is not None and name not in args.only and Path(src).name not in args.only:
             continue
-        if kind == "bundle":
-            made.append((copy_bundle(out, src, args.link, args.list), "(bundle)"))
+        replaced = [u for u in (bundle_uris(src) if kind == "bundle" else {uri}) if u in declared]
+        if replaced and src not in decls:
+            skipped.append((name, f"replaced by the declaration {Path(declared[replaced[0]]).name}"))
+        elif kind == "bundle":
+            made.append((copy_bundle(out, src, args.link, args.list), "(declaration)" if src in decls else "(bundle)"))
         elif uri is None:
             why = "not an LV2 plugin" if name in NOT_LV2 else "plugin not installed (no URI for its NAME)"
             skipped.append((name, why))

@@ -1,10 +1,19 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Ultramaster KR-106 UI (Nicola Sulas / Nicolaz71, zynthian-widgets, GPL-3.0-or-later): the
-parameter tables, pages, encoder groups and control resolution of the original widget
-(zynthian_widget_kr106_gui.py v0.5.2), copied unchanged except the Tk palette, plus the value
-helpers the QML port needs. No Qt here."""
+"""Ultramaster KR-106 as a zynwidgets declaration: the same widget in zynthian's Tk and Qt UIs.
+
+Function and tables follow Nicola Sulas' (Nicolaz71) "Ultramaster KR-106 UI" for zynthian
+(zynthian-widgets, GPL-3.0-or-later; tables and control resolution of v0.5.2 copied unchanged):
+the four pages with all 56 parameters, the encoder groups (a touched control selects its group,
+the four knobs drive it), the arrows (up/down: page, left/right: group), Z (the native pages)
+and the chorus rule (OFF exclusive, I and II independent). Unlike the original, a touch changes
+the value at once. The drawing is zynwidgets' components (the theme styles it)."""
+
 import logging
 import re
+
+import zynwidgets as zw
+
+API = (0, 1)
 
 PLUGIN_URI = "https://kayrock.org/kr106"
 WIDGET_VERSION = "0.5.2-tomita-original-r1"
@@ -238,7 +247,6 @@ def resolve_controls(processor):
     return resolved
 
 
-# Section accents of the original panel (the port maps them to plugin colours)
 BAND_COLORS = {
     "LFO": "red", "ARPEGGIATOR": "blue", "CHORUS": "blue", "DCO": "red", "HPF": "red", "VCF": "red",
     "VCA": "red", "ENVELOPE": "red", "VOICE ENGINE": "red", "MASTER": "white", "PLAY": "white",
@@ -247,55 +255,68 @@ BAND_COLORS = {
 # Relative section widths per page (the original's 800 px layout)
 PAGE_WIDTHS = {0: [130, 314, 76, 280], 2: [375, 175, 250], 3: [305, 305, 190]}
 
-
-def kind(idx):
-    if idx in CONTINUOUS:
-        return "slider"
-    if idx in TOGGLES:
-        return "toggle"
-    return "select"
+BAND = {"red": zw.Color("#c8342a"), "blue": zw.Color("#2f6fb0"), "white": "text_off"}
+TABS = ["1 SYNTH", "2 ENV", "3 PLAY", "4 SET"]
+GROUP_KEY = {idx: n for n, group in enumerate(ENCODER_GROUPS) for idx in group}
 
 
-def limits(z):
-    try:
-        lo, hi = float(z.value_min), float(z.value_max)
-        if hi > lo:
-            return lo, hi
-    except (AttributeError, TypeError, ValueError):
-        pass
-    return 0.0, 1.0
-
-
-def choice_values(idx, z):
-    values = OPTIONS.get(idx)
-    if values is None:
-        if idx in TOGGLES:
-            return [0, 1]
-        lo, hi = limits(z)
-        return list(range(int(lo), int(hi) + 1)) or [0]
-    return values
-
-
-def choice_labels(idx, z, values):
-    labels = SWITCH_LABELS.get(idx)
-    if labels is not None and len(labels) == len(values):
-        return list(labels)
-    cand = getattr(z, "labels", None)
-    if isinstance(cand, (list, tuple)) and len(cand) == len(values):
-        return [str(v) for v in cand]
-    return [str(v) for v in values]
-
-
-def slider_text(idx, v, lo, hi):
-    if v is None:
-        return "N/A"
+def _fmt(idx):
     if idx == 41:
-        return "%+d" % round(v)
+        return zw.fixed(0, signed=True)
     if idx in (0, 1, 36, 37, 42):
-        return "%.2f" % v
-    t = clamp((v - lo) / (hi - lo), 0, 1) if hi > lo else 0.5
-    return "%d%%" % round(t * 100)
+        return zw.fixed(2)
+    return zw.percent
 
 
-def nearest(values, v):
-    return min(range(len(values)), key=lambda n: abs(values[n] - v))
+class KR106(zw.Widget):
+    title = "ULTRAMASTER KR-106"
+    tab = zw.state(0)
+    nav = zw.Nav(updown="tab", leftright="group")
+
+    def resolve(self, processor):
+        return {f"p{i}": z for i, z in resolve_controls(processor).items()}
+
+    def control(self, i):
+        sym, label, g = f"p{i}", SHORT_LABELS.get(i, PARAMS[i]).upper(), GROUP_KEY[i]
+        if i in CONTINUOUS:
+            return zw.Fader(sym, label=label, fmt=_fmt(i), group=g)
+        if i in TOGGLES:
+            return zw.Toggle(sym, label=label, group=g)
+        values = OPTIONS.get(i)
+        labels = SWITCH_LABELS.get(i)
+        return zw.Selector(sym, label=label, values=values,
+                           options=labels if labels and values and len(labels) == len(values) else None, group=g)
+
+    def build(self):
+        sections = PAGES[self.tab][1]
+        widths = PAGE_WIDTHS.get(self.tab)
+        if widths is None:
+            widths = []
+            for _, ids in sections:
+                c = sum(i in CONTINUOUS for i in ids)
+                widths.append(max(1.5, c + 0.55 * (len(ids) - c) + 0.5))
+        return zw.Column(
+            zw.Row(zw.Label(["ULTRAMASTER ", ("KR-106", "select")], weight=42),
+                   zw.NativeButton("Z", weight=7),
+                   zw.TabBar(TABS, bind="tab", weight=51), weight=1),
+            zw.Row(*(zw.Section(title, *(self.control(i) for i in ids), accent=BAND[BAND_COLORS.get(title, "white")],
+                                weight=w)
+                     for (title, ids), w in zip(sections, widths)), gap=2, weight=11))
+
+    # CHORUS: OFF is exclusive, I and II are independent (the original's rule); OFF can't be
+    # switched off by itself (I or II does that)
+    @zw.on_set("p26", "p27", "p28")
+    def chorus(self, sym, value):
+        on = value > 0.5
+        if sym == "p26":
+            self.set("p26", 1)
+            self.set("p27", 0)
+            self.set("p28", 0)
+            return False
+        other = "p28" if sym == "p27" else "p27"
+        self.set(sym, 1 if on else 0)
+        self.set("p26", 0 if (on or self.value(other) > 0.5) else 1)
+        return False
+
+
+zynthian_widget_kr106 = zw.export(KR106)

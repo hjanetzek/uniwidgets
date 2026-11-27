@@ -136,6 +136,8 @@ class Zctrl:
             for t, lbl in zip(self.ticks, self.labels):
                 if t == val:
                     return lbl
+        if self.is_integer:
+            return str(int(round(val)))
         return f"{val:.2f}"
 
     def get_value2index(self, val=None):

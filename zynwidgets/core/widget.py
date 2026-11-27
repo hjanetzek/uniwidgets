@@ -9,10 +9,12 @@ API = (0, 1)        # the declaration API this library implements: (major, minor
 
 
 class state:
-    """A per-instance state field (tab = zw.state(0)); setting it rebuilds the tree"""
+    """A per-instance state field (tab = zw.state(0)); setting it rebuilds the tree. count: the
+    number of values the arrows cycle through (default: the tabs of a TabBar bound to it)"""
 
-    def __init__(self, default=0):
+    def __init__(self, default=0, count=None):
         self.default = default
+        self.count = count
         self.name = None
 
     def __set_name__(self, owner, name):

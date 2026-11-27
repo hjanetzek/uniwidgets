@@ -1,0 +1,12 @@
+# Ultramaster KR-106 as a zynwidgets declaration (zynthian's Tk and Qt UIs; needs zynwidgets).
+# It adds a widget to the installed KR-106 plugin; it doesn't declare the plugin.
+@prefix ui:     <http://lv2plug.in/ns/extensions/ui#> .
+@prefix zyngui: <http://zynthian.org/ns/lv2/zyngui#> .
+
+<https://kayrock.org/kr106> ui:ui <http://zynthian.org/plugins/zyngui/user/kr106#zw> .
+
+<http://zynthian.org/plugins/zyngui/user/kr106#zw>
+	a zyngui:widget ;
+	ui:binary <zynthian_widget_kr106.py> ;
+	zyngui:apiVersion 1 ;
+	zyngui:help <zynthian_widget_kr106.html> .

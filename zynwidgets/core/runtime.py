@@ -599,6 +599,9 @@ class Instance:
     def _tab_count(self, name):
         if not name or name == "group":
             return 0
+        desc = getattr(type(self.w), name, None)
+        if getattr(desc, "count", None):
+            return int(desc.count)
         for n in self.nodes:
             if n.kind == "tabbar" and n.props.get("bind") == name:
                 return len(n.props["tabs"])

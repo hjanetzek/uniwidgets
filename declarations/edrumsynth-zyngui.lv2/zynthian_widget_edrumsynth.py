@@ -1,10 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""eDrumSynth (the LXR drum engine of MicroDexed-touch as an LV2, mdt-lv2, GPL-3.0-only): the
-voice slots, pages, sections (= encoder groups) and audition notes of the QML port, from the
-plugin's port map (tools/edrumsynth_ports.json, v0.2.0). No Qt here.
+"""eDrumSynth as a zynwidgets declaration: a drum-machine view of mdt-lv2's eDrumSynth (the LXR
+drum engine of Erica Synths' LXR firmware via OpenElixir-02 and MicroDexed-touch; GPL-3.0-only,
+as the plugin), the same in zynthian's Tk and Qt UIs. The six voice slots (tap: select, the pad
+below: audition its note), the selected voice's SOUND and MOD pages (the MOD sections follow the
+slot's engine), FX / MASTER, the global MIDI mode (Kit / Multi) and LXR CC. A section is an
+encoder group: a touched control selects it and the four knobs drive it; arrows: up/down the
+voice, left/right the group; Z the native controller pages."""
 
-Each voice slot runs one of four engines; a section lists only the ports its engine uses (the
-port map's "engines"), so the MOD page changes with the slot's engine."""
+import zynwidgets as zw
+
+API = (0, 1)
 
 PLUGIN_URI = "https://github.com/hjanetzek/mdt-lv2/edrumsynth"
 ENGINES = ["drum", "snare", "cymbal", "hihat"]
@@ -57,7 +62,6 @@ GLOBAL = [
 ]
 PAGES = ["SOUND", "MOD", "FX / MASTER"]
 MIDI_MODE, LXR_CC = "master_midi_mode", "master_lxr_cc"
-SELECT_MAX = 4          # enums with up to this many options: segment buttons; more: a stepped fader
 
 
 def clamp(v, lo, hi):
@@ -82,57 +86,11 @@ def sections(page, slot, engine, present=None):
     return out
 
 
-def kind(z):
-    """slider / toggle / select / step (an enum with too many options for buttons)"""
-    labels = getattr(z, "labels", None)
-    if getattr(z, "is_toggle", False):
-        # zynthian makes every two-label enum a toggle: named options (FM mode) stay segments
-        named = labels and len(labels) == 2 and [str(x).lower() for x in labels] not in (["off", "on"], ["0", "1"])
-        return "select" if named else "toggle"
-    if labels and len(labels) > 1:
-        return "select" if len(labels) <= SELECT_MAX else "step"
-    return "slider"
-
-
-def limits(z):
-    try:
-        lo, hi = float(z.value_min), float(z.value_max)
-        if hi > lo:
-            return lo, hi
-    except (AttributeError, TypeError, ValueError):
-        pass
-    return 0.0, 1.0
-
-
-def choice_values(z):
-    ticks = getattr(z, "ticks", None)
-    labels = getattr(z, "labels", None) or []
-    if ticks and len(ticks) == len(labels):
-        return [float(t) for t in ticks]
-    lo, hi = limits(z)
-    return [float(v) for v in range(int(lo), int(hi) + 1)] or [0.0]
-
-
-def nearest(values, v):
-    return min(range(len(values)), key=lambda n: abs(values[n] - v)) if values else -1
-
-
 def engine_of(value):
     try:
         return int(clamp(round(float(value)), 0, 3))
     except (TypeError, ValueError):
         return 0
-
-
-def value_text(z, v, lo, hi):
-    labels = getattr(z, "labels", None)
-    if labels and len(labels) > 1:
-        vals = choice_values(z)
-        n = nearest(vals, v)
-        return str(labels[n]) if 0 <= n < len(labels) else ""
-    if lo < 0 < hi:
-        return "%+d" % round(v)
-    return "%d" % round(v)
 
 
 def audition_chan(midi_mode, chain_chan):
@@ -141,3 +99,43 @@ def audition_chan(midi_mode, chain_chan):
     if midi_mode >= 0.5 or chain_chan is None or not 0 <= int(chain_chan) < 16:
         return 9
     return int(chain_chan)
+
+
+class EDrumSynth(zw.Widget):
+    title = "eDrumSynth"
+    voice = zw.state(0, count=len(SLOTS))
+    tab = zw.state(0)
+    nav = zw.Nav(updown="voice", leftright="group", keep_group=("voice",))
+
+    def note_chan(self):
+        return audition_chan(self.value(MIDI_MODE), getattr(self.processor, "midi_chan", None))
+
+    @zw.on_state("voice")
+    def voice_picked(self, name, value):
+        if self.tab == 2:
+            self.tab = 0
+
+    def voice_cell(self, i, engines):
+        prefix, label, stock, pads = SLOTS[i]
+        eng = engines[i]
+        text = label + ("\n" + ENGINES[eng].upper() if eng != stock else "")
+        return zw.Column(
+            zw.Button(text, on=lambda i=i: self.voice == i and self.tab != 2, accent="select",
+                      on_tap=zw.select(self, voice=i), weight=55),
+            zw.Pads(*(zw.Pad(lb, note=n) for lb, n in pads), weight=45), gap=4)
+
+    def build(self):
+        engines = [engine_of(self.value(p + "_mix_engine", e)) for p, _, e, _ in SLOTS]
+        present = {s for s in self.processor.controllers_dict} if self.processor is not None else None
+        page = [zw.Section(title, *(zw.auto(sym, label=lb, cols=2) for sym, lb in items), split=0.66, cols="row")
+                for title, items in sections(self.tab, self.voice, engines[self.voice], present)]
+        return zw.Column(
+            zw.Row(zw.Label(["e", ("DRUM", "select"), "SYNTH"], weight=20), zw.NativeButton("Z", weight=6),
+                   zw.TabBar(PAGES, bind="tab", weight=42),
+                   zw.Selector(MIDI_MODE, options=["KIT", "MULTI"], label="", cols=2, accent="bar", weight=16),
+                   zw.Toggle(LXR_CC, label="LXR CC", accent="bar", weight=12), weight=1),
+            zw.Row(*(self.voice_cell(i, engines) for i in range(len(SLOTS))), weight=2.4),
+            zw.Row(*page, gap=2, weight=8.3))
+
+
+zynthian_widget_edrumsynth = zw.export(EDrumSynth)
