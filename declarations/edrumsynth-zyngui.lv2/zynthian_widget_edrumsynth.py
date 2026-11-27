@@ -106,6 +106,9 @@ class EDrumSynth(zw.Widget):
     voice = zw.state(0, count=len(SLOTS))
     tab = zw.state(0)
     nav = zw.Nav(updown="voice", leftright="group", keep_group=("voice",))
+    # not on the widget's pages (the native pages have them)
+    left_out = ("*_lfo_dest_*", "*_lfo_offset", "*_lfo_retrigger", "*_mix_out", "*_mix_sample_rate", "*_mod_vel_*",
+                "fx_comp_ratio", "fx_out", "fx_ring_wave")
 
     def note_chan(self):
         return audition_chan(self.value(MIDI_MODE), getattr(self.processor, "midi_chan", None))

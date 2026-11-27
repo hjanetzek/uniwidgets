@@ -196,3 +196,25 @@ def test_eka_q4_hatch():
 
 def test_eka_q4_both_backends():
     _render_both("eka_q4-zyngui.lv2", "eka_q4", q4_proc)
+
+
+@pytest.mark.parametrize("bundle,ttl", [("declarations/kr106-zyngui.lv2", DATA / "kr106_dsp.ttl"),
+                                        ("declarations/edrumsynth-zyngui.lv2", DATA / "edrumsynth.ttl")])
+def test_zw_check(bundle, ttl):
+    from zynwidgets import check
+    rep = check.run(ROOT / bundle, str(ttl), quiet=True)
+    assert rep.errors == [] and rep.warnings == []
+
+
+def test_zw_check_finds_problems(tmp_path):
+    from zynwidgets import check
+    b = tmp_path / "bad-zyngui.lv2"
+    b.mkdir()
+    (b / "manifest.ttl").write_text("<urn:x> ui:ui <urn:w> .\n<urn:w> a zyngui:widget ; ui:binary <zynthian_widget_bad.py> .\n")
+    (b / "zynthian_widget_bad.py").write_text(
+        "import tkinter\nimport zynwidgets as zw\n\nclass Bad(zw.Widget):\n"
+        "    def build(self):\n        return zw.Section('S', *(zw.Fader(f's{i}', group=0) for i in range(5)),"
+        " accent='#123456')\n\nzynthian_widget_bad = zw.export(Bad)\n")
+    rep = check.run(b, quiet=True)
+    text = "\n".join(rep.errors)
+    assert "imports tkinter" in text and "'#123456'" in text and "at most 4" in text

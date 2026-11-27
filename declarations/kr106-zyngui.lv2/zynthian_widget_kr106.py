@@ -272,6 +272,8 @@ class KR106(zw.Widget):
     title = "ULTRAMASTER KR-106"
     tab = zw.state(0)
     nav = zw.Nav(updown="tab", leftright="group")
+    optional = {f"p{i}" for i in range(len(PARAMS))}     # (plugin versions differ: missing ones show N/A)
+    left_out = ("enabled", "freeWheeling")
 
     def resolve(self, processor):
         return {f"p{i}": z for i, z in resolve_controls(processor).items()}

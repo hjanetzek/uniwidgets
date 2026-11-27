@@ -21,10 +21,10 @@ SPEC_FLOOR = -60.0
 
 BAND_SPECS = (
     # (idx, color, freq_min, freq_max, q_min, q_max, types, off_idx)
-    (0, "#4dabf7", 20.0, 1000.0, 0.2, 12.0, ("SHELF", "BELL", "PULTEC", "OFF"), 3),
-    (1, "#63e6be", 60.0, 4000.0, 0.2, 16.0, ("BELL", "NOTCH", "OFF"), 2),
-    (2, "#ffd43b", 250.0, 12000.0, 0.2, 16.0, ("BELL", "NOTCH", "OFF"), 2),
-    (3, "#ff8787", 800.0, 20000.0, 0.2, 12.0, ("SHELF", "BELL", "AIR", "OFF"), 3),
+    (0, zw.Color("#4dabf7", contrast=True), 20.0, 1000.0, 0.2, 12.0, ("SHELF", "BELL", "PULTEC", "OFF"), 3),
+    (1, zw.Color("#63e6be", contrast=True), 60.0, 4000.0, 0.2, 16.0, ("BELL", "NOTCH", "OFF"), 2),
+    (2, zw.Color("#ffd43b", contrast=True), 250.0, 12000.0, 0.2, 16.0, ("BELL", "NOTCH", "OFF"), 2),
+    (3, zw.Color("#ff8787", contrast=True), 800.0, 20000.0, 0.2, 12.0, ("SHELF", "BELL", "AIR", "OFF"), 3),
 )
 DEFAULTS = {
     "b1_freq": 100.0, "b1_gain": 0.0, "b1_q": 0.71, "b1_type": 0.0,
@@ -198,7 +198,7 @@ def eval_stages_db(stages, f_hz, sr=SAMPLE_RATE):
     return 10.0 * math.log10(max(m2, 1e-12))
 
 
-COLORS = [zw.Color(spec[1], contrast=True) for spec in BAND_SPECS]
+COLORS = [spec[1] for spec in BAND_SPECS]
 
 
 def fmt_freq(v, z=None):
@@ -210,6 +210,7 @@ class EkaQ4(zw.Widget):
     band = zw.state(0, count=4)
     nav = zw.Nav(updown="band", leftright="group")
     monitor_hz = 12
+    left_out = ("solo_band",)       # (the original's SOLO button: a later version)
 
     def build(self):
         b = self.band + 1

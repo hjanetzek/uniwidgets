@@ -1,0 +1,9 @@
+#!/bin/sh
+# zw-check: check a zynwidgets declaration bundle headless (python -m zynwidgets.check -h).
+# With uv (images of both backends need PySide6): tools/zw-check BUNDLE [--ttl FILE] [--shots DIR]
+root=$(cd "$(dirname "$0")/.." && pwd)
+if command -v uv >/dev/null 2>&1; then
+	PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}" exec uv run -q --no-project --with pytest \
+		--with "pyside6-essentials==6.12.*" python -m zynwidgets.check "$@"
+fi
+PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m zynwidgets.check "$@"
