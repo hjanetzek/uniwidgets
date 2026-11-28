@@ -44,8 +44,13 @@ zynthian_widget_mysynth = zw.export(MySynth)
 | `cuia_<name>(self, params)`, `switch(self, i, t)` | handle a CUIA / switch yourself (return True) |
 
 In the class: `self.value(sym, default)`, `self.values(*syms)`, `self.zctrl(sym)`, `self.set(sym, v)`,
-`self.monitor(sym, default)`, `self.note(note, vel)`, `self.collapse()`, `self.group`,
-`self.select_group(i)`, `self.processor`.
+`self.monitor(sym, default)`, `self.note(note, vel)`, `self.pulse(sym)`, `self.now()`, `self.collapse()`,
+`self.group`, `self.select_group(i)`, `self.processor`.
+
+Trigger ports (`pprops:trigger`: a plugin acts on a rising edge above 0.5 and needs a 0 before the
+next 1): `self.pulse(sym)` writes 1 now and 0 one hold (60 ms) later, from the UI's tick, so the
+plugin sees each value in a `run()`; a 0 first if the port was left high; pulses while one runs
+queue behind it (one write per tick). `on_tap=zw.pulse("clear", ...)` does it from a node.
 
 Events:
 
@@ -53,6 +58,8 @@ Events:
   True to have the library write it too (the KR-106 chorus rule);
 - `@zw.on_change(*syms)`: `f(self, sym, value)` after any change (MIDI, presets too);
 - `@zw.on_state(*names)`: `f(self, name, value)` after a state field changed;
+- `@zw.on_monitor(*syms)`: `f(self, sym, value)` after a monitor (output port) changed, as polled
+  (`monitor_hz`), and once when first read: e.g. to copy a plugin's read back into its input;
 - on nodes: `on_tap=`, `on_long=` (`long_ms=`), `on_double=`; callables without arguments, or
   `zw.reset` (the node's controllers back to their defaults), `zw.select(self, tab=2)` (set states).
 
@@ -90,6 +97,34 @@ are reference pixels. The core solves the rectangles; both backends draw at the 
 | `XY(xsym, ysym, label=None)` | a 2D pad on two controllers |
 | `Plot(x=Axis, y=Axis, draw=None, handles=[], fps=15)` | a curve area: axes in plugin units (`zw.Axis(lo, hi, grid=n or [values])`, `zw.LogAxis(lo, hi)`), grid lines, `zw.Handle(x=sym, y=sym, color, label, on_tap, on_double)` |
 | `Canvas(draw, fps=15)` | a free drawing area |
+| `Steps(rows, cols=16, ...)` | a step grid (below) |
+
+### Steps
+
+```python
+zw.Steps([zw.StepRow("BD", mask="out_grid_bd", pos="out_pos_bd"), ...], cols=16,
+         flash="out_flash", dimmed="out_mutes", selected=lambda: (self.value("track"), self.value("step")),
+         offset=lambda: 16 * self.value("page"), intensity=[f"out_vel{i}" for i in range(1, 17)],
+         intensity_row=lambda: self.value("track"), on_tap=self.tap, on_long=self.pick, long_ms=450)
+```
+
+Rows x cols cells. A *source* is a monitor symbol (an output port), a callable -> value, or a
+constant. Per row (`StepRow(label, mask, pos)`): `mask` bit c = column c on; `pos` the row's
+playing step (-1 none), shown at `pos - offset` when on the grid (`offset`: the first column's
+step, e.g. the page x 16). For the grid: `flash` and `dimmed` bit masks (bit r = row r: lit
+label, dim row), `selected` -> (row, col) or None (framed), `intensity`: cols sources in
+0..`intensity_max` (127) shading the on cells of `intensity_row` (default the selected row),
+`labels=True` (a label column), `beat=4` (a wider gap, alternating shades). `on_tap(row, col)`
+fires on press, or with `on_long(row, col)` on release unless the long press fired. A sequencer
+maps the tap to its own ports, e.g. select + pulse the step button:
+
+```python
+def tap(self, row, col):
+    self.set("track", row); self.set("step", col); self.pulse(f"button{col + 1}")
+```
+
+Qt draws it as static cells whose colours bind to the state, one moving playhead item per row;
+Tk creates its items once and updates only the cells whose colour changed.
 
 While LEARN or OPT is lit (only one at a time), taps don't change values and drags don't move
 anything; the tapped control's group is selected so its knob slot is the one learned / shown.

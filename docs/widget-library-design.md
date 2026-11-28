@@ -100,7 +100,7 @@ Qt objects in it:
 | `Meter` | level, GR, peak hold, from a monitor | `LevelMeter.qml` / `ValueBar.qml` (exist) | 1-2 rects |
 | `Plot` | curve area with log-freq/dB or linear axes, grid lines, handles | `Polyline`, `GridLines`, `Handle` (exist) + hatch | lines + polyline items |
 | `XY` | 2D pad on two params | `Handle` + Panel | rect + oval |
-| `Pads`, `Steps` | pad / step grid (audition, toggles) | Grid of TouchButton | rects + texts |
+| `Pads`, `Steps` | pad / step grid (audition, toggles) | TouchButton row / `StepGrid.qml` | rects + texts |
 | `Label`, `Value` | static text, live value text | Text | text item |
 | `Row`, `Column`, `Grid`, `Stack`, `Spacer` | layout (weights, min size) | solved in core | solved in core |
 
@@ -493,7 +493,11 @@ Implementation notes (where the result differs from sections 2-9):
   for now and win over a declaration for the same URI.
 - zw-check knows a class' `optional` (symbols a plugin version may lack) and `left_out` (input
   ports not shown, glob patterns).
-- Not done yet: `Steps` (a step grid), a `zyngui:declaration` ontology property, measurements on
+- `Steps` (a step grid: masks, playheads, flashes, selection, intensity; tap / long press per
+  cell) and `zw.pulse` (trigger ports' 1/0 edges from the tick) are in, with `@zw.on_monitor`;
+  eDrumSynth's SEQ page uses them. Qt: static cells whose colours bind to the state, one moving
+  playhead item per row; Tk: items created once, only changed cells reconfigured.
+- Not done yet: a `zyngui:declaration` ontology property, measurements on
   the Duet and the Pi 4 (budget in section 6), a Shape path for Qt display lists, and the Eka Q-4
   declaration in a VM (the Eka plugins aren't packaged for the Qt image).
 

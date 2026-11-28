@@ -24,9 +24,16 @@ Qt UI here uses its `tk` theme, a QML recreation of the original Tk look; its ot
 
 ![KR-106 in Tk and Qt](docs/images/kr106-tk-qt.png)
 
-eDrumSynth (the LXR drum engine): voices, engine-dependent pages and audition pads.
+eDrumSynth (the LXR drum engine): voices, engine-dependent pages, audition pads and a sequencer page.
 
 ![eDrumSynth in Tk and Qt](docs/images/edrumsynth-tk-qt.png)
+
+eDrumSynth's sequencer page (SEQ, eDrumSynth 0.3.0's panel ports) in the Qt UI, following
+zynthian's transport: the `Steps` grid (7 tracks x the 16 steps of the page, the playheads,
+trigger flashes; a tap toggles a step, a long press selects it), the transport and the selected
+step's fields read back from the plugin.
+
+![eDrumSynth SEQ in Qt](docs/images/edrumsynth-seq-qt.png)
 
 MIDI learn and the controller options from the widget header (LEARN / OPT next to Z), in Qt.
 
@@ -55,7 +62,7 @@ zynthian-ui later. GPL-3.0-or-later.
 | `zynwidgets/ports/` | manual QML ports of Eka Press, Q-4 and Echo (until their declarations match them) |
 | `declarations/`, `examples/` | declaration bundles |
 | `tools/` | `deploy.sh`, `convert_widgets.py`, `zw-check`; `vm/`: the Qt and Tk VMs |
-| `tests/` | tests (core, Tk, Qt, declarations, shim); `tests/data/` plugin TTLs |
+| `tests/` | tests (core, Tk, Qt, declarations, shim, Steps; `fake_edrumsynth.py`: a fake sequencer panel); `tests/data/` plugin TTLs |
 | `widgets/` | third-party widget repositories as submodules (dmtry3, eka, nicolaz71) |
 
 ## Writing a widget

@@ -56,6 +56,13 @@ Paths are relative to the zynwidgets repository's root.
   `self.value` / `self.monitor` (that is how redraws are triggered) and draw with `g.line`,
   `g.polyline`, `g.polygon`, `g.rect`, `g.arc`, `g.ellipse`, `g.text`; axis units via
   `plot.map(xs, ys)`.
+- Step sequencers: `zw.Steps` (rows x cols cells: a bit mask per row, a playhead per row,
+  flashes, the selected cell, intensity; sources are monitor symbols or callables) with
+  `on_tap(row, col)` / `on_long(row, col)`; never hand-roll trigger edges: `self.pulse(sym)` /
+  `on_tap=zw.pulse(sym)` (1, then 0 a hold later). Inputs the plugin reads back through outputs
+  (a selected step's fields): copy them with `@zw.on_monitor` so the knobs start at the plugin's
+  value, but not while the user's own change is on its way (see eDrumSynth's SEQ page).
+  Fake the plugin's outputs in tests (`processor.engine.monitors`, e.g. tests/fake_edrumsynth.py).
 - Licence: GPL-3.0-or-later by default (the library is GPL-3.0-or-later), the author's choice
   within that; keep the plugin's and any original widget's attributions.
 - Never copy code of widgets without a licence (dmtry3's UI Synths).
