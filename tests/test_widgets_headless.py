@@ -1,6 +1,6 @@
 """Every widget of the submodules on the shim, headless: it loads, draws, takes taps and drags
 without an exception (the plugins' TTL from the LV2 path where installed). Not for the widgets'
-looks: the compare VMs' screenshots are for that (README, "Testing")."""
+looks: screenshots in the VMs (tools/vm/) are for that (README, "Testing")."""
 
 import logging
 import os

@@ -4,8 +4,8 @@ One widget definition for zynthian's Tk and Qt UIs, and a shim for the Tk widget
 
 - **The library** (`zynwidgets`, `import zynwidgets as zw`): a widget is a *declaration*, one
   Python file in a `zyngui:widget` bundle that imports only `zynwidgets`. In upstream zynthian
-  (Tk) it is a normal Tk widget (canvas items, colours from `zynthian_gui_config`); in the Qt UI
-  (the Nura port) it is drawn natively in QML with the theme. Binding by symbol, encoder groups
+  (Tk) it is a normal Tk widget (canvas items, colours from `zynthian_gui_config`); in zynthian's
+  Qt UI ([try it in a VM](#try-zynthians-qt-ui-in-a-vm)) it is drawn natively in QML with the theme. Binding by symbol, encoder groups
   and the knobs, tabs, navigation, value text, monitors, gestures and layout are written once,
   in the core. API: [docs/api.md](docs/api.md); design: [docs/widget-library-design.md](docs/widget-library-design.md).
 - **Declarations**: KR-106 and eDrumSynth (`declarations/`, installed by `tools/deploy.sh`), Eka
@@ -52,7 +52,7 @@ zynthian-ui later. GPL-3.0-or-later.
 | `zynwidgets/shim/` | the Tk widget shim: `tk/` (tkinter stand-in), `canvas.py`, `fonts.py`, `colors.py`, `widget_base.py`, `loader.py`, `host.py`, `adapter.py`, `qt/` (view, painter, ChainControl backend), `qml/TkWidgetArea.qml` |
 | `zynwidgets/ports/` | manual QML ports of Eka Press, Q-4 and Echo (until their declarations match them) |
 | `declarations/`, `examples/` | declaration bundles |
-| `tools/` | `deploy.sh`, `convert_widgets.py`, `zw-check` |
+| `tools/` | `deploy.sh`, `convert_widgets.py`, `zw-check`; `vm/`: the Qt and Tk VMs |
 | `tests/` | tests (core, Tk, Qt, declarations, shim); `tests/data/` plugin TTLs |
 | `widgets/` | third-party widget repositories as submodules (dmtry3, eka, nicolaz71) |
 
@@ -69,7 +69,8 @@ Check it: `tools/zw-check BUNDLE --ttl PLUGIN.ttl --shots DIR` (images of both b
 - **Tk UI** (upstream, e.g. tomita): nothing to change. zynthian loads the bundle's module and
   creates the class `zw.export` returned. The library has to be importable: `tools/deploy.sh` puts
   it on `PYTHONPATH` in zynthian's `zynthian_custom_config.sh`.
-- **Qt UI**: zynthian-ui's hook (branch `qt-widget-shim`: `zynqt/widget_shim.py` and a few lines in
+- **Qt UI**: zynthian-ui's hook ([github.com/hjanetzek/zynthian-ui](https://github.com/hjanetzek/zynthian-ui)
+  `main`: `zynqt/widget_shim.py` and a few lines in
   `ChainControl`, `ZynUI._run_cuia`, `ChainControlScreen.qml`, `ControlGrid.qml`, `ThemeBase.qml`)
   loads `zynwidgets.hook` when **`ZYNTHIAN_QT_WIDGET_SHIM`** names the directory that holds the
   `zynwidgets` package (the older `zynthian_widgets_qt` still loads). For a page whose processor
@@ -112,7 +113,7 @@ virtual size and painted scaled down (keeps the area's aspect). In select mode t
 | `ZYNTHIAN_QT_TK_STATS` | - | a file: the shim's timings as JSON every 2 s |
 
 Fonts: the widgets use `zynthian_gui_config.font_family` (Audiowide) and their own families.
-Audiowide is installed on Nura (`/usr/share/fonts/zynthian/Audiowide`); a missing family falls
+Audiowide is installed in the zynthian Qt image (`/usr/share/fonts/zynthian/Audiowide`); a missing family falls
 back to Qt's substitute (other metrics, the widgets that `measure()` text adapt).
 
 ### The converter
@@ -134,8 +135,53 @@ LV2_PATH for zynthian, found while it runs), the mechanism current zynthian-ui r
 Run it where zynthian runs (it needs the plugins installed to know their URIs). Each bundle is
 `<name>-zyngui.lv2/` with `manifest.ttl` (`<uri> ui:ui <http://zynthian.org/plugins/zyngui/user/<name>#<name>>`,
 `a zyngui:widget`, `ui:binary`, `zyngui:apiVersion 1`) and a copy of the module (`--link`:
-symlinks). The bundles serve Tk zynthian too (on Nura the `zynthian-ui-tomita` package's
-LV2_PATH lacks `lv2-widgets`: use `-o ~/.local/share/zynthian/plugins/lv2` there).
+symlinks). The bundles serve Tk zynthian too (in the zynthian Qt image the `zynthian-ui-tomita`
+package's LV2_PATH lacks `lv2-widgets`: use `-o ~/.local/share/zynthian/plugins/lv2` there).
+
+## Try zynthian's Qt UI in a VM
+
+`tools/vm/qt_vm.sh` runs the zynthian Qt image (x86_64, zynthian with the Qt Quick UI) in
+QEMU/KVM on a Linux desktop, in a window at the V5's 800x480. Needs: QEMU with OpenGL
+(virtio-vga-gl; on Arch `qemu-full`, on Debian/Ubuntu `qemu-system-x86 qemu-system-gui`), OVMF
+(`edk2-ovmf` / `ovmf`), `zstd`, `curl`, an SSH key in `~/.ssh`, `/dev/kvm`, a GPU with a DRM
+render node (`/dev/dri/renderD*`: the guest renders through it) and about 8 GB of disk.
+
+```
+tools/vm/qt_vm.sh start            # first time: downloads the image (~1 GB) to ~/.cache/zynwidgets-vm
+tools/vm/qt_vm.sh -R 1024x600 start   # another screen size
+tools/vm/qt_vm.sh status           # ports; ssh [CMD], shot [FILE], upgrade, stop
+```
+
+The first start sets the VM up for SSH key login (the image's login is `user`, password
+`147147`) and prints how to connect: `ssh -p 2222 user@127.0.0.1`, OSC on udp 1370, the UI's
+websocket on 8370 (ports with `-p`: SSH 2222, the others shifted alike). `-H` runs it without a
+window, `-r` starts from a fresh disk, `-i FILE` uses a downloaded image. `upgrade` updates the
+packages from the image's repository (`upgrade -t`: the zynthian-ui-testing package, the newest UI).
+
+Then put zynwidgets into it and open a widget:
+
+```
+tools/deploy.sh -V                 # the library, declarations and widget bundles; restarts the UI
+```
+
+In the UI add a chain: Instrument > Ultramaster KR-106. Its control screen shows the KR-106
+declaration, drawn in QML. Shell, logs and a screenshot: `tools/vm/qt_vm.sh ssh`,
+`tools/vm/qt_vm.sh shot kr106.png`.
+
+### Upstream's Tk UI in a VM
+
+`tools/vm/tk_vm.sh` builds upstream's own x86_64 zynthian (the "virtual zynthian": Debian trixie
+plus zynthian-sys' `setup_system_lxc_64bit_trixie.sh`, branch tomita by default), headless, the UI
+in a browser through KasmVNC. **Building takes 1-2 hours** (and about 20 GB of disk); after
+that it starts in a minute. Needs QEMU, OVMF, `curl`, `mtools`, `dosfstools`, an SSH key, `/dev/kvm`.
+
+```
+tools/vm/tk_vm.sh setup            # build (resumes when interrupted), then: start, stop, status, reset
+tools/deploy.sh -Z -H 127.0.0.1 -P 2272
+```
+
+The UI: https://127.0.0.1:8472 (root / `opensynth`), webconf http://127.0.0.1:8172, SSH
+`tools/vm/tk_vm.sh ssh`.
 
 ## Trying it on a device or VM
 
@@ -147,7 +193,7 @@ tools/deploy.sh ... -x                                              # remove it 
 
 The default target is a stock ZynthianOS (tomita) device, `root@zynthian.local`. Your own
 default goes in `tools/deploy.env` (not in git; copy `tools/deploy.env.example`): `ZW_HOST`,
-`ZW_USER`, `ZW_PORT` and `ZW_LAYOUT` (`auto`, the default; `nura`; `zynthianos`). Options override
+`ZW_USER`, `ZW_PORT` and `ZW_LAYOUT` (`auto`, the default; `xdg`; `zynthianos`). Options override
 it; `-Z` ignores it.
 
 Copies the library, the declarations and the widget sources to the device, runs the converter
@@ -155,9 +201,10 @@ there (the declarations instead of the third-party widgets they replace, the bun
 `-x`), sets `ZYNTHIAN_QT_WIDGET_SHIM` and `PYTHONPATH` in zynthian's custom config and restarts
 zynthian (RESTART_UI). No sudo. The layout is detected on the device: ZynthianOS when
 `$ZYNTHIAN_CONFIG_DIR` (default `/zynthian/config`) holds `zynthian_envars.sh` (sourced, for
-`ZYNTHIAN_PLUGINS_DIR` and `LV2_PATH`), else Nura:
+`ZYNTHIAN_PLUGINS_DIR` and `LV2_PATH`), else XDG paths in the home directory (the zynthian Qt
+image, desktops):
 
-| | Nura (postmarketOS) | ZynthianOS (upstream) |
+| | XDG (the Qt image) | ZynthianOS (upstream) |
 |---|---|---|
 | login | `-H`/`-u` or `tools/deploy.env` | `root@zynthian.local` (the default; `-Z`) |
 | library | `~/.local/share/zynwidgets` | `$ZYNTHIAN_PLUGINS_DIR/zynwidgets` (`/zynthian/zynthian-plugins/zynwidgets`) |
@@ -165,10 +212,10 @@ zynthian (RESTART_UI). No sudo. The layout is detected on the device: ZynthianOS
 | settings | `~/.config/zynthian/zynthian_custom_config.sh` | `$ZYNTHIAN_CONFIG_DIR/zynthian_custom_config.sh` (sourced by `zynthian.sh`) |
 | Python path | `PYTHONPATH` in the settings | the same, and `zynwidgets.pth` in the venv's site-packages (`/zynthian/venv/lib/python3.*/site-packages`): launchers that skip `zynthian.sh`, e.g. upstream's x86_64 "virtual zynthian" service, don't read the settings |
 
-For a local VM (`-H 127.0.0.1`) the host key isn't checked; upstream's x86_64 VM is e.g.
-`-Z -H 127.0.0.1 -P 2272`. `-x` also removes an old `zynthian-widgets-qt` install.
-The Qt UI needs the hook (zynthian-ui branch `qt-widget-shim`, synced with its
-`tools/sync_ui.sh -H HOST -u USER -R`); the Tk UI needs nothing else.
+For a local VM (`-H 127.0.0.1`) the host key isn't checked: `-V` is the Qt VM of
+`tools/vm/qt_vm.sh`, `-Z -H 127.0.0.1 -P 2272` the Tk VM of `tools/vm/tk_vm.sh`. `-x` also
+removes an old `zynthian-widgets-qt` install. The Qt UI needs a zynthian-ui with the hook
+(github.com/hjanetzek/zynthian-ui `main`); the Tk UI needs nothing else.
 
 ## Manual QML ports
 
@@ -179,8 +226,7 @@ shows a port instead of the Tk widget when one is registered for the processor's
 computed in Python per plot size), its pure logic (`logic.py`, tested without Qt) and its QML.
 Reusable QML pieces are in `zynwidgets/qt/qml/` (`PortTheme` maps zynthian-ui's `Theme` tokens,
 `Panel`, `TouchButton` with long press, `LevelMeter`, `Polyline` on Shapes, `Handle`,
-`ValueBar`, `GridLines`); zynthian-ui passes the theme to the area (`theme`, branch
-`qt-widget-shim`). Ported so far: Eka Press, Q-4 and Echo (dmtry3/zynthian-eka,
+`ValueBar`, `GridLines`); zynthian-ui passes the theme to the area (`theme`). Ported so far: Eka Press, Q-4 and Echo (dmtry3/zynthian-eka,
 GPL-3.0-or-later, "Eka by dmtry3"; the ports are reimplementations, the DSP-mirroring math
 follows the Eka sources).
 
@@ -202,7 +248,8 @@ plugin TTL is on the LV2 path get its controllers; three Eka widgets need a conf
 (`ZYNTHIAN_WIDGET_TESTS_FULL=1`). `python tests/headless.py [widget.py...]` prints the shim's item
 counts and timings; `python tests/bench_paint.py [WxH] [widget.py...]` the paint cost.
 
-Looks and touch are checked in QEMU VMs, with upstream's Tk UI as the reference next to the Qt UI.
+Looks and touch are checked in the VMs of `tools/vm/` (below), with upstream's Tk UI as the
+reference next to the Qt UI.
 
 ## Licensing
 

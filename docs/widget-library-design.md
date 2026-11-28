@@ -17,7 +17,7 @@ Evidence it is built on:
 
 **Goals**
 - **One definition, both UIs.** A widget file runs in Tk zynthian (upstream) and in the Qt UI
-  (Nura), with the same function, gestures and layout.
+  (the Qt Quick port), with the same function, gestures and layout.
 - **Widget code never imports tkinter or Qt.** It imports only `zynwidgets`. The backend is
   chosen by the host UI at run time.
 - **Binding logic written once**: controllers by symbol, encoder groups, pages, navigation,
@@ -312,7 +312,7 @@ with today's code** (`zynthian_lv2.get_plugin_zyngui_widget`, `custom_gui_fpath`
 ### 4.2 Installing the library
 | Option | + | − |
 |---|---|---|
-| **A. A separate package** (`zynwidgets`: Debian package / zynthian-sys install step on ZynthianOS, an aport on Nura) | one copy, updated independently; zynthian-ui unchanged | another dependency for widget packages |
+| **A. A separate package** (`zynwidgets`: Debian package / zynthian-sys install step on ZynthianOS, a package of the Qt image) | one copy, updated independently; zynthian-ui unchanged | another dependency for widget packages |
 | **B. In zynthian-ui** (`zyngui/zw/` or a top-level package) | always present; versioned with the UI | needs upstream acceptance first |
 | **C. Vendored in each bundle** | no dependency | version skew (the first import wins in a process), duplicated code |
 
@@ -428,7 +428,7 @@ Synths only with the author's agreement and a licence.
   - Tk: `show_widget` creates the exported class from a bundle;
   - Qt: the hook picks `DeclView` and the ports/shim precedence holds;
   - knobs follow the group in both;
-  - the compare VM pair shows Tk and Qt side by side (`ui-parity/shots/`).
+  - screenshots of the Tk and the Qt VM (`tools/vm/`) side by side.
 
 ## 9. Migration plan
 
@@ -495,5 +495,5 @@ Implementation notes (where the result differs from sections 2-9):
   ports not shown, glob patterns).
 - Not done yet: `Steps` (a step grid), a `zyngui:declaration` ontology property, measurements on
   the Duet and the Pi 4 (budget in section 6), a Shape path for Qt display lists, and the Eka Q-4
-  declaration in a VM (the Eka plugins aren't packaged for Nura).
+  declaration in a VM (the Eka plugins aren't packaged for the Qt image).
 

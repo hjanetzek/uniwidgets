@@ -38,8 +38,9 @@ module docstring and help page.
      the original runs with `tests/headless.py ORIGINAL.py` and `tests/bench_paint.py`), the
      declaration's images from zw-check: same controls reachable, same knob bindings per group,
      no overlaps;
-   - in the QEMU VM pair (zynthian-ui `tools/qemu_compare.sh`): the original in the Tk VM, the
-     declaration in both (`tools/deploy.sh -P PORT -V`; the converter skips a third-party widget
+   - in the VMs of `tools/vm/` (`tk_vm.sh`: upstream's Tk UI, `qt_vm.sh`: the Qt UI): the
+     original in the Tk VM, the declaration in both (`tools/deploy.sh -Z -H 127.0.0.1 -P 2272`,
+     `tools/deploy.sh -V`; the converter skips a third-party widget
      when a declaration in `declarations/` covers the same plugin URI).
 5. **Replace**: put the bundle in `declarations/` (or `examples/` while it is a draft). On Qt a
    manual QML port in `zynwidgets/ports/` for the same URI still wins: retire the port once the
