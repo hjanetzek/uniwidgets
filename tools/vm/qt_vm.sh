@@ -240,6 +240,13 @@ setup_vm() {
 			sudo systemctl restart tinydm
 		fi
 		true'
+	# The ALSA sequencer's queues on the 1 ms system timer : PipeWire's
+	# MIDI bridge keeps one running on the 160 us HR timer, a host CPU at 100 % in a VM (docs/qemu-testing.md)
+	vm_ssh 'f=/etc/modprobe.d/snd-seq-timer.conf; if ! grep -qs "seq_default_timer_device=0" $f; then
+		printf "%s\n" "# ALSA sequencer queues on the 1 ms system timer, not the HR timer (VM exits)" "options snd-seq seq_default_timer_device=0" | sudo tee $f >/dev/null
+		echo 0 | sudo tee /sys/module/snd_seq/parameters/seq_default_timer_device >/dev/null 2>&1
+		if systemctl is-active -q tinydm; then systemctl --user restart pipewire 2>/dev/null; sudo systemctl restart tinydm; fi
+	fi; true'
 	touch "$dir/setup.done"
 }
 
