@@ -2,24 +2,41 @@
 usage_text='Install zynwidgets (the library, its declarations and the Tk widget shim) and the third-party
 widgets on a zynthian (device or QEMU VM, Qt or Tk UI) for testing.
 
-Usage: deploy.sh [-H HOST] [-u USER] [-P PORT] [-V] [-x] [-n] [-k] [-- CONVERTER ARGS...]
+Usage: deploy.sh [-H HOST] [-u USER] [-P PORT] [-V] [-Z] [-x] [-n] [-k] [-- CONVERTER ARGS...]
 
-  -H HOST -u USER  the device (default: kick-duet.local, jeff); -P PORT another SSH port
+  -H HOST -u USER  the device (default: ZW_HOST, ZW_USER from tools/deploy.env, else
+                   root@zynthian.local); -P PORT another SSH port (ZW_PORT)
   -V               the local QEMU VM (user@127.0.0.1, port $NURA_VM_PORT, default 2222)
+  -Z               ZynthianOS defaults, ignoring deploy.env: root@zynthian.local (-H, -u, -P after
+                   it override them; upstream'"'"'s x86_64 VM: -Z -H 127.0.0.1 -P 2272)
+
+tools/deploy.env (not in git; copy tools/deploy.env.example) sets the default target: ZW_HOST,
+ZW_USER, ZW_PORT and ZW_LAYOUT (auto, the default: detected on the device; nura; zynthianos).
+Options override it.
   -x               remove it all again: the bundles it wrote, the settings, the copy (also an old
                    zynthian-widgets-qt install)
   -n               no RESTART_UI afterwards
   -k               keep the widget bundles already there (only update the library)
 
-On the device, as the user zynthian runs as (no sudo):
+The layout is detected on the device: ZynthianOS when $ZYNTHIAN_CONFIG_DIR (default /zynthian/config)
+holds zynthian_envars.sh (sourced for ZYNTHIAN_PLUGINS_DIR and LV2_PATH), else Nura'"'"'s XDG paths:
+
+                  Nura                                  ZynthianOS
+  library (LIB)   ~/.local/share/zynwidgets             $ZYNTHIAN_PLUGINS_DIR/zynwidgets
+  bundles         ~/.local/share/zynthian/plugins/      $ZYNTHIAN_PLUGINS_DIR/lv2-widgets
+                  lv2-widgets
+  settings (CFG)  ~/.config/zynthian/                   $ZYNTHIAN_CONFIG_DIR/
+                  zynthian_custom_config.sh             zynthian_custom_config.sh
+
+On the device, as the user zynthian runs as (no sudo; root on ZynthianOS):
   1. copies the library and the widget sources the converter needs (not the screenshots, docs and
-     plugin sources) to ~/.local/share/zynwidgets;
+     plugin sources) to LIB;
   2. runs tools/convert_widgets.py there: bundles for the plugins installed on the device (the
-     declarations in declarations/ instead of the Tk widgets they replace), in
-     ~/.local/share/zynthian/plugins/lv2-widgets (listed in installed-bundles.txt for -x);
+     declarations in declarations/ instead of the Tk widgets they replace), in the bundles
+     directory (listed in LIB/installed-bundles.txt for -x; ZynthianOS: lv2.stamp touched);
   3. sets ZYNTHIAN_QT_WIDGET_SHIM (the Qt UI'"'"'s hook) and PYTHONPATH (zynwidgets for the
-     declarations in the Tk UI) in ~/.config/zynthian/zynthian_custom_config.sh (marked lines,
-     replaced on every run);
+     declarations in the Tk UI) in CFG (marked lines, replaced on every run); on ZynthianOS also
+     zynwidgets.pth in the Python (venv) site-packages, for launchers that skip CFG;
   4. restarts zynthian (CUIA RESTART_UI over OSC; it re-reads that file) and waits for it.
 The Qt UI on the device needs the hook (zynthian-ui branch qt-widget-shim: sync it with
 zynthian-ui'"'"'s tools/sync_ui.sh); without it the setting does nothing. The Tk UI needs nothing
@@ -31,15 +48,18 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
 
-host=kick-duet.local user=jeff port= remove=0 restart=1 keep=0
+ZW_HOST=zynthian.local ZW_USER=root ZW_PORT= ZW_LAYOUT=auto
+# shellcheck disable=SC1091
+[ -f "$here/deploy.env" ] && . "$here/deploy.env"
+host=$ZW_HOST user=$ZW_USER port=$ZW_PORT zlayout=$ZW_LAYOUT remove=0 restart=1 keep=0
 ssh_opts="-o BatchMode=yes -o ConnectTimeout=10"
-while getopts H:u:P:Vxnkh opt; do
+while getopts H:u:P:VZxnkh opt; do
 	case $opt in
 		H) host=$OPTARG ;;
 		u) user=$OPTARG ;;
 		P) port=$OPTARG ;;
-		V) host=127.0.0.1 user=user port=${NURA_VM_PORT:-2222}
-		   ssh_opts="$ssh_opts -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR" ;;
+		V) host=127.0.0.1 user=user port=${NURA_VM_PORT:-2222} zlayout=auto ;;
+		Z) host=zynthian.local user=root port= zlayout=auto ;;
 		x) remove=1 ;;
 		n) restart=0 ;;
 		k) keep=1 ;;
@@ -48,29 +68,48 @@ while getopts H:u:P:Vxnkh opt; do
 	esac
 done
 shift $((OPTIND - 1))
+case $zlayout in auto|nura|zynthianos) ;; *) echo "ZW_LAYOUT: auto, nura or zynthianos, not $zlayout" >&2; exit 1 ;; esac
+# a local VM (-V, or -H 127.0.0.1 -P PORT): its host key changes with every rebuild
+[ "$host" = 127.0.0.1 ] && ssh_opts="$ssh_opts -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
 [ "${1:-}" = "--" ] && shift
 conv_args="$*"
 
 # shellcheck disable=SC2086
 dev() { ssh $ssh_opts ${port:+-p "$port"} "$user@$host" "$@"; }
 
-dest='$HOME/.local/share/zynwidgets'
+# On the device: the layout (ZynthianOS or Nura) -> $dest (library), $w (bundles), $cfg, $stamp
+layout='
+zc=${ZYNTHIAN_CONFIG_DIR:-/zynthian/config} zl='"$zlayout"'
+[ "$zl" = auto ] && { [ -f "$zc/zynthian_envars.sh" ] && zl=zynthianos || zl=nura; }
+if [ "$zl" = zynthianos ]; then
+	set +eu; [ -f "$zc/zynthian_envars.sh" ] && . "$zc/zynthian_envars.sh" >/dev/null 2>&1; set -eu
+	zp=${ZYNTHIAN_PLUGINS_DIR:-/zynthian/zynthian-plugins}
+	dest=$zp/zynwidgets w=$zp/lv2-widgets cfg=$zc/zynthian_custom_config.sh stamp=$zc/lv2.stamp
+	# zynwidgets.pth in the venv: not every launcher sources the custom config (the x86_64
+	# "virtual zynthian" service starts zynthian_main.py directly)
+	pth=$(python3 -c "import sysconfig; print(sysconfig.get_paths()[\"purelib\"])" 2>/dev/null || true)
+	pth=${pth:+$pth/zynwidgets.pth}
+	case ":${LV2_PATH:-}:" in *":$w:"*) ;; *) echo "warning: LV2_PATH does not contain $w";; esac
+else
+	dest=$HOME/.local/share/zynwidgets w=$HOME/.local/share/zynthian/plugins/lv2-widgets
+	cfg=$HOME/.config/zynthian/zynthian_custom_config.sh stamp= pth=
+fi'
 mark='# zynwidgets tools/deploy.sh'
-cfglines='export ZYNTHIAN_QT_WIDGET_SHIM="$HOME/.local/share/zynwidgets"  '"$mark"'
-export PYTHONPATH="$HOME/.local/share/zynwidgets${PYTHONPATH:+:$PYTHONPATH}"  '"$mark"
+# (written with printf on the device: %s = $dest)
+cfglines='export ZYNTHIAN_QT_WIDGET_SHIM="%s"  '"$mark"'\nexport PYTHONPATH="%s${PYTHONPATH:+:$PYTHONPATH}"  '"$mark"'\n'
 # the settings lines of this script (and of zynthian-widgets-qt, its old name)
 cfgclean='/ZYNTHIAN_QT_WIDGET_SHIM=/d; /# zynwidgets tools\/deploy.sh$/d'
 
 # On the device: remove the bundles a previous run wrote (only those: listed and generated by us)
 remove_bundles='
-w=$HOME/.local/share/zynthian/plugins/lv2-widgets
-for old in $HOME/.local/share/zynwidgets $HOME/.local/share/zynthian-widgets-qt; do
-	if [ -f "$old/installed-bundles.txt" ]; then
+for old in "$dest" $HOME/.local/share/zynthian-widgets-qt; do
+	if [ -s "$old/installed-bundles.txt" ]; then
 		while read -r b; do
 			case $b in */lv2-widgets/*-zyngui.lv2) [ -d "$b" ] && rm -rf "$b" ;; esac
 		done < "$old/installed-bundles.txt"
 		echo "removed $(wc -l < "$old/installed-bundles.txt") widget bundles"
 		[ -d "$w" ] && touch "$w"
+		[ -z "$stamp" ] || touch "$stamp"
 	fi
 done'
 
@@ -88,10 +127,12 @@ if [ -n "${new:-}" ] && [ "$new" != "$old" ]; then echo "zynthian restarted: PID
 else echo "zynthian did not restart (busy?): send RESTART_UI again or restart the session"; fi'
 
 if [ $remove = 1 ]; then
-	dev "set -e; $remove_bundles
-cfg=\$HOME/.config/zynthian/zynthian_custom_config.sh
+	dev "set -eu; $layout
+$remove_bundles
 [ -f \"\$cfg\" ] && sed -i '$cfgclean' \"\$cfg\" && echo \"settings removed from \$cfg\"
-rm -rf $dest \$HOME/.local/share/zynthian-widgets-qt && echo \"removed $dest\""
+[ -f \"\$cfg\" ] && [ ! -s \"\$cfg\" ] && rm -f \"\$cfg\" && echo \"removed the empty \$cfg\"
+[ -n \"\$pth\" ] && [ -f \"\$pth\" ] && rm -f \"\$pth\" && echo \"removed \$pth\"
+rm -rf \"\$dest\" \$HOME/.local/share/zynthian-widgets-qt && echo \"removed \$dest\""
 	[ $restart = 1 ] && dev "$restart_ui"
 	exit 0
 fi
@@ -102,7 +143,7 @@ list=$(mktemp)
 trap 'rm -f "$list"' EXIT
 (
 	cd "$root"
-	find zynwidgets tools declarations -type f ! -path '*/__pycache__/*' ! -name '*.pyc'
+	find zynwidgets tools declarations -type f ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name deploy.env
 	echo README.md
 	find widgets/dmtry3 -maxdepth 1 -name 'zynthian_widget_*.py'
 	find widgets/eka -maxdepth 1 -name LICENSE
@@ -110,25 +151,27 @@ trap 'rm -f "$list"' EXIT
 		-o -path '*/lv2/*.ttl' -o -name LICENSE \) -type f
 	find widgets/nicolaz71 -path '*zyngui.lv2/*' -type f
 ) > "$list"
-echo "copying $(wc -l < "$list") files to $user@$host:~/.local/share/zynwidgets"
-(cd "$root" && tar -czf - -T "$list") | dev "set -e; d=$dest
+echo "copying $(wc -l < "$list") files to $user@$host"
+(cd "$root" && tar -czf - -T "$list") | dev "set -eu; $layout
+d=\$dest; echo \"library: \$d\"
 if [ $keep = 0 ]; then $remove_bundles
 fi
 keepl=\$(cat \"\$d/installed-bundles.txt\" 2>/dev/null || true)
 rm -rf \"\$d\" \$HOME/.local/share/zynthian-widgets-qt; mkdir -p \"\$d\"; tar -xzf - -C \"\$d\"
 [ -z \"\$keepl\" ] || printf '%s\\n' \"\$keepl\" > \"\$d/installed-bundles.txt\"
 cd \"\$d\"
-out=\$HOME/.local/share/zynthian/plugins/lv2-widgets
+out=\$w
 if [ $keep = 0 ]; then
 	python3 tools/convert_widgets.py -o \"\$out\" $conv_args > convert.log 2>&1 || { cat convert.log; exit 1; }
 	sed -n 's/^wrote \\([^ ]*\\) .*/\\1/p' convert.log > installed-bundles.txt
 	echo \"converter: \$(grep -c '^wrote' convert.log) bundles in \$out, \$(grep -c '^skipped' convert.log) skipped:\"
-	grep '^skipped' convert.log | sed 's/^/  /'
+	grep '^skipped' convert.log | sed 's/^/  /' || true
+	[ -z \"\$stamp\" ] || ! grep -q '^wrote' convert.log || touch \"\$stamp\"
 fi
-cfg=\$HOME/.config/zynthian/zynthian_custom_config.sh
-touch \"\$cfg\"
+mkdir -p \"\$(dirname \"\$cfg\")\"; touch \"\$cfg\"
 sed -i '$cfgclean' \"\$cfg\"
-printf '%s\\n' '$cfglines' >> \"\$cfg\"
+printf '$cfglines' \"\$d\" \"\$d\" >> \"\$cfg\"
+[ -z \"\$pth\" ] || { printf '%s\\n' \"\$d\" > \"\$pth\"; echo \"zynwidgets on Python's path: \$pth\"; }
 echo \"set ZYNTHIAN_QT_WIDGET_SHIM and PYTHONPATH in \$cfg\""
 [ $restart = 1 ] && dev "$restart_ui"
-echo "done. Off again: $0 ${host:+-H $host }-u $user${port:+ -P $port} -x"
+echo "done. Off again: $0 -H $host -u $user${port:+ -P $port} -x"

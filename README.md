@@ -68,7 +68,7 @@ Check it: `tools/zw-check BUNDLE --ttl PLUGIN.ttl --shots DIR` (images of both b
 
 - **Tk UI** (upstream, e.g. tomita): nothing to change. zynthian loads the bundle's module and
   creates the class `zw.export` returned. The library has to be importable: `tools/deploy.sh` puts
-  it on `PYTHONPATH` in `~/.config/zynthian/zynthian_custom_config.sh`.
+  it on `PYTHONPATH` in zynthian's `zynthian_custom_config.sh`.
 - **Qt UI**: zynthian-ui's hook (branch `qt-widget-shim`: `zynqt/widget_shim.py` and a few lines in
   `ChainControl`, `ZynUI._run_cuia`, `ChainControlScreen.qml`, `ControlGrid.qml`, `ThemeBase.qml`)
   loads `zynwidgets.hook` when **`ZYNTHIAN_QT_WIDGET_SHIM`** names the directory that holds the
@@ -140,15 +140,33 @@ LV2_PATH lacks `lv2-widgets`: use `-o ~/.local/share/zynthian/plugins/lv2` there
 ## Trying it on a device or VM
 
 ```
-tools/deploy.sh [-H HOST] [-u USER] [-P PORT] [-V] [-k] [-n]   # default: kick-duet.local, jeff
-tools/deploy.sh ... -x                                          # remove it all again
+tools/deploy.sh [-H HOST] [-u USER] [-P PORT] [-V] [-Z] [-k] [-n]   # default: see below
+tools/deploy.sh -Z                                                  # ZynthianOS: root@zynthian.local
+tools/deploy.sh ... -x                                              # remove it all again
 ```
 
-Copies the library, the declarations and the widget sources to `~/.local/share/zynwidgets` on the
-device, runs the converter there (bundles in `~/.local/share/zynthian/plugins/lv2-widgets`, the
-declarations instead of the third-party widgets they replace, listed for `-x`), sets
-`ZYNTHIAN_QT_WIDGET_SHIM` and `PYTHONPATH` in `~/.config/zynthian/zynthian_custom_config.sh` and
-restarts zynthian (RESTART_UI). No sudo. `-x` also removes an old `zynthian-widgets-qt` install.
+The default target is a stock ZynthianOS (tomita) device, `root@zynthian.local`. Your own
+default goes in `tools/deploy.env` (not in git; copy `tools/deploy.env.example`): `ZW_HOST`,
+`ZW_USER`, `ZW_PORT` and `ZW_LAYOUT` (`auto`, the default; `nura`; `zynthianos`). Options override
+it; `-Z` ignores it.
+
+Copies the library, the declarations and the widget sources to the device, runs the converter
+there (the declarations instead of the third-party widgets they replace, the bundles listed for
+`-x`), sets `ZYNTHIAN_QT_WIDGET_SHIM` and `PYTHONPATH` in zynthian's custom config and restarts
+zynthian (RESTART_UI). No sudo. The layout is detected on the device: ZynthianOS when
+`$ZYNTHIAN_CONFIG_DIR` (default `/zynthian/config`) holds `zynthian_envars.sh` (sourced, for
+`ZYNTHIAN_PLUGINS_DIR` and `LV2_PATH`), else Nura:
+
+| | Nura (postmarketOS) | ZynthianOS (upstream) |
+|---|---|---|
+| login | `-H`/`-u` or `tools/deploy.env` | `root@zynthian.local` (the default; `-Z`) |
+| library | `~/.local/share/zynwidgets` | `$ZYNTHIAN_PLUGINS_DIR/zynwidgets` (`/zynthian/zynthian-plugins/zynwidgets`) |
+| bundles | `~/.local/share/zynthian/plugins/lv2-widgets` | `$ZYNTHIAN_PLUGINS_DIR/lv2-widgets` (on upstream's `LV2_PATH`; `lv2.stamp` touched) |
+| settings | `~/.config/zynthian/zynthian_custom_config.sh` | `$ZYNTHIAN_CONFIG_DIR/zynthian_custom_config.sh` (sourced by `zynthian.sh`) |
+| Python path | `PYTHONPATH` in the settings | the same, and `zynwidgets.pth` in the venv's site-packages (`/zynthian/venv/lib/python3.*/site-packages`): launchers that skip `zynthian.sh`, e.g. upstream's x86_64 "virtual zynthian" service, don't read the settings |
+
+For a local VM (`-H 127.0.0.1`) the host key isn't checked; upstream's x86_64 VM is e.g.
+`-Z -H 127.0.0.1 -P 2272`. `-x` also removes an old `zynthian-widgets-qt` install.
 The Qt UI needs the hook (zynthian-ui branch `qt-widget-shim`, synced with its
 `tools/sync_ui.sh -H HOST -u USER -R`); the Tk UI needs nothing else.
 
