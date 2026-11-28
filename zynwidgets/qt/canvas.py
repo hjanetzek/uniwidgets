@@ -2,7 +2,7 @@
 """The escape hatch on Qt: a node's display list is diffed onto a recording canvas of the shim
 (the tkinter stand-in) and painted by the shim's Painter into one QQuickPaintedItem."""
 
-from PySide6.QtCore import QObject, Property, Signal
+from PySide6.QtCore import QObject, Property, Signal, Slot
 from PySide6.QtGui import QPainter
 from PySide6.QtQuick import QQuickPaintedItem
 
@@ -29,7 +29,10 @@ class ZwCanvas(QQuickPaintedItem):
         self._nid = -1
         self.setAntialiasing(True)
 
+    @Slot(int)
     def _on_drawn(self, i):
+        # (a Slot: a Qt connection to the item itself; a plain method's connection went away with
+        # the item's Python wrapper, and a canvas didn't repaint on monitor changes)
         if i == self._nid:
             self.update()
 
