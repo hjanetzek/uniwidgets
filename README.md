@@ -28,10 +28,11 @@ eDrumSynth (the LXR drum engine): voices, engine-dependent pages, audition pads 
 
 ![eDrumSynth in Tk and Qt](docs/images/edrumsynth-tk-qt.png)
 
-eDrumSynth's sequencer page (SEQ, eDrumSynth 0.3.0's panel ports) in the Qt UI, following
-zynthian's transport: the `Steps` grid (7 tracks x the 16 steps of the page, the playheads,
-trigger flashes; a tap toggles a step, a long press selects it), the transport and the selected
-step's fields read back from the plugin.
+eDrumSynth's sequencer page (SEQ, eDrumSynth 0.3.1's panel ports) in the Qt UI, playing: the
+`Steps` grid (7 tracks x the 16 steps of the page, the playheads, trigger flashes; a tap toggles
+a step, a long press selects it; the cells past the edited track's length darker: BD loops over
+8 steps), the transport, and the TRACK page's `Stepper`s (− / + around the value: track, length,
+Euclid fill and rotation).
 
 ![eDrumSynth SEQ in Qt](docs/images/edrumsynth-seq-qt.png)
 
