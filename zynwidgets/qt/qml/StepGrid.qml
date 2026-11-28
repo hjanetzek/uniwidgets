@@ -1,6 +1,6 @@
 // A zynwidgets Steps node: a step grid (rows x cols cells at the rectangles the core solved), on/off
 // from the state's masks, a playhead per row (one moving item each), trigger flashes on the row
-// labels, dimmed rows (muted), the selected cell framed, the intensity row's cells shaded by their intensity. The cells
+// labels, dimmed rows (muted), the cells past a row's length darker, the selected cell framed, the intensity row's cells shaded by their intensity. The cells
 // are static rectangles whose colour binds to the state: a state change recolours, nothing is
 // created. pressedCell(i) on a touch (i = row * cols + col), releasedUp() on release. GPL-3.0-or-later.
 import QtQuick
@@ -18,12 +18,15 @@ Item {
     readonly property color accent: th.c(props ? props.accent : "select")
     readonly property color offA: th.track
     readonly property color offB: Qt.tint(th.track, Qt.rgba(th.panel.r, th.panel.g, th.panel.b, 0.45))
+    readonly property color outside: Qt.tint(th.background, Qt.rgba(th.panel.r, th.panel.g, th.panel.b, 0.5))
 
     function on(r, c) { return st && st.mask && st.mask[r] !== undefined ? ((st.mask[r] >> c) & 1) === 1 : false }
     function fill(i) {
         var r = Math.floor(i / cols), c = i % cols
         var beat = props ? props.beat : 0
         var off = !beat || Math.floor(c / beat) % 2 === 0 ? offA : offB
+        if (st && st.len && st.len[r] !== undefined && c >= st.len[r])     // outside the row's length
+            return on(r, c) ? Qt.tint(outside, Qt.rgba(accent.r, accent.g, accent.b, 0.25)) : outside
         if (!on(r, c))
             return off
         if (st.dim && ((st.dim >> r) & 1) === 1)

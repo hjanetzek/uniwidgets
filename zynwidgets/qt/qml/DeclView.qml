@@ -44,10 +44,10 @@ Rectangle {
                 section: sectionC, fader: faderC, knob: knobC, toggle: toggleC, selector: selectorC,
                 tabbar: tabC, button: buttonC, pad: buttonC, native: buttonC, learn: toolC, options: toolC,
                 label: labelC, value: valueC, meter: meterC, plot: plotC, canvas: canvasC, xy: xyC,
-                steps: stepsC
+                steps: stepsC, stepper: stepperC
             })[kind] || null
             onLoaded: item.d = dl
-            readonly property bool bound: ["fader", "knob", "toggle", "selector", "xy", "plot"].indexOf(kind) >= 0
+            readonly property bool bound: ["fader", "knob", "toggle", "selector", "xy", "plot", "stepper"].indexOf(kind) >= 0
             // MIDI learn / options mode: the learning frame, the binding, and taps instead of drags
             Rectangle {
                 z: 2
@@ -152,6 +152,24 @@ Rectangle {
             selected: d ? d.st.sel === true : false
             available: d ? d.st.avail !== false : true
             onChosen: (n) => root.model.choose(d.nid, n)
+        }
+    }
+    Component {
+        id: stepperC
+        Stepper {
+            property var d
+            th: pal
+            geom: d ? d.props.geom : null
+            label: d ? d.props.label : ""
+            text: d ? (d.st.text || "") : ""
+            accent: pal.c(d ? d.props.accent : "")
+            selected: d ? d.st.sel === true : false
+            available: d ? d.st.avail !== false : true
+            canDec: d ? d.st.dec !== false : true
+            canInc: d ? d.st.inc !== false : true
+            down: d && d.st.down !== undefined ? d.st.down : -1
+            onPressedPart: (i) => root.model.pressSub(d.nid, i)
+            onReleasedUp: root.model.release(d.nid)
         }
     }
     Component {

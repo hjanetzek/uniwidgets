@@ -10,7 +10,7 @@ __version__ = "0.1.0"
 
 from zynwidgets.core.theme import ROLES, Color, role  # noqa: E402,F401
 from zynwidgets.core.nodes import (  # noqa: E402,F401
-    Row, Column, Grid, Stack, Spacer, Section, Fader, Knob, Selector, Toggle, Value, Button, Pad, Pads,
+    Row, Column, Grid, Stack, Spacer, Section, Fader, Knob, Selector, Stepper, Toggle, Value, Button, Pad, Pads,
     TabBar, NativeButton, LearnButton, OptionsButton, Header, Label, Meter, Axis, LogAxis, Handle, Plot, XY, Canvas, Steps, StepRow, auto)
 from zynwidgets.core.widget import (  # noqa: E402,F401
     API, Widget, state, Nav, on_set, on_change, on_state, on_monitor, reset, select, pulse, export,

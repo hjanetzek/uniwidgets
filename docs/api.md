@@ -83,6 +83,7 @@ are reference pixels. The core solves the rectangles; both backends draw at the 
 | `Fader(sym, label=None, fmt=None, steps=None)` | label above, value text below; `fmt(value, zctrl) -> str` (`zw.percent`, `zw.fixed(digits, signed=False)`) |
 | `Knob(sym, label=None, fmt=None)` | a rotary control (vertical drag) |
 | `Selector(sym, options=None, values=None, label=None, cols=None)` | all options as segments |
+| `Stepper(sym, label=None, fmt=None, step=None, wrap=False, repeat_ms=400, repeat_every=80)` | a value to fine-tune (which pattern, a track, a length): − and + buttons around its text, label above. A tap steps once, holding a button repeats (after `repeat_ms`, every `repeat_every` ms); a tap on the text selects its group, whose knob steps it too. `step`: the increment (default: the enum's next value, 1 for an integer controller, 1/100 of the range otherwise); at the ends it clamps (the button dims), `wrap=True` wraps around. In a section it sits in the switch grid (or put steppers in a `Row`) |
 | `Toggle(sym, label=None)` | on/off on a controller |
 | `Value(sym, fmt=None, role="text", size=0.6)` | the value as text |
 | `Button(label, on=None, accent=None, on_tap=..., on_long=..., on_double=...)` | `on`: a callable -> lit |
@@ -109,9 +110,10 @@ zw.Steps([zw.StepRow("BD", mask="out_grid_bd", pos="out_pos_bd"), ...], cols=16,
 ```
 
 Rows x cols cells. A *source* is a monitor symbol (an output port), a callable -> value, or a
-constant. Per row (`StepRow(label, mask, pos)`): `mask` bit c = column c on; `pos` the row's
+constant. Per row (`StepRow(label, mask, pos, length=None)`): `mask` bit c = column c on; `pos` the row's
 playing step (-1 none), shown at `pos - offset` when on the grid (`offset`: the first column's
-step, e.g. the page x 16). For the grid: `flash` and `dimmed` bit masks (bit r = row r: lit
+step, e.g. the page x 16); `length` the row's steps (the cells from step `length` on are drawn
+darker, as outside; None or < 0: all inside). For the grid: `flash` and `dimmed` bit masks (bit r = row r: lit
 label, dim row), `selected` -> (row, col) or None (framed), `intensity`: cols sources in
 0..`intensity_max` (127) shading the on cells of `intensity_row` (default the selected row),
 `labels=True` (a label column), `beat=4` (a wider gap, alternating shades). `on_tap(row, col)`

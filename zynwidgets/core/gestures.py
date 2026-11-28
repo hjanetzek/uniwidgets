@@ -34,6 +34,9 @@ class Pointer:
             if count:
                 g = L.selector_geom(n.rect, count, n.props.get("cols"), bool(rt.label(n)))
                 rt.choose(n.id, L.hit_cell(g["cells"], x, y))
+        elif k == "stepper":
+            self.sub = L.stepper_part(n.rect, bool(rt.label(n)), x, y)
+            rt.press(n.id, self.sub)
         elif k == "fader":
             rt.press(n.id)
             rt.set_fraction(n.id, L.fader_fraction(n.rect, y))

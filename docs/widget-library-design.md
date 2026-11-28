@@ -94,6 +94,7 @@ Qt objects in it:
 | `Fader` | vertical/horizontal; `steps=` for stepped | `Fader.qml` (exists) | rect track + rect fill + text ×2 |
 | `Knob` | rotary, for dense pages | Shape arc | arc ×2 + text |
 | `Selector` | segments / stepped list | `Selector.qml` (exists) | rect + text per option |
+| `Stepper` | − / + around a value (fine tuning: a pattern, a track, a length); held: repeat | `Stepper.qml` (TouchButtons) | 2 buttons + rect + text |
 | `Toggle`, `Button` | on/off, momentary, long press | `TouchButton.qml` (exists) | round rect + text |
 | `Section` | titled frame with an accent, = encoder group | `Section.qml` (exists) | rect + title bar |
 | `TabBar` | tabs/voices | `TabBar.qml` (exists) | rects + texts |

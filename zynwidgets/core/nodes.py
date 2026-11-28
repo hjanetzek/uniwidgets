@@ -6,8 +6,8 @@ plain data; the runtime (runtime.py) resolves them against the processor, the la
 from zynwidgets.core import theme
 
 INTERACTIVE = {"fader", "knob", "selector", "toggle", "button", "pad", "tabbar", "native", "learn", "options", "xy",
-               "plot", "steps"}
-BOUND = {"fader", "knob", "selector", "toggle", "value", "xy"}       # kinds bound to one or two symbols
+               "plot", "steps", "stepper"}
+BOUND = {"fader", "knob", "selector", "toggle", "value", "xy", "stepper"}       # kinds bound to one or two symbols
 CONTAINERS = {"row", "column", "grid", "stack", "section"}
 
 
@@ -141,6 +141,17 @@ class Selector(_bound("selector")):
 
     def __init__(self, sym, options=None, values=None, label=None, cols=None, **kw):
         super().__init__(sym, label=label, options=options, values=values, cols=cols, **kw)
+
+
+class Stepper(_bound("stepper")):
+    """A value for fine tuning: - and + buttons around its text (fmt(value, zctrl) -> str), label
+    above. A tap steps once, holding repeats (after repeat_ms, every repeat_every ms); the knob
+    of its encoder group steps too. step: the increment (default: the enum's next value, 1 for an
+    integer controller, 1/100 of the range otherwise); at the ends it clamps, or wraps (wrap)"""
+
+    def __init__(self, sym, label=None, fmt=None, step=None, wrap=False, repeat_ms=400, repeat_every=80, **kw):
+        super().__init__(sym, label=label, fmt=fmt, step=step, wrap=bool(wrap), repeat_ms=int(repeat_ms),
+                         repeat_every=int(repeat_every), **kw)
 
 
 class Toggle(_bound("toggle")):
@@ -351,11 +362,12 @@ class Plot(Node):
 class StepRow:
     """One row of a Steps grid. Its sources (each a monitor symbol: an output port, a callable ->
     value, or a constant): mask: bit c = column c on; pos: the row's playing step (-1: none,
-    shown at pos - the grid's offset)"""
+    shown at pos - the grid's offset); length: the row's steps (cells from step length on are
+    drawn as outside; None or a value < 0: all inside)"""
 
-    def __init__(self, label="", mask=0, pos=-1):
+    def __init__(self, label="", mask=0, pos=-1, length=None):
         self.label = str(label)
-        self.mask, self.pos = mask, pos
+        self.mask, self.pos, self.length = mask, pos, length
 
 
 class Steps(Node):
@@ -386,7 +398,7 @@ class Steps(Node):
         p = self.props
         srcs = [p["flash"], p["offset"], p["intensity_row"], p["dimmed"]] + list(p["intensity"] or [])
         for r in self.rows:
-            srcs += [r.mask, r.pos]
+            srcs += [r.mask, r.pos, r.length]
         return [s for s in srcs if isinstance(s, str)]
 
 

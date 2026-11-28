@@ -13,7 +13,7 @@ from zynwidgets.core.gestures import Pointer
 from zynwidgets.core.runtime import Host, Instance
 
 _classes = {}
-BOUND_KINDS = {"fader", "knob", "toggle", "selector", "xy"}
+BOUND_KINDS = {"fader", "knob", "toggle", "selector", "xy", "stepper"}
 
 
 def role_table(cfg):
@@ -277,6 +277,39 @@ class View:
         self._style_button(it["b"], st.get("on"), self.accent(rt, n), dimmed=not st.get("avail", True))
         self.cv.itemconfigure(it["frame"], outline=self.c("frame_active") if st.get("sel") else "")
 
+    def _mk_stepper(self, rt, n):
+        label = rt.label(n)
+        g = L.stepper_geom(n.rect, bool(label))
+        it = {"frame": self._frame(n)}
+        if label:
+            it["label"] = self._text(g["label"], label, self.c("text"), g["fs"], bold=True)
+        bpx = min(g["dec"][3] * 0.6, 26)
+        it["dec"] = self._button(g["dec"], "\u2212", px=bpx)
+        it["inc"] = self._button(g["inc"], "+", px=bpx)
+        vx, vy, vw, vh = g["value"]
+        it["vbg"] = self._new("rectangle", vx, vy, vx + vw, vy + vh, fill=self.c("track"), outline="")
+        it["value"] = self._new("text", vx + vw / 2, vy + vh / 2, text="", fill=self.c("text"),
+                                font=self.font(min(vh * 0.45, 20), True), anchor="center")
+        it["vpx"], it["vw"], it["vtext"] = min(vh * 0.45, 20), vw, None
+        return it
+
+    def _up_stepper(self, rt, n, st, it):
+        avail = st.get("avail", True)
+        a = self.accent(rt, n) if avail else "label"
+        down = st.get("down", -1)
+        for i, k in ((0, "dec"), (1, "inc")):
+            can = avail and st.get(k, True)
+            self._style_button(it[k], down == i, a if can else "label", dimmed=not can, down=down == i)
+        text = st.get("text", "")
+        if text != it["vtext"]:
+            it["vtext"] = text
+            self.cv.itemconfigure(it["value"], text=text, font=self.fit(text, it["vpx"], it["vw"] - 4, True))
+        self.cv.itemconfigure(it["value"], fill=self.c("text") if avail else self.c("label"))
+        if "label" in it:
+            self.cv.itemconfigure(it["label"], fill=self.c("text") if avail else self.c("label"))
+        self.cv.itemconfigure(it["frame"], outline=self.c("frame_active") if st.get("sel") else "")
+        self.updates += 1
+
     def _mk_selector(self, rt, n):
         opts = rt.options(n)
         label = rt.label(n)
@@ -440,6 +473,11 @@ class View:
         on = st.get("mask", [0] * (r + 1))[r] >> c & 1
         beat = n.props["beat"]
         off = self.c("track") if not beat or (c // beat) % 2 == 0 else T.blend(self.c("track"), self.c("panel"), 0.45)
+        lens = st.get("len") or []
+        if r < len(lens) and c >= lens[r]:
+            # outside the row's length: darker (an on step there still shows, faint)
+            out = T.blend(self.c("background"), self.c("panel"), 0.5)
+            return T.blend(out, self.c(self.accent(rt, n)), 0.25) if on else out
         if not on:
             return off
         a = self.c(self.accent(rt, n))

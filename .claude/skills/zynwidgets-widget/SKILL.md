@@ -61,7 +61,9 @@ Paths are relative to the zynwidgets repository's root.
   `on_tap(row, col)` / `on_long(row, col)`; never hand-roll trigger edges: `self.pulse(sym)` /
   `on_tap=zw.pulse(sym)` (1, then 0 a hold later). Inputs the plugin reads back through outputs
   (a selected step's fields): copy them with `@zw.on_monitor` so the knobs start at the plugin's
-  value, but not while the user's own change is on its way (see eDrumSynth's SEQ page).
+  value, but not while the user's own change is on its way (see eDrumSynth's SEQ page). Values
+  that select or need fine tuning (a pattern, a track, a length, a lock target): `zw.Stepper`
+  (− / + around the value, held: repeat) instead of a fader.
   Fake the plugin's outputs in tests (`processor.engine.monitors`, e.g. tests/fake_edrumsynth.py).
 - Licence: GPL-3.0-or-later by default (the library is GPL-3.0-or-later), the author's choice
   within that; keep the plugin's and any original widget's attributions.

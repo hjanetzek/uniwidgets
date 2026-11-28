@@ -29,12 +29,16 @@ def static_props(rt, n):
     """What a node's delegate needs besides its state (JSON-able)"""
     k = n.kind
     p = {}
-    if k in ("fader", "knob", "toggle", "selector", "xy", "value"):
+    if k in ("fader", "knob", "toggle", "selector", "xy", "value", "stepper"):
         p["label"] = rt.label(n)
         p["accent"] = _c(rt.accent(n))
     if k == "selector":
         p["options"] = rt.options(n)
         p["cols"] = L.selector_cols(len(p["options"]), n.props.get("cols"), n.rect)
+    elif k == "stepper":
+        g = L.stepper_geom(n.rect, bool(p["label"]))
+        x0, y0 = n.rect[:2]
+        p["geom"] = dict({k_: [r[0] - x0, r[1] - y0, r[2], r[3]] for k_, r in g.items() if k_ != "fs"}, fs=g["fs"])
     elif k == "section":
         p.update(title=n.props["title"], accent=_c(n.props.get("accent")), titleRole=_c(n.props.get("title_role")))
     elif k == "tabbar":

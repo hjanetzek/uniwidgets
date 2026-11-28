@@ -212,6 +212,12 @@ def run(bundle, ttl=None, shots=None, sizes=((800, 480), (1280, 800)), quiet=Fal
                 ptr.down(g["cx"], g["top"])
                 ptr.move(g["cx"], g["bottom"])
                 ptr.up()
+            elif n.kind == "stepper":
+                g = L.stepper_geom(n.rect, bool(rt.label(n)))
+                for part in ("inc", "dec"):
+                    bx, by, bw, bh = g[part]
+                    ptr.down(bx + bw / 2, by + bh / 2)
+                    ptr.up()
             elif n.kind in ("tabbar",):
                 continue
             else:

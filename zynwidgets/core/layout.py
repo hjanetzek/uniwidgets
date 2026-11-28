@@ -209,6 +209,30 @@ def tab_cells(rect, n, gap=4):
     return [(x + i * (cw + gap), y, cw, h) for i in range(n)]
 
 
+def stepper_geom(rect, label=True):
+    """A Stepper: the label above, then - | value | + in one row (the buttons about square)"""
+    x, y, w, h = rect
+    fs = max(9.0, min(16.0, h * 0.2))
+    lh = fs * 1.4 if label else 0.0
+    ry = y + 2 + lh + 2
+    rh = max(8.0, min(64.0, y + h - 2 - ry))
+    ry = ry + max(0.0, (y + h - 2 - ry - rh) / 2)
+    bw = max(8.0, min(rh * 1.1, (w - 8) * 0.32))
+    vx, vw = x + 3 + bw + 3, max(4.0, w - 2 * bw - 12)
+    return {"fs": fs, "label": (x, y + 2, w, lh), "dec": (x + 3, ry, bw, rh), "value": (vx, ry, vw, rh),
+            "inc": (x + w - 3 - bw, ry, bw, rh)}
+
+
+def stepper_part(rect, label, px, py):
+    """0: the - button, 1: the + button, 2: the value (or the label)"""
+    g = stepper_geom(rect, label)
+    for i, k in ((0, "dec"), (1, "inc")):
+        bx, by, bw, bh = g[k]
+        if bx - 2 <= px <= bx + bw + 2 and by - 4 <= py <= by + bh + 4:
+            return i
+    return 2
+
+
 def toggle_geom(rect):
     x, y, w, h = rect
     bh = max(8.0, min(h - 6, 72.0))

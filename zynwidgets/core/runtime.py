@@ -130,6 +130,7 @@ class Instance:
         self._learn = None          # (mode, zctrl) last seen while in learn mode
         self._pulses = {}           # sym -> [(due time, value)]: a trigger's pending writes (pulse)
         self._mon_last = {}         # sym -> the value on_monitor handlers last saw
+        self._repeat = None         # [stepper node id, due time]: a held - / + steps again
 
     # Processor, size, visibility
 
@@ -365,6 +366,13 @@ class Instance:
                     "avail": z is not None, "sel": sel}
         if k == "toggle":
             return {"on": z is not None and B.value(z) > B.limits(z)[0], "avail": z is not None, "sel": sel}
+        if k == "stepper":
+            down = self.pressed[1] if self._is_down(n) and self.pressed[1] in (0, 1) else -1
+            if z is None:
+                return {"text": "N/A", "avail": False, "sel": sel, "dec": False, "inc": False, "down": down}
+            cur, wrap = B.value(z), n.props.get("wrap")
+            return {"text": B.text(z, n.props.get("fmt")), "avail": True, "sel": sel, "down": down,
+                    "dec": bool(wrap) or self._step_of(n, z, -1) != cur, "inc": bool(wrap) or self._step_of(n, z, 1) != cur}
         if k == "selector":
             vals = B.choice_values(z, n.props.get("values")) if z is not None else []
             return {"cur": B.nearest(vals, B.value(z)) if z is not None else -1, "avail": z is not None, "sel": sel}
@@ -423,9 +431,11 @@ class Instance:
         cols, nrows = p["cols"], len(n.rows)
         full = (1 << cols) - 1
         off = int(round(self.source(p["offset"], 0)))
-        masks, pos = [], []
+        masks, pos, lens = [], [], []
         for r in n.rows:
             masks.append(int(round(self.source(r.mask, 0))) & full)
+            ln = self.source(r.length, -1) if r.length is not None else -1
+            lens.append(int(B.clamp(round(ln) - off, 0, cols)) if ln >= 0 else cols)
             c = int(round(self.source(r.pos, -1)))
             c = c - off if c >= 0 else -1
             pos.append(c if 0 <= c < cols else -1)
@@ -447,7 +457,7 @@ class Instance:
             vel = [round(B.clamp(self.source(s, mx) / mx, 0.0, 1.0), 3) for s in p["intensity"]]
         down = self.pressed[1] if self._is_down(n) and self.pressed[1] is not None else -1
         return {"mask": masks, "pos": pos, "flash": int(round(self.source(p["flash"], 0))) if p["flash"] else 0,
-                "dim": int(round(self.source(p["dimmed"], 0))) if p["dimmed"] else 0, "sel": sel, "irow": irow if vel else -1, "vel": vel, "down": down}
+                "dim": int(round(self.source(p["dimmed"], 0))) if p["dimmed"] else 0, "sel": sel, "irow": irow if vel else -1, "vel": vel, "down": down, "len": lens}
 
     def _tool_state(self, n, st):
         """In learn mode: learning this controller, and its MIDI binding"""
@@ -846,6 +856,20 @@ class Instance:
                     v = round(v)
                 self.user_set(sym, v)
 
+    @staticmethod
+    def _step_of(n, z, d):
+        return B.step_value(z, d, n.props.get("step"), n.props.get("wrap"))
+
+    def step(self, nid, d):
+        """A Stepper's - (d < 0) or + (d > 0), d steps"""
+        n = self._node(nid)
+        if n is None or n.kind != "stepper" or self.tool or not d:
+            return
+        z = self.zctrls.get(n.props["sym"])
+        if z is None:
+            return
+        self.user_set(n.props["sym"], self._step_of(n, z, d))
+
     def toggle(self, nid):
         n = self._node(nid)
         if n is None or n.kind != "toggle":
@@ -925,6 +949,14 @@ class Instance:
                 self.pressed[3] = True
                 self._fire_cell(n, n.on_tap, sub)
             return
+        if k == "stepper":
+            self._select_node(n)
+            if sub in (0, 1):
+                self.pressed[3] = True
+                self._repeat = [nid, now + n.props["repeat_ms"] / 1000.0]
+                self.step(nid, 1 if sub == 1 else -1)
+            self._refresh([nid])
+            return
         if k == "pad":
             self.notes[nid] = n.props["note"]
             self.note(n.props["note"], n.props["vel"])
@@ -949,6 +981,7 @@ class Instance:
         p = self.pressed
         self.pressed = None
         self._suppress = None
+        self._repeat = None
         if p is None:
             return
         pid, sub, t, consumed = p
@@ -975,7 +1008,20 @@ class Instance:
             self.note(note, 0)
         self.notes = {}
 
+    def _check_repeat(self, now):
+        """A held Stepper button steps again, every repeat_every ms after repeat_ms"""
+        r, p = self._repeat, self.pressed
+        if r is None or p is None or p[0] != r[0] or now < r[1]:
+            return
+        n = self._node(r[0])
+        if n is None or n.kind != "stepper" or p[1] not in (0, 1):
+            self._repeat = None
+            return
+        r[1] = max(r[1] + n.props["repeat_every"] / 1000.0, now)
+        self.step(n.id, 1 if p[1] == 1 else -1)
+
     def _check_long(self, now):
+        self._check_repeat(now)
         p = self.pressed
         if p is None or p[3]:
             return
@@ -1068,6 +1114,8 @@ class Instance:
         if k == "toggle":
             lo, hi = B.limits(z)
             self.user_set(sym, hi if d > 0 else lo)
+        elif k == "stepper":
+            self.user_set(sym, self._step_of(n, z, d))
         elif k == "selector" or (k == "fader" and n.props.get("steps")):
             vals = B.choice_values(z, n.props.get("values") if k == "selector" else n.props.get("steps"))
             cur = B.nearest(vals, B.value(z))

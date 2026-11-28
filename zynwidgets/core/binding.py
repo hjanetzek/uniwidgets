@@ -105,6 +105,29 @@ def from_fraction(z, f, steps=None):
     return v
 
 
+def step_value(z, d, step=None, wrap=False):
+    """The value d steps (+/-) from the controller's: through its enum values (labels), else by
+    step (default: 1 for an integer controller, 1/100 of the range otherwise); at the ends it
+    clamps, or wraps around (wrap)"""
+    lo, hi = limits(z)
+    cur = value(z, lo)
+    d = int(d)
+    if len(labels(z)) > 1 and step is None:
+        vals = choice_values(z)
+        i = nearest(vals, cur) + d
+        n = len(vals)
+        return vals[i % n] if wrap else vals[int(clamp(i, 0, n - 1))]
+    inc = float(step) if step else (1.0 if getattr(z, "is_integer", False) else (hi - lo) / 100)
+    v = cur + d * inc
+    if wrap and (v > hi + 1e-9 or v < lo - 1e-9):
+        span = hi - lo + (inc if getattr(z, "is_integer", False) or step else 0.0)
+        v = lo + (v - lo) % span if span > 0 else lo
+    v = clamp(v, lo, hi)
+    if getattr(z, "is_integer", False):
+        v = float(round(v))
+    return v
+
+
 def write(z, v):
     """Set the controller if the value differs"""
     if z is None:
