@@ -206,6 +206,38 @@ cp OLD/seed.img OLD/OVMF_VARS.fd NEW/
 tools/vm/tk_vm.sh -d NEW -p 2282 start     # webconf, KasmVNC and OSC ports shift with -p
 ```
 
+### The official ZynthianOS Raspberry Pi image in a VM
+
+`tools/vm/zos_vm.sh` boots the official ZynthianOS image (aarch64, from os.zynthian.org) in
+`qemu-system-aarch64`: the image's userland unchanged (its aarch64 engines and plugins, jackd,
+X, webconf), the Tk UI in a window at 800x480 (touch only, the mouse is the finger), sound on
+`snd-dummy`. The CPU is emulated (TCG): about as fast as a slow Pi 4.
+
+QEMU's `virt` machine needs virtio drivers the image's kernel doesn't have, so `kernel` builds
+the image's own kernel (Raspberry Pi's source package of the same version, the image's
+`/boot/config-*-v8`) with the virt drivers built in and the same release string, in a Debian
+trixie container with the image's compiler (gcc 14): the image's own modules then load
+unchanged. The VM boots it with the image's `initramfs8` and QEMU's device tree carrying a
+Raspberry Pi 4's model string and revision (zynthian's board detection). Needs
+`qemu-system-aarch64`, docker or podman (for `kernel`), `xz`, `mtools`, `e2fsprogs`, `dtc`,
+`socat`, an SSH key.
+
+```
+tools/vm/zos_vm.sh -i ~/Downloads/zynthianos-last-stable.img.xz kernel  # or no -i: downloads it
+tools/vm/zos_vm.sh start          # first boot 10-20 minutes (the image's first_boot, two reboots)
+tools/vm/zos_vm.sh branch tomita  # the stable image's UI has no zynthian widgets: upstream's
+                                  # development branch, switched and updated as webconf does
+tools/deploy.sh -Z -H 127.0.0.1 -P 2412
+tools/vm/zos_vm.sh stop           # status, ssh, shot, log; start -r: a fresh disk from the image
+```
+
+The first start also configures it as upstream's virtual zynthian is (Dummy sound card,
+`TOUCH_ONLY` wiring, zyncoder rebuilt for it), enables zynthian (the image's first boot only does
+that when it detects a kit), sets the screen size as X's preferred mode, forces the Pi 4 board for
+adafruit-blinka (the touch keypad imports it) and holds the kernel packages (the kernel lives on
+the host and must match the modules). SSH `-p` 2412 (root / `opensynth`), webconf on 8412,
+OSC udp 1412; the VM's directory is `$ZYN_VM_BASE/zynthianos-pi` (`-d`).
+
 ## Trying it on a device or VM
 
 ```
