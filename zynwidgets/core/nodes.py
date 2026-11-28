@@ -6,7 +6,7 @@ plain data; the runtime (runtime.py) resolves them against the processor, the la
 from zynwidgets.core import theme
 
 INTERACTIVE = {"fader", "knob", "selector", "toggle", "button", "pad", "tabbar", "native", "learn", "options", "xy",
-               "plot"}
+               "plot", "steps"}
 BOUND = {"fader", "knob", "selector", "toggle", "value", "xy"}       # kinds bound to one or two symbols
 CONTAINERS = {"row", "column", "grid", "stack", "section"}
 
@@ -346,6 +346,48 @@ class Plot(Node):
         fx = min(1.0, max(0.0, px / w)) if w else 0.0
         fy = min(1.0, max(0.0, 1.0 - py / h)) if h else 0.0
         return self.x.denorm(fx), self.y.denorm(fy)
+
+
+class StepRow:
+    """One row of a Steps grid. Its sources (each a monitor symbol: an output port, a callable ->
+    value, or a constant): mask: bit c = column c on; pos: the row's playing step (-1: none,
+    shown at pos - the grid's offset)"""
+
+    def __init__(self, label="", mask=0, pos=-1):
+        self.label = str(label)
+        self.mask, self.pos = mask, pos
+
+
+class Steps(Node):
+    """A step grid: rows x cols cells, on/off from a bit mask per row, a playhead per row, trigger
+    flashes per row (flash: a bit mask, bit r = row r), the selected cell (selected: a callable
+    -> (row, col) or None), and per-cell intensity of one row (intensity: cols sources in
+    0..intensity_max, for the row intensity_row returns, default the selected one), rows dimmed
+    (dimmed: a bit mask, e.g. the muted tracks). Sources:
+    a monitor symbol, a callable or a constant; offset: the step number of the first column
+    (a source, e.g. the page x 16). on_tap(row, col), on_long(row, col): the cell touched (with
+    on_long, on_tap fires on release unless the long press did). labels: the row labels at the
+    left; beat: a wider gap every beat columns."""
+    kind = "steps"
+
+    def __init__(self, rows, cols=16, flash=None, selected=None, offset=0, intensity=None, intensity_row=None,
+                 intensity_max=127, dimmed=None, accent=None, labels=True, beat=4, **kw):
+        rows = [r if isinstance(r, StepRow) else StepRow(*r) for r in rows]
+        if intensity is not None and len(intensity) != cols:
+            raise ValueError(f"Steps: intensity has {len(intensity)} sources, not cols={cols}")
+        super().__init__(cols=max(1, int(cols)), flash=flash, selected=selected, offset=offset,
+                         intensity=list(intensity) if intensity is not None else None, intensity_row=intensity_row,
+                         intensity_max=float(intensity_max), dimmed=dimmed, accent=theme.check(accent, "accent"),
+                         labels=bool(labels), beat=int(beat or 0), **kw)
+        self.rows = rows
+
+    def monitor_syms(self):
+        """The monitor symbols its sources name"""
+        p = self.props
+        srcs = [p["flash"], p["offset"], p["intensity_row"], p["dimmed"]] + list(p["intensity"] or [])
+        for r in self.rows:
+            srcs += [r.mask, r.pos]
+        return [s for s in srcs if isinstance(s, str)]
 
 
 class XY(Node):

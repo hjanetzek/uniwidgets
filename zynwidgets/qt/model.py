@@ -53,6 +53,13 @@ def static_props(rt, n):
         p.update(horizontal=bool(n.props.get("horizontal")), label=n.props.get("label") or "")
     elif k == "plot":
         p.update(n=len(n.handles))
+    elif k == "steps":
+        g = L.steps_geom(n.rect, len(n.rows), n.props["cols"], n.props["labels"], n.props["beat"])
+        x0, y0 = n.rect[:2]
+        rel = lambda rs: [[x - x0, y - y0, w, h] for x, y, w, h in rs]  # noqa: E731
+        p.update(cols=n.props["cols"], rows=len(n.rows), cells=rel(g["cells"]),
+                 labels=rel(g["labels"]) if n.props["labels"] else [], names=[r.label for r in n.rows],
+                 accent=_c(rt.accent(n)), beat=n.props["beat"], long=n.on_long is not None)
     return p
 
 

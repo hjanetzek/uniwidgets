@@ -133,7 +133,7 @@ def state_space(decl, rt):
         counts[k] = rt._tab_count(k) or 1
     combos = [{}]
     for k, n in counts.items():
-        combos = [dict(c, **{k: i}) for c in combos for i in range(n)][:64]
+        combos = [dict(c, **{k: i}) for c in combos for i in range(n)][:128]
     return combos
 
 
@@ -142,6 +142,7 @@ def run(bundle, ttl=None, shots=None, sizes=((800, 480), (1280, 800)), quiet=Fal
     from zynwidgets.core import nodes as N
     from zynwidgets.core.gestures import Pointer
     from zynwidgets.core import layout as L
+    from zynwidgets.core.widget import Pulse
     rep = Report(quiet)
     bundle = Path(bundle)
     uri, mod_path = read_manifest(bundle, rep)
@@ -173,12 +174,13 @@ def run(bundle, ttl=None, shots=None, sizes=((800, 480), (1280, 800)), quiet=Fal
         rep.warn("no TTL (--ttl, or the plugin on LV2_PATH): symbols aren't checked")
     proc = T.processor_from_ports(decl.__name__, ports, uri=uri)
     rt, host = T.instance(decl, proc, size=sizes[0])
+    used, mons = set(), set()
     if rt.error:
         rep.error(f"build(): {rt.error}")
         return rep
+    mons.update(rt.events["monitor"])
     inputs = {p["symbol"] for p in ports if not p["out"]}
     outputs = {p["symbol"] for p in ports if p["out"]}
-    used, mons = set(), set()
     for combo in state_space(decl, rt):
         for k, v in combo.items():
             setattr(rt.w, k, v)
@@ -191,6 +193,11 @@ def run(bundle, ttl=None, shots=None, sizes=((800, 480), (1280, 800)), quiet=Fal
                 used.add(s)
             if n.kind == "meter":
                 mons.add(n.props["monitor"])
+            elif n.kind == "steps":
+                mons.update(n.monitor_syms())
+            for f in (n.on_tap, n.on_long, n.on_double):
+                if isinstance(f, Pulse):
+                    used.update(f.syms)
         for g in rt.groups:
             if len(g) > 4:
                 rep.error(f"{combo}: an encoder group has {len(g)} controls (at most 4): {g}")

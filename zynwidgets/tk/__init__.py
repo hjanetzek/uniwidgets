@@ -416,6 +416,81 @@ class View:
         self.cv.coords(it["dot"], px - r, py - r, px + r, py + r)
         self.updates += 1
 
+    def _mk_steps(self, rt, n):
+        g = L.steps_geom(n.rect, len(n.rows), n.props["cols"], n.props["labels"], n.props["beat"])
+        it = {"g": g, "cells": [], "fills": [], "labels": [], "lfill": [], "heads": [], "hpos": []}
+        for rect, row in zip(g["labels"], n.rows) if n.props["labels"] else ():
+            x, y, w, h = rect
+            r = self._new("rectangle", x, y, x + w, y + h, fill=self.c("button"), outline="")
+            t = self._text(rect, row.label, self.c("text_off"), min(h * 0.5, 18), bold=True)
+            it["labels"].append((r, t))
+            it["lfill"].append(None)
+        for x, y, w, h in g["cells"]:
+            it["cells"].append(self._new("rectangle", x, y, x + w, y + h, fill=self.c("track"), outline=""))
+            it["fills"].append(None)
+        for _ in n.rows:
+            it["heads"].append(self._new("rectangle", 0, 0, 1, 1, fill=self.c("meter_low"), outline="", state="hidden"))
+            it["hpos"].append(-1)
+        it["sel"] = self._new("rectangle", 0, 0, 1, 1, outline=self.c("frame_active"), width=2, fill="", state="hidden")
+        it["selpos"] = None
+        return it
+
+    def steps_fill(self, rt, n, st, r, c):
+        """A cell's colour: on (the accent, the intensity row scaled), off (two shades by beat)"""
+        on = st.get("mask", [0] * (r + 1))[r] >> c & 1
+        beat = n.props["beat"]
+        off = self.c("track") if not beat or (c // beat) % 2 == 0 else T.blend(self.c("track"), self.c("panel"), 0.45)
+        if not on:
+            return off
+        a = self.c(self.accent(rt, n))
+        if st.get("dim", 0) >> r & 1:
+            return T.blend(off, a, 0.35)
+        vel = st.get("vel") or []
+        if r == st.get("irow") and c < len(vel):
+            return T.blend(off, a, 0.3 + 0.7 * vel[c])
+        return a
+
+    def _up_steps(self, rt, n, st, it):
+        cv = self.cv
+        cols = n.props["cols"]
+        cells = it["g"]["cells"]
+        for i, iid in enumerate(it["cells"]):
+            f = self.steps_fill(rt, n, st, *divmod(i, cols))
+            if f != it["fills"][i]:
+                it["fills"][i] = f
+                cv.itemconfigure(iid, fill=f)
+                self.updates += 1
+        flash = st.get("flash", 0)
+        for r, (rect, t) in enumerate(it["labels"]):
+            lit = (bool(flash >> r & 1), bool(st.get("dim", 0) >> r & 1))
+            if lit != it["lfill"][r]:
+                it["lfill"][r] = lit
+                cv.itemconfigure(rect, fill=self.c("meter_low") if lit[0] else self.c("button"))
+                cv.itemconfigure(t, fill=self.c("on_text") if lit[0] else self.c("label" if lit[1] else "text_off"))
+                self.updates += 1
+        for r, c in enumerate(st.get("pos", [])):
+            if c == it["hpos"][r]:
+                continue
+            it["hpos"][r] = c
+            hid = it["heads"][r]
+            if c < 0:
+                cv.itemconfigure(hid, state="hidden")
+            else:
+                x, y, w, h = cells[r * cols + c]
+                cv.coords(hid, x, y + h * 0.78, x + w, y + h)
+                cv.itemconfigure(hid, state="normal")
+            self.updates += 1
+        sel = tuple(st.get("sel", (-1, -1)))
+        if sel != it["selpos"]:
+            it["selpos"] = sel
+            if sel[0] < 0:
+                cv.itemconfigure(it["sel"], state="hidden")
+            else:
+                x, y, w, h = cells[sel[0] * cols + sel[1]]
+                cv.coords(it["sel"], x + 1, y + 1, x + w - 1, y + h - 1)
+                cv.itemconfigure(it["sel"], state="normal")
+            self.updates += 1
+
 
 def make_class(decl):
     """The Tk widget class for a declaration (cached)"""

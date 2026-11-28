@@ -43,7 +43,8 @@ Rectangle {
             sourceComponent: ({
                 section: sectionC, fader: faderC, knob: knobC, toggle: toggleC, selector: selectorC,
                 tabbar: tabC, button: buttonC, pad: buttonC, native: buttonC, learn: toolC, options: toolC,
-                label: labelC, value: valueC, meter: meterC, plot: plotC, canvas: canvasC, xy: xyC
+                label: labelC, value: valueC, meter: meterC, plot: plotC, canvas: canvasC, xy: xyC,
+                steps: stepsC
             })[kind] || null
             onLoaded: item.d = dl
             readonly property bool bound: ["fader", "knob", "toggle", "selector", "xy", "plot"].indexOf(kind) >= 0
@@ -226,6 +227,17 @@ Rectangle {
             value: d && d.st.f !== undefined ? d.st.f : 0
             color: value > 0.95 ? pal.meterHigh : pal.meterLow
             label: d ? d.props.label : ""
+        }
+    }
+    Component {
+        id: stepsC
+        StepGrid {
+            property var d
+            th: pal
+            props: d ? d.props : null
+            st: d ? d.st : null
+            onPressedCell: (i) => root.model.pressSub(d.nid, i)
+            onReleasedUp: root.model.release(d.nid)
         }
     }
     Component {

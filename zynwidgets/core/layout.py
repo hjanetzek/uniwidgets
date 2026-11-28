@@ -226,3 +226,27 @@ def hit_cell(cells, px, py):
         if bd is None or d < bd:
             best, bd = i, d
     return best
+
+
+def steps_geom(rect, rows, cols, labels=True, beat=4):
+    """A Steps grid's geometry: {"labels": [rect per row], "cells": [rect per cell, row-major]};
+    a label column at the left (labels), a wider gap every beat columns"""
+    x, y, w, h = rect
+    rows, cols = max(1, rows), max(1, cols)
+    gap = max(1.0, min(w / cols, h / rows) * 0.1)
+    bgap = gap * 2.5 if beat and beat < cols else gap
+    lw = min(w * 0.12, max(24.0, h / rows * 1.6)) if labels else 0.0
+    gx = x + (lw + gap if labels else 0.0)
+    nbeat = (cols - 1) // beat if beat and beat < cols else 0
+    cw = max(1.0, (x + w - gx - gap * (cols - 1 - nbeat) - bgap * nbeat) / cols)
+    rh = max(1.0, (h - gap * (rows - 1)) / rows)
+    xs, cx = [], gx
+    for c in range(cols):
+        xs.append(cx)
+        cx += cw + (bgap if beat and (c + 1) % beat == 0 else gap)
+    cells, lab = [], []
+    for r in range(rows):
+        ry = y + r * (rh + gap)
+        lab.append((x, ry, lw, rh))
+        cells.extend((xs[c], ry, cw, rh) for c in range(cols))
+    return {"labels": lab, "cells": cells}

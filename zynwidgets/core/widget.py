@@ -63,6 +63,12 @@ def on_change(*syms):
     return _mark("change", syms)
 
 
+def on_monitor(*syms):
+    """After a monitor (an output port) changed, as polled (monitor_hz), and once when first
+    read: f(self, sym, value)"""
+    return _mark("monitor", syms)
+
+
 def on_state(*names):
     """After a state field changed: f(self, name, value)"""
     return _mark("state", names)
@@ -76,6 +82,21 @@ class _Reset:
 
 
 reset = _Reset()
+
+
+class Pulse:
+    """on_tap=zw.pulse("clear"): a trigger port's rising edge (see Widget.pulse)"""
+
+    def __init__(self, syms):
+        self.syms = tuple(syms)
+
+    def __repr__(self):
+        return f"zw.pulse{self.syms!r}"
+
+
+def pulse(*syms):
+    """on_tap=zw.pulse(sym, ...): pulse these trigger ports (1, then 0 one hold later)"""
+    return Pulse(syms)
 
 
 def select(widget, **states):
@@ -141,8 +162,18 @@ class Widget:
     def note(self, note, vel=100):
         self._rt.note(note, vel)
 
+    def pulse(self, sym, sec=None):
+        """A trigger port's rising edge: 1 now, 0 after a hold (60 ms; a hold in seconds: sec), so
+        the plugin sees the 1 in one run() and the 0 in a later one; a 0 first if it was left high;
+        a pulse while one runs queues behind it"""
+        return self._rt.pulse(sym, sec)
+
     def collapse(self):
         self._rt.host.collapse()
+
+    def now(self):
+        """The host's clock (seconds, monotonic; the tests' fake clock)"""
+        return self._rt.host.now()
 
     @property
     def group(self):

@@ -16,9 +16,10 @@ from zynwidgets.core import binding as B
 from zynwidgets.core import layout as L
 from zynwidgets.core import nodes as N
 from zynwidgets.core.draw import Graphics
-from zynwidgets.core.widget import check_api, reset as RESET
+from zynwidgets.core.widget import Pulse, check_api, reset as RESET
 
 DOUBLE_SEC = 0.35
+PULSE_SEC = 0.06        # a trigger port's 1 (and 0) holds at least this long: the plugin sees each in a run()
 
 
 class Stats:
@@ -90,7 +91,7 @@ class Instance:
         self.host = host
         self.w = cls()
         self.w._rt = self
-        self.events = {"set": {}, "change": {}, "state": {}}
+        self.events = {"set": {}, "change": {}, "state": {}, "monitor": {}}
         for name in dir(cls):
             f = getattr(cls, name, None)
             for kind, syms in getattr(f, "_zw_events", ()):
@@ -127,6 +128,8 @@ class Instance:
         self.error = ""
         self.tool = ""              # "learn" / "options": taps learn / open options, values don't change
         self._learn = None          # (mode, zctrl) last seen while in learn mode
+        self._pulses = {}           # sym -> [(due time, value)]: a trigger's pending writes (pulse)
+        self._mon_last = {}         # sym -> the value on_monitor handlers last saw
 
     # Processor, size, visibility
 
@@ -145,6 +148,8 @@ class Instance:
         self._id_sym = {id(z): s for s, z in self.zctrls.items()}
         self.monitors = {}
         self._monitor_t = 0.0
+        self._pulses = {}
+        self._mon_last = {}
         self.rebuild()
 
     def resize(self, w, h):
@@ -259,14 +264,14 @@ class Instance:
         self.root = root
         self.nodes = list(root.walk())
         self.by_sym = {}
-        self.uses_monitors = bool(rec["m"])
+        self.uses_monitors = bool(rec["m"]) or bool(self.events["monitor"])
         for i, n in enumerate(self.nodes):
             n.id = i
             for c in n.children:
                 c.parent = n
             for s in self._syms(n):
                 self.by_sym.setdefault(s, []).append(i)
-            if n.kind == "meter":
+            if n.kind in ("meter", "steps"):
                 self.uses_monitors = True
         self.groups = self._assign_groups(root)
         keep = self._changed_state and self._changed_state <= set(self.w.nav.keep_group)
@@ -394,7 +399,55 @@ class Instance:
             return {"f": B.clamp((v - lo) / (hi - lo), 0.0, 1.0) if hi > lo else 0.0}
         if k == "plot":
             return {"handles": self._handles(n)}
+        if k == "steps":
+            return self._steps_state(n)
         return {}
+
+    def source(self, src, default=0.0):
+        """A Steps source: a monitor symbol, a callable -> value, or a constant (as a float)"""
+        try:
+            if src is None:
+                return default
+            if isinstance(src, str):
+                v = self.monitors.get(src, default)
+            elif callable(src):
+                v = src()
+            else:
+                v = src
+            return default if v is None else float(v)
+        except Exception:
+            return default
+
+    def _steps_state(self, n):
+        p = n.props
+        cols, nrows = p["cols"], len(n.rows)
+        full = (1 << cols) - 1
+        off = int(round(self.source(p["offset"], 0)))
+        masks, pos = [], []
+        for r in n.rows:
+            masks.append(int(round(self.source(r.mask, 0))) & full)
+            c = int(round(self.source(r.pos, -1)))
+            c = c - off if c >= 0 else -1
+            pos.append(c if 0 <= c < cols else -1)
+        sel = [-1, -1]
+        f = p["selected"]
+        if callable(f):
+            try:
+                rc = f()
+                if rc is not None:
+                    r, c = int(round(float(rc[0]))), int(round(float(rc[1])))
+                    if 0 <= r < nrows and 0 <= c < cols:
+                        sel = [r, c]
+            except Exception:
+                pass
+        irow = int(round(self.source(p["intensity_row"], sel[0]))) if p["intensity_row"] is not None else sel[0]
+        vel = []
+        if p["intensity"] and 0 <= irow < nrows:
+            mx = p["intensity_max"] or 1.0
+            vel = [round(B.clamp(self.source(s, mx) / mx, 0.0, 1.0), 3) for s in p["intensity"]]
+        down = self.pressed[1] if self._is_down(n) and self.pressed[1] is not None else -1
+        return {"mask": masks, "pos": pos, "flash": int(round(self.source(p["flash"], 0))) if p["flash"] else 0,
+                "dim": int(round(self.source(p["dimmed"], 0))) if p["dimmed"] else 0, "sel": sel, "irow": irow if vel else -1, "vel": vel, "down": down}
 
     def _tool_state(self, n, st):
         """In learn mode: learning this controller, and its MIDI binding"""
@@ -442,6 +495,7 @@ class Instance:
             return
         t0 = time.perf_counter()
         now = self.host.now()
+        self._run_pulses(now)
         if self._need_build:
             self.rebuild()
         changed_syms = []
@@ -468,6 +522,8 @@ class Instance:
                 self.monitors = {}
             mons = True
             self._refresh([n.id for n in self.nodes if n.kind == "meter"])
+            self._monitor_events()
+        self._refresh([n.id for n in self.nodes if n.kind == "steps"])
         self._refresh([n.id for n in self.nodes if n.kind == "button" and callable(n.props.get("on"))])
         self._check_long(now)
         if self.tool == "learn":
@@ -487,6 +543,61 @@ class Instance:
         self._redraw(changed_syms=changed_syms, monitors=mons)
         if changed_syms or mons:
             self.stats.add("update", time.perf_counter() - t0)
+
+    def _monitor_events(self):
+        for s, fs in self.events["monitor"].items():
+            v = self.monitors.get(s)
+            if v is None or self._mon_last.get(s) == v:
+                continue
+            self._mon_last[s] = v
+            for f in fs:
+                self._call(f, s, v)
+        if self._need_build:
+            self.rebuild()
+
+    # Trigger ports (zw.pulse): 1, then 0 one hold later; a pulse while one runs queues behind it
+
+    def pulse(self, sym, sec=None):
+        z = self.zctrls.get(sym)
+        if z is None:
+            return False
+        lo, hi = B.limits(z)
+        gap = PULSE_SEC if sec is None else float(sec)
+        now = self.host.now()
+        q = self._pulses.setdefault(sym, [])
+        if q:
+            t = q[-1][0]
+            q += [(t + gap, hi), (t + 2 * gap, lo)]
+        elif B.value(z) > (lo + hi) / 2:
+            self._send(z, lo)       # (left high: the plugin needs a 0 before the next 1)
+            q += [(now + gap, hi), (now + 2 * gap, lo)]
+        else:
+            self._send(z, hi)
+            q.append((now + gap, lo))
+        return True
+
+    @staticmethod
+    def _send(z, v):
+        """Write v even if the zctrl thinks it holds it: zynthian's trigger controllers
+        (pprops:trigger without lv2:toggled) send a value and fall back to their minimum at once,
+        so a plain set_value of the 0 would be skipped and the port stay at 1"""
+        if getattr(z, "is_trigger", False) and B.value(z) == v:
+            lo, hi = B.limits(z)
+            z.value = hi if v == lo else lo
+        z.set_value(v)
+
+    def _run_pulses(self, now):
+        """At most one write per trigger and tick, each held at least PULSE_SEC"""
+        for sym, q in list(self._pulses.items()):
+            if q and q[0][0] <= now:
+                _, v = q.pop(0)
+                z = self.zctrls.get(sym)
+                if z is not None:
+                    self._send(z, v)
+                if q:
+                    q[0] = (max(q[0][0], now + PULSE_SEC), q[0][1])
+            if not q:
+                del self._pulses[sym]
 
     # Drawing (the escape hatch)
 
@@ -747,7 +858,11 @@ class Instance:
         self.user_set(n.props["sym"], lo if B.value(z) > lo else hi)
 
     def _fire(self, n, f, sub=None):
-        if f is RESET:
+        if isinstance(f, Pulse):
+            for s in f.syms:
+                self.pulse(s)
+            self._after_user()
+        elif f is RESET:
             syms = self._syms(n) if n.kind != "plot" else [s for s in (n.handles[sub].x, n.handles[sub].y) if s] \
                 if sub is not None and 0 <= sub < len(n.handles) else []
             for s in syms:
@@ -801,6 +916,15 @@ class Instance:
             if sym and self.zctrls.get(sym) is not None:
                 self._tool_tap(n, sym)
             return
+        if k == "steps":
+            if sub is None or not 0 <= sub < len(n.rows) * n.props["cols"]:
+                self.pressed = None
+                return
+            self._refresh([nid])
+            if n.on_long is None:
+                self.pressed[3] = True
+                self._fire_cell(n, n.on_tap, sub)
+            return
         if k == "pad":
             self.notes[nid] = n.props["note"]
             self.note(n.props["note"], n.props["vel"])
@@ -834,7 +958,10 @@ class Instance:
         if n.kind == "pad" and pid in self.notes:
             self.note(self.notes.pop(pid), 0)
         delayed = n.on_long is not None or (n.on_double is not None and n.kind in ("button", "toggle"))
-        if delayed and not consumed:
+        if n.kind == "steps":
+            if not consumed:
+                self._fire_cell(n, n.on_tap, sub)
+        elif delayed and not consumed:
             if n.kind == "toggle":
                 self.toggle(pid)
             if n.on_tap is not None:
@@ -855,7 +982,16 @@ class Instance:
         n = self._node(p[0])
         if n is not None and n.on_long is not None and now - p[2] >= (n.long_ms or 600) / 1000.0:
             p[3] = True
-            self._fire(n, n.on_long)
+            if n.kind == "steps":
+                self._fire_cell(n, n.on_long, p[1])
+            else:
+                self._fire(n, n.on_long)
+
+    def _fire_cell(self, n, f, cell):
+        """A Steps cell's callback: f(row, col)"""
+        if callable(f) and cell is not None:
+            self._call(f, *divmod(int(cell), n.props["cols"]))
+            self._after_user()
 
     # MIDI learn and controller options modes (the header's LearnButton / OptionsButton)
 

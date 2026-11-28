@@ -43,6 +43,11 @@ class Pointer:
         elif k == "xy":
             rt.press(n.id)
             self._xy(n, x, y)
+        elif k == "steps":
+            g = L.steps_geom(n.rect, len(n.rows), n.props["cols"], n.props["labels"], n.props["beat"])
+            # (the label column isn't a cell)
+            self.sub = L.hit_cell(g["cells"], x, y) if x >= g["cells"][0][0] - 2 else None
+            rt.press(n.id, self.sub)
         elif k == "plot":
             self.sub = self._nearest_handle(n, x - nx, y - ny)
             rt.press(n.id, self.sub)
