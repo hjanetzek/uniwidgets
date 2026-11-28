@@ -2,7 +2,8 @@
 // A zynwidgets declaration in the Qt UI: one delegate per node of the model (zynwidgets.qt.model:
 // kind, the rectangle the core solved, static props, state), from the themed components. Drags
 // stay in QML (faders, knobs, XY pads, plot handles); only the resulting values go to the
-// model, throttled. Loaded by the shim's area (TkWidgetArea.qml) like a manual port: it sets
+// model, throttled. Multitouch: every component takes its own touch points (Touch.qml, a
+// MultiPointTouchArea), so a finger can hold a fader while another taps a button. Loaded by the shim's area (TkWidgetArea.qml) like a manual port: it sets
 // model and theme.
 import QtQuick
 import ZynWidgets 1.0
@@ -64,13 +65,13 @@ Rectangle {
                 color: pal.select
                 text: dl.st.bind || ""
             }
-            MouseArea {
+            Touch {
                 z: 3
                 anchors.fill: parent
                 enabled: dl.bound && root.model !== null && root.model.tool !== ""
-                onPressed: root.model.press(dl.nid)
-                onReleased: root.model.release(dl.nid)
-                onCanceled: root.model.release(dl.nid)
+                onDown: root.model.press(dl.nid)
+                onUp: root.model.release(dl.nid)
+                onCancel: root.model.release(dl.nid)
             }
         }
     }
@@ -169,7 +170,7 @@ Rectangle {
             canInc: d ? d.st.inc !== false : true
             down: d && d.st.down !== undefined ? d.st.down : -1
             onPressedPart: (i) => root.model.pressSub(d.nid, i)
-            onReleasedUp: root.model.release(d.nid)
+            onReleasedPart: (i) => root.model.releaseSub(d.nid, i)
         }
     }
     Component {
@@ -180,7 +181,7 @@ Rectangle {
             accent: pal.c(d ? d.props.accent : "select")
             tabs: d ? d.props.tabs.map((t, i) => d.props.sub[i] ? t + "\n" + d.props.sub[i] : t) : []
             current: d ? d.st.cur : 0
-            onTapped: (i) => { root.model.pressSub(d.nid, i); root.model.release(d.nid) }
+            onTapped: (i) => { root.model.pressSub(d.nid, i); root.model.releaseSub(d.nid, i) }
         }
     }
     Component {
@@ -255,7 +256,7 @@ Rectangle {
             props: d ? d.props : null
             st: d ? d.st : null
             onPressedCell: (i) => root.model.pressSub(d.nid, i)
-            onReleasedUp: root.model.release(d.nid)
+            onReleasedCell: (i) => root.model.releaseSub(d.nid, i)
         }
     }
     Component {
@@ -280,41 +281,41 @@ Rectangle {
                     required property int index
                     th: pal
                     r: Math.max(6, Math.min(14, pl.height * 0.04))
-                    cx: ma.pressed && ma.hi === index ? ma.lx : pl.hs[index].x
-                    cy: ma.pressed && ma.hi === index ? ma.ly : pl.hs[index].y
+                    cx: ma.held && ma.hi === index ? ma.lx : pl.hs[index].x
+                    cy: ma.held && ma.hi === index ? ma.ly : pl.hs[index].y
                     accent: pal.c(pl.hs[index].color)
                     text: pl.hs[index].label
-                    selected: ma.pressed && ma.hi === index
+                    selected: ma.held && ma.hi === index
                 }
             }
-            MouseArea {
+            Touch {
                 id: ma
                 anchors.fill: parent
-                preventStealing: true
                 property int hi: -1
                 property real lx: 0
                 property real ly: 0
                 property real sx: -1
                 property real sy: -1
                 function send() { if (hi >= 0 && (lx !== sx || ly !== sy)) { sx = lx; sy = ly; root.model.dragHandle(pl.d.nid, hi, lx, ly) } }
-                onPressed: (m) => {
+                onDown: (px, py) => {
                     hi = -1
                     var best = Math.pow(28 * Math.max(0.5, pl.height / 300), 2)
                     for (var i = 0; i < pl.hs.length; i++) {
-                        var dd = Math.pow(pl.hs[i].x - m.x, 2) + Math.pow(pl.hs[i].y - m.y, 2)
+                        var dd = Math.pow(pl.hs[i].x - px, 2) + Math.pow(pl.hs[i].y - py, 2)
                         if (dd <= best) { best = dd; hi = i }
                     }
-                    lx = m.x; ly = m.y; sx = -1; sy = -1
+                    lx = px; ly = py; sx = -1; sy = -1
                     if (hi >= 0) { root.model.pressSub(pl.d.nid, hi); send() }
                     else root.model.press(pl.d.nid)
                 }
-                onPositionChanged: (m) => {
-                    lx = Math.max(0, Math.min(width, m.x)); ly = Math.max(0, Math.min(height, m.y))
+                onMove: (px, py) => {
+                    lx = Math.max(0, Math.min(width, px)); ly = Math.max(0, Math.min(height, py))
                     if (!throttle.running) { send(); throttle.start() }
                 }
-                onReleased: { throttle.stop(); send(); root.model.release(pl.d.nid) }
-                onCanceled: { throttle.stop(); send(); root.model.release(pl.d.nid) }
-                Timer { id: throttle; interval: 40; onTriggered: if (ma.pressed) { ma.send(); restart() } }
+                function end() { throttle.stop(); send(); root.model.releaseSub(pl.d.nid, hi) }
+                onUp: end()
+                onCancel: end()
+                Timer { id: throttle; interval: 40; onTriggered: if (ma.held) { ma.send(); restart() } }
             }
         }
     }
@@ -324,8 +325,8 @@ Rectangle {
             id: xy
             property var d
             th: pal
-            readonly property real fx: ma2.pressed ? ma2.fx : (d ? d.st.fx : 0.5)
-            readonly property real fy: ma2.pressed ? ma2.fy : (d ? d.st.fy : 0.5)
+            readonly property real fx: ma2.held ? ma2.fx : (d ? d.st.fx : 0.5)
+            readonly property real fy: ma2.held ? ma2.fy : (d ? d.st.fy : 0.5)
             Rectangle { x: 0; width: parent.width; height: 1; y: parent.height * (1 - xy.fy); color: pal.grid }
             Rectangle { y: 0; height: parent.height; width: 1; x: parent.width * xy.fx; color: pal.grid }
             Text {
@@ -337,22 +338,21 @@ Rectangle {
                 r: Math.max(6, Math.min(16, xy.height * 0.04))
                 cx: xy.width * xy.fx; cy: xy.height * (1 - xy.fy)
                 accent: pal.c(xy.d ? xy.d.props.accent : "")
-                selected: ma2.pressed
+                selected: ma2.held
             }
-            MouseArea {
+            Touch {
                 id: ma2
                 anchors.fill: parent
-                preventStealing: true
                 property real fx: 0.5
                 property real fy: 0.5
                 property string sent: ""
-                function upd(m) { fx = Math.max(0, Math.min(1, m.x / width)); fy = Math.max(0, Math.min(1, 1 - m.y / height)) }
+                function upd(px, py) { fx = Math.max(0, Math.min(1, px / width)); fy = Math.max(0, Math.min(1, 1 - py / height)) }
                 function send() { var k = fx + "," + fy; if (k !== sent) { sent = k; root.model.setXY(xy.d.nid, fx, fy) } }
-                onPressed: (m) => { upd(m); sent = ""; root.model.press(xy.d.nid); send() }
-                onPositionChanged: (m) => { upd(m); if (!throttle2.running) { send(); throttle2.start() } }
-                onReleased: { throttle2.stop(); send(); root.model.release(xy.d.nid) }
-                onCanceled: { throttle2.stop(); send(); root.model.release(xy.d.nid) }
-                Timer { id: throttle2; interval: 40; onTriggered: if (ma2.pressed) { ma2.send(); restart() } }
+                onDown: (px, py) => { upd(px, py); sent = ""; root.model.press(xy.d.nid); send() }
+                onMove: (px, py) => { upd(px, py); if (!throttle2.running) { send(); throttle2.start() } }
+                onUp: { throttle2.stop(); send(); root.model.release(xy.d.nid) }
+                onCancel: { throttle2.stop(); send(); root.model.release(xy.d.nid) }
+                Timer { id: throttle2; interval: 40; onTriggered: if (ma2.held) { ma2.send(); restart() } }
             }
         }
     }

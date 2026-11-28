@@ -178,7 +178,11 @@ them to the theme (`PortTheme.qml`, from zynthian-ui's Theme); Tk to `zynthian_g
   testing. Z hides the widget and shows the page list (the next page shown brings it back).
 - **Qt**: the hook (zynthian-ui `zynqt/widget_shim.py`, `ZYNTHIAN_QT_WIDGET_SHIM`) sees
   `__zw_decl__` and shows `DeclView.qml`. Drags stay in QML (faders, knobs, XY, plot handles); the
-  resulting value goes to Python at most every 40 ms and on release. A manual port in
+  resulting value goes to Python at most every 40 ms and on release. **Multitouch**: each
+  component takes its own touch points (`Touch.qml`, a MultiPointTouchArea; the step grid one per
+  finger), and the core keeps one press per finger (`press(nid, sub)` / `release(nid, sub)`): a
+  finger can hold or drag a fader while others tap buttons, pads, steps or hold a Stepper; the
+  encoder group follows the newest touch. Tk has one pointer. A manual port in
   `zynwidgets/ports/` for the same plugin still wins (`ZYNTHIAN_QT_WIDGET_PORTS=-name` turns it off).
 
 ## Testing

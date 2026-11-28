@@ -2,7 +2,8 @@
 // from the state's masks, a playhead per row (one moving item each), trigger flashes on the row
 // labels, dimmed rows (muted), the cells past a row's length darker, the selected cell framed, the intensity row's cells shaded by their intensity. The cells
 // are static rectangles whose colour binds to the state: a state change recolours, nothing is
-// created. pressedCell(i) on a touch (i = row * cols + col), releasedUp() on release. GPL-3.0-or-later.
+// created. pressedCell(i) on a touch (i = row * cols + col), releasedCell(i) on release; each finger
+// is its own cell press (several fingers toggle several cells). GPL-3.0-or-later.
 import QtQuick
 
 Item {
@@ -11,7 +12,7 @@ Item {
     property var props: null
     property var st: null
     signal pressedCell(int i)
-    signal releasedUp()
+    signal releasedCell(int i)
 
     readonly property int cols: props ? props.cols : 1
     readonly property var cells: props ? props.cells : []
@@ -86,8 +87,10 @@ Item {
         border.color: g.th.frameActive; border.width: 2
         radius: Math.min(g.th.radius, 3)
     }
-    MouseArea {
+    MultiPointTouchArea {
         anchors.fill: parent
+        maximumTouchPoints: 10
+        property var held: ({})         // touch point id -> its cell
         function cellAt(px, py) {
             for (var i = 0; i < g.cells.length; i++) {
                 var r = g.cells[i]
@@ -96,8 +99,19 @@ Item {
             }
             return -1
         }
-        onPressed: (m) => { var i = cellAt(m.x, m.y); if (i >= 0) g.pressedCell(i); else m.accepted = false }
-        onReleased: g.releasedUp()
-        onCanceled: g.releasedUp()
+        onPressed: (pts) => {
+            for (var k = 0; k < pts.length; k++) {
+                var i = cellAt(pts[k].x, pts[k].y)
+                if (i >= 0) { held[pts[k].pointId] = i; g.pressedCell(i) }
+            }
+        }
+        function up(pts) {
+            for (var k = 0; k < pts.length; k++) {
+                var i = held[pts[k].pointId]
+                if (i !== undefined) { delete held[pts[k].pointId]; g.releasedCell(i) }
+            }
+        }
+        onReleased: (pts) => up(pts)
+        onCanceled: (pts) => up(pts)
     }
 }

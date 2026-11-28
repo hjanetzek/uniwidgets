@@ -18,7 +18,7 @@ Rectangle {
     signal releasedUp()
 
     radius: th.pill ? height / 2 : th.radius
-    color: on ? accent : (ma.pressed ? Qt.darker(th.button, 1.3) : th.button)
+    color: on ? accent : (ma.held ? Qt.darker(th.button, 1.3) : th.button)
     border.color: on || !dimmed ? accent : th.panelLine
     border.width: on ? 2 : 1
 
@@ -35,13 +35,13 @@ Rectangle {
         color: b.on ? b.th.onText : (b.dimmed ? b.th.label : b.accent)
         text: b.text
     }
-    MouseArea {
+    Touch {
         id: ma
         anchors.fill: parent
         property bool fired: false
-        onPressed: { fired = false; b.pressedDown(); if (b.longMs <= 0) b.tapped(); else timer.restart() }
-        onReleased: { timer.stop(); b.releasedUp(); if (b.longMs > 0 && !fired && containsMouse) b.tapped() }
-        onCanceled: { timer.stop(); b.releasedUp() }
+        onDown: { fired = false; b.pressedDown(); if (b.longMs <= 0) b.tapped(); else timer.restart() }
+        onUp: (inside) => { timer.stop(); b.releasedUp(); if (b.longMs > 0 && !fired && inside) b.tapped() }
+        onCancel: { timer.stop(); b.releasedUp() }
         Timer { id: timer; interval: b.longMs; onTriggered: { ma.fired = true; b.longPressed() } }
     }
 }

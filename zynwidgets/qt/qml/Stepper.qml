@@ -1,6 +1,6 @@
 // A value for fine tuning: - and + buttons around its text, the label above (the rectangles from
 // the core's stepper_geom, in geom: label, dec, value, inc). pressedPart(0: -, 1: +, 2: the
-// value) on press, releasedUp() on release; stepping and the repeat while held are the core's
+// value) on press, releasedPart(part) on release; stepping and the repeat while held are the core's
 // (a press steps once, the runtime's tick repeats). A button is dimmed at its end of the range
 // (canDec / canInc: false). GPL-3.0-or-later.
 import QtQuick
@@ -18,7 +18,7 @@ Item {
     property bool canInc: true
     property int down: -1
     signal pressedPart(int part)
-    signal releasedUp()
+    signal releasedPart(int part)
 
     function r(k) { return geom && geom[k] ? geom[k] : [0, 0, 0, 0] }
 
@@ -67,14 +67,14 @@ Item {
             dimmed: !can
             on: s.down === index
             onPressedDown: s.pressedPart(index)
-            onReleasedUp: s.releasedUp()
+            onReleasedUp: s.releasedPart(index)
         }
     }
-    MouseArea {     // the value and the label: select the group (pressedPart(2))
+    Touch {         // the value and the label: select the group (pressedPart(2))
         z: -1
         anchors.fill: parent
-        onPressed: s.pressedPart(2)
-        onReleased: s.releasedUp()
-        onCanceled: s.releasedUp()
+        onDown: s.pressedPart(2)
+        onUp: s.releasedPart(2)
+        onCancel: s.releasedPart(2)
     }
 }

@@ -19,6 +19,7 @@ from zynwidgets.core.draw import Graphics
 from zynwidgets.core.widget import Pulse, check_api, reset as RESET
 
 DOUBLE_SEC = 0.35
+ANY = object()             # release(nid): any sub (the node's newest press)
 PULSE_SEC = 0.06        # a trigger port's 1 (and 0) holds at least this long: the plugin sees each in a run()
 
 
@@ -117,9 +118,12 @@ class Instance:
         self._monitor_t = 0.0
         self.uses_monitors = False
         self._draw = {}             # node id -> {"deps": {...}, "mons": {...}, "t": time, "force": bool}
-        self.pressed = None         # [node id, sub, t, consumed]
+        self.presses = {}           # (node id, sub) -> [node id, sub, t, consumed, seq]: one per
+                                    # finger (multitouch, Qt), the newest last
+        self._seq = 0               # press counter: the newest press is the one the group follows
         self._last_tap = (None, 0.0)
-        self._suppress = None       # a node whose drag is ignored until release (after a double tap)
+        self._suppress = set()      # nodes whose drag is ignored until release (after a double tap)
+        self._repeat = {}           # press key -> the time a held Stepper button steps again
         self.notes = {}
         self.shown = False
         self._bound = None
@@ -130,7 +134,6 @@ class Instance:
         self._learn = None          # (mode, zctrl) last seen while in learn mode
         self._pulses = {}           # sym -> [(due time, value)]: a trigger's pending writes (pulse)
         self._mon_last = {}         # sym -> the value on_monitor handlers last saw
-        self._repeat = None         # [stepper node id, due time]: a held - / + steps again
 
     # Processor, size, visibility
 
@@ -367,7 +370,8 @@ class Instance:
         if k == "toggle":
             return {"on": z is not None and B.value(z) > B.limits(z)[0], "avail": z is not None, "sel": sel}
         if k == "stepper":
-            down = self.pressed[1] if self._is_down(n) and self.pressed[1] in (0, 1) else -1
+            pr = self._press_of(n.id)
+            down = pr[1] if pr is not None and pr[1] in (0, 1) else -1
             if z is None:
                 return {"text": "N/A", "avail": False, "sel": sel, "dec": False, "inc": False, "down": down}
             cur, wrap = B.value(z), n.props.get("wrap")
@@ -455,7 +459,8 @@ class Instance:
         if p["intensity"] and 0 <= irow < nrows:
             mx = p["intensity_max"] or 1.0
             vel = [round(B.clamp(self.source(s, mx) / mx, 0.0, 1.0), 3) for s in p["intensity"]]
-        down = self.pressed[1] if self._is_down(n) and self.pressed[1] is not None else -1
+        pr = self._press_of(n.id)
+        down = pr[1] if pr is not None and pr[1] is not None else -1
         return {"mask": masks, "pos": pos, "flash": int(round(self.source(p["flash"], 0))) if p["flash"] else 0,
                 "dim": int(round(self.source(p["dimmed"], 0))) if p["dimmed"] else 0, "sel": sel, "irow": irow if vel else -1, "vel": vel, "down": down, "len": lens}
 
@@ -483,8 +488,27 @@ class Instance:
                         "label": hd.label or ""})
         return out
 
+    @property
+    def pressed(self):
+        """The newest press ([node id, sub, t, consumed, seq]) or None"""
+        return self.presses[next(reversed(self.presses))] if self.presses else None
+
+    def _press_of(self, nid):
+        """The newest press on node nid, or None"""
+        for p in reversed(self.presses.values()):
+            if p[0] == nid:
+                return p
+        return None
+
     def _is_down(self, n):
-        return self.pressed is not None and self.pressed[0] == n.id
+        return self._press_of(n.id) is not None
+
+    def _drag_select(self, n):
+        """A drag's value selects its group, unless another node was touched since it started
+        (another finger: the group stays with the newest touch, the drag goes on)"""
+        p = self._press_of(n.id)
+        if p is None or p[4] == self._seq:
+            self._select_node(n)
 
     def _refresh(self, ids):
         changed = []
@@ -811,12 +835,12 @@ class Instance:
 
     def set_fraction(self, nid, f):
         n = self._node(nid)
-        if n is None or n.kind not in ("fader", "knob") or self._suppress == nid or self.tool:
+        if n is None or n.kind not in ("fader", "knob") or nid in self._suppress or self.tool:
             return
         z = self.zctrls.get(n.props["sym"])
         if z is None:
             return
-        self._select_node(n)
+        self._drag_select(n)
         self.user_set(n.props["sym"], B.from_fraction(z, f, n.props.get("steps")))
 
     def choose(self, nid, i):
@@ -833,9 +857,9 @@ class Instance:
 
     def set_xy(self, nid, fx, fy):
         n = self._node(nid)
-        if n is None or n.kind != "xy" or self._suppress == nid or self.tool:
+        if n is None or n.kind != "xy" or nid in self._suppress or self.tool:
             return
-        self._select_node(n)
+        self._drag_select(n)
         for sym, f in ((n.props["sym"], fx), (n.props["ysym"], fy)):
             z = self.zctrls.get(sym)
             if z is not None:
@@ -843,7 +867,7 @@ class Instance:
 
     def drag_handle(self, nid, hi, px, py):
         n = self._node(nid)
-        if n is None or n.kind != "plot" or not 0 <= hi < len(n.handles) or self._suppress == nid or self.tool:
+        if n is None or n.kind != "plot" or not 0 <= hi < len(n.handles) or nid in self._suppress or self.tool:
             return
         hd = n.handles[hi]
         xv, yv = n.value_at(px, py)
@@ -907,12 +931,15 @@ class Instance:
         if n.kind == "plot" and sub is not None and 0 <= sub < len(n.handles):
             dbl_f = n.handles[sub].on_double or dbl_f
         double = dbl_f is not None and prev_id == (nid, sub) and now - prev_t < DOUBLE_SEC
-        self.pressed = [nid, sub, now, False]
-        self._last_tap = ((nid, sub), now)
+        key = (nid, sub)
+        self.presses.pop(key, None)
+        self._seq += 1
+        p = self.presses[key] = [nid, sub, now, False, self._seq]
+        self._last_tap = (key, now)
         if double:
-            self.pressed[3] = True
+            p[3] = True
             self._last_tap = (None, 0.0)
-            self._suppress = nid
+            self._suppress.add(nid)
             self._fire(n, dbl_f, sub)
             return
         k = n.kind
@@ -933,7 +960,7 @@ class Instance:
             self.set_tool("" if self.tool == k else k)
             return
         if self.tool and k in N.BOUND | {"plot"}:
-            self.pressed[3] = True
+            p[3] = True
             sym = n.props.get("sym")
             if k == "plot" and sub is not None and 0 <= sub < len(n.handles):
                 sym = n.handles[sub].x or n.handles[sub].y
@@ -942,18 +969,18 @@ class Instance:
             return
         if k == "steps":
             if sub is None or not 0 <= sub < len(n.rows) * n.props["cols"]:
-                self.pressed = None
+                del self.presses[key]
                 return
             self._refresh([nid])
             if n.on_long is None:
-                self.pressed[3] = True
+                p[3] = True
                 self._fire_cell(n, n.on_tap, sub)
             return
         if k == "stepper":
             self._select_node(n)
             if sub in (0, 1):
-                self.pressed[3] = True
-                self._repeat = [nid, now + n.props["repeat_ms"] / 1000.0]
+                p[3] = True
+                self._repeat[key] = now + n.props["repeat_ms"] / 1000.0
                 self.step(nid, 1 if sub == 1 else -1)
             self._refresh([nid])
             return
@@ -977,14 +1004,22 @@ class Instance:
             self._fire(n, n.on_tap)
         self._refresh([nid])
 
-    def release(self, nid=None):
-        p = self.pressed
-        self.pressed = None
-        self._suppress = None
-        self._repeat = None
+    def release(self, nid=None, sub=ANY):
+        """A finger up: the press on node nid (with sub: that one, e.g. a Steps cell; else the
+        node's newest; no nid: the newest press)"""
+        if nid is None:
+            key = next(reversed(self.presses), None)
+        elif sub is ANY:
+            key = next((k for k in reversed(self.presses) if k[0] == nid), None)
+        else:
+            key = (nid, sub)
+        p = self.presses.pop(key, None)
         if p is None:
             return
-        pid, sub, t, consumed = p
+        self._repeat.pop(key, None)
+        pid, sub, t, consumed = p[:4]
+        if self._press_of(pid) is None:
+            self._suppress.discard(pid)
         n = self._node(pid)
         if n is None:
             return
@@ -1002,7 +1037,7 @@ class Instance:
         self._refresh([pid])
 
     def release_all(self):
-        if self.pressed is not None:
+        while self.presses:
             self.release()
         for nid, note in list(self.notes.items()):
             self.note(note, 0)
@@ -1010,28 +1045,28 @@ class Instance:
 
     def _check_repeat(self, now):
         """A held Stepper button steps again, every repeat_every ms after repeat_ms"""
-        r, p = self._repeat, self.pressed
-        if r is None or p is None or p[0] != r[0] or now < r[1]:
-            return
-        n = self._node(r[0])
-        if n is None or n.kind != "stepper" or p[1] not in (0, 1):
-            self._repeat = None
-            return
-        r[1] = max(r[1] + n.props["repeat_every"] / 1000.0, now)
-        self.step(n.id, 1 if p[1] == 1 else -1)
+        for key, t in list(self._repeat.items()):
+            p = self.presses.get(key)
+            n = self._node(key[0]) if p is not None else None
+            if n is None or n.kind != "stepper" or p[1] not in (0, 1):
+                del self._repeat[key]
+                continue
+            if now >= t:
+                self._repeat[key] = max(t + n.props["repeat_every"] / 1000.0, now)
+                self.step(n.id, 1 if p[1] == 1 else -1)
 
     def _check_long(self, now):
         self._check_repeat(now)
-        p = self.pressed
-        if p is None or p[3]:
-            return
-        n = self._node(p[0])
-        if n is not None and n.on_long is not None and now - p[2] >= (n.long_ms or 600) / 1000.0:
-            p[3] = True
-            if n.kind == "steps":
-                self._fire_cell(n, n.on_long, p[1])
-            else:
-                self._fire(n, n.on_long)
+        for p in list(self.presses.values()):
+            if p[3]:
+                continue
+            n = self._node(p[0])
+            if n is not None and n.on_long is not None and now - p[2] >= (n.long_ms or 600) / 1000.0:
+                p[3] = True
+                if n.kind == "steps":
+                    self._fire_cell(n, n.on_long, p[1])
+                else:
+                    self._fire(n, n.on_long)
 
     def _fire_cell(self, n, f, cell):
         """A Steps cell's callback: f(row, col)"""

@@ -39,12 +39,12 @@ Rectangle {
         color: v.th.text
         text: v.text
     }
-    MouseArea {
+    Touch {
         anchors.fill: parent
-        preventStealing: true
         function f(mx) { return Math.max(0, Math.min(1, mx / width)) }
-        onPressed: (m) => v.moved(f(m.x))
-        onPositionChanged: (m) => v.moved(f(m.x))
-        onReleased: v.released()
+        onDown: (x, y) => v.moved(f(x))
+        onMove: (x, y) => v.moved(f(x))
+        onUp: v.released()
+        onCancel: v.released()
     }
 }

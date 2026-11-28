@@ -89,6 +89,18 @@ class NodeModel(QAbstractListModel):
         return None
 
     def reset(self, rows):
+        """New rows. The same nodes (kinds and rectangles) as before: updated in place, so the
+        delegates stay, and a drag another finger holds goes on through a rebuild"""
+        same = len(rows) == len(self.rows) and all(
+            a["kind"] == b["kind"] and (a["nx"], a["ny"], a["nw"], a["nh"]) == (b["nx"], b["ny"], b["nw"], b["nh"])
+            for a, b in zip(rows, self.rows))
+        if same and rows:
+            changed = [i for i, (a, b) in enumerate(zip(rows, self.rows)) if a != b]
+            self.rows = rows
+            for i in changed:
+                ix = self.index(i, 0)
+                self.dataChanged.emit(ix, ix, [ROLES["props"], ST_ROLE])
+            return
         self.beginResetModel()
         self.rows = rows
         self.endResetModel()
@@ -267,7 +279,14 @@ class DeclModel(QObject):
 
     @Slot(int)
     def release(self, nid):
+        """A finger up on node nid (its newest press)"""
         self.rt.release(nid)
+
+    @Slot(int, int)
+    def releaseSub(self, nid, sub):
+        """A finger up on part sub of node nid (a Steps cell, a Stepper button, a tab, a plot
+        handle; < 0: none): each finger releases its own press"""
+        self.rt.release(nid, sub if sub >= 0 else None)
 
     @Slot(int, float, float)
     def setXY(self, nid, fx, fy):

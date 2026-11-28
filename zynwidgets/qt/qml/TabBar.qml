@@ -1,4 +1,4 @@
-// Page tabs: the current one lit (tapped(index)). GPL-3.0-or-later.
+// Page tabs: the current one lit (tapped(index), on press). GPL-3.0-or-later.
 import QtQuick
 
 Row {

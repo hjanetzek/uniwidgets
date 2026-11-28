@@ -19,7 +19,7 @@ Item {
     signal pressedDown()
     signal releasedUp()
 
-    readonly property real shown: ma.pressed ? ma.dragValue : value
+    readonly property real shown: ma.held ? ma.dragValue : value
 
     Rectangle {
         anchors.fill: parent
@@ -86,19 +86,18 @@ Item {
             Rectangle { anchors.centerIn: parent; width: parent.width * 0.7; height: 2; color: f.available ? f.accent : f.th.label }
         }
     }
-    MouseArea {
+    Touch {
         id: ma
         anchors.fill: parent
         enabled: f.available
-        preventStealing: true
         property real dragValue: 0
         property real sent: -1
         function frac(my) { return Math.max(0, Math.min(1, 1 - (my - travel.y) / travel.height)) }
         function send() { if (dragValue !== sent) { sent = dragValue; f.moved(dragValue) } }
-        onPressed: (m) => { dragValue = frac(m.y); sent = -1; f.pressedDown(); send() }
-        onPositionChanged: (m) => { dragValue = frac(m.y); if (!throttle.running) { send(); throttle.start() } }
-        onReleased: { throttle.stop(); send(); f.releasedUp() }
-        onCanceled: { throttle.stop(); send(); f.releasedUp() }
-        Timer { id: throttle; interval: f.moveMs; onTriggered: if (ma.pressed && ma.dragValue !== ma.sent) { ma.send(); restart() } }
+        onDown: (x, y) => { dragValue = frac(y); sent = -1; f.pressedDown(); send() }
+        onMove: (x, y) => { dragValue = frac(y); if (!throttle.running) { send(); throttle.start() } }
+        onUp: { throttle.stop(); send(); f.releasedUp() }
+        onCancel: { throttle.stop(); send(); f.releasedUp() }
+        Timer { id: throttle; interval: f.moveMs; onTriggered: if (ma.held && ma.dragValue !== ma.sent) { ma.send(); restart() } }
     }
 }

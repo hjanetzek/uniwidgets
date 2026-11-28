@@ -18,7 +18,7 @@ Item {
     signal pressedDown()
     signal releasedUp()
 
-    readonly property real shown: ma.pressed ? ma.dragValue : value
+    readonly property real shown: ma.held ? ma.dragValue : value
     readonly property real lh: fontSize * 1.4
     readonly property real r: Math.max(6, Math.min(width, height - 2 * lh - 4) / 2 - 3)
     readonly property real cy: 2 + lh + (height - 4 - 2 * lh) / 2
@@ -57,23 +57,22 @@ Item {
         color: k.th.textOff
         text: k.text
     }
-    MouseArea {
+    Touch {
         id: ma
         anchors.fill: parent
         enabled: k.available
-        preventStealing: true
         property real dragValue: 0
         property real sent: -1
         property real y0: 0
         property real f0: 0
         function send() { if (dragValue !== sent) { sent = dragValue; k.moved(dragValue) } }
-        onPressed: (m) => { y0 = m.y; f0 = k.value; dragValue = k.value; sent = k.value; k.pressedDown() }
-        onPositionChanged: (m) => {
-            dragValue = Math.max(0, Math.min(1, f0 + (y0 - m.y) / (150 * Math.max(0.5, k.height / 200))))
+        onDown: (x, y) => { y0 = y; f0 = k.value; dragValue = k.value; sent = k.value; k.pressedDown() }
+        onMove: (x, y) => {
+            dragValue = Math.max(0, Math.min(1, f0 + (y0 - y) / (150 * Math.max(0.5, k.height / 200))))
             if (!throttle.running) { send(); throttle.start() }
         }
-        onReleased: { throttle.stop(); send(); k.releasedUp() }
-        onCanceled: { throttle.stop(); send(); k.releasedUp() }
-        Timer { id: throttle; interval: k.moveMs; onTriggered: if (ma.pressed && ma.dragValue !== ma.sent) { ma.send(); restart() } }
+        onUp: { throttle.stop(); send(); k.releasedUp() }
+        onCancel: { throttle.stop(); send(); k.releasedUp() }
+        Timer { id: throttle; interval: k.moveMs; onTriggered: if (ma.held && ma.dragValue !== ma.sent) { ma.send(); restart() } }
     }
 }
