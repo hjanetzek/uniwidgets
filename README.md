@@ -18,7 +18,9 @@ One widget definition for zynthian's Tk and Qt UIs, and a shim for the Tk widget
 
 ## Screenshots
 
-KR-106 as a declaration: upstream's Tk UI (left) and the Qt UI (right), from the same file.
+KR-106 as a declaration: upstream's Tk UI (left) and the Qt UI (right), from the same file. The
+Qt UI here uses its `tk` theme, a QML recreation of the original Tk look; its other themes
+(classic, galactica, enterprise, v4) restyle the same widget.
 
 ![KR-106 in Tk and Qt](docs/images/kr106-tk-qt.png)
 
