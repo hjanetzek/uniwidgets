@@ -16,6 +16,25 @@ One widget definition for zynthian's Tk and Qt UIs, and a shim for the Tk widget
   `tools/zw-check`) and `.claude/skills/zynwidgets-migrate` (port a Tk canvas widget). Install by
   linking them into `~/.claude/skills/`.
 
+## Screenshots
+
+KR-106 as a declaration: upstream's Tk UI (left) and the Qt UI (right), from the same file.
+
+![KR-106 in Tk and Qt](docs/images/kr106-tk-qt.png)
+
+eDrumSynth (the LXR drum engine): voices, engine-dependent pages and audition pads.
+
+![eDrumSynth in Tk and Qt](docs/images/edrumsynth-tk-qt.png)
+
+MIDI learn and the controller options from the widget header (LEARN / OPT next to Z), in Qt.
+
+![KR-106 learn and options](docs/images/kr106-learn-options-qt.png)
+
+The shim next to a manual QML port (Eka Q-4) in the Qt UI's enterprise theme: the shim keeps the
+Tk look, ports and declarations follow the theme.
+
+![Eka Q-4: shim and port](docs/images/eka_q4-800x480-enterprise-shim-port.png)
+
 State: 0.1 (API `(0, 1)`, 0.x until it is frozen), a separate package; it may move into
 zynthian-ui later. GPL-3.0-or-later.
 
@@ -65,7 +84,7 @@ processor with `MULTI_INSTANCE`), the 50 ms refresh calls its `update()`, knobs,
 CUIAs go to the widget first (`zynpot_cb`, `switch`, `cuia_*`), as in Tk. The stock widgets are
 unchanged.
 
-#### Placement (the user's rule, for testing)
+#### Placement (for testing)
 
 Third-party widgets are not squeezed into the grid layouts' widget strip, nor full screen. The
 theme token **`thirdPartyWidgetPlacement`** (`ThemeBase.qml`, default **`overlay`**) or the
@@ -153,7 +172,8 @@ follows the Eka sources).
 
 For the software renderer, keep moving parts in few scene graph nodes (one `Shape` with a
 `PathMultiline` rather than many moving `Rectangle`s: each is a dirty region). Comparison with
-the shim: zynthian-stuff `results/2026-11-26-third-party-widgets-analysis.md`, section 11.
+the shim: with GPU rendering the ports cost 3-9 times less CPU than the shim; with the software
+renderer they are about even.
 
 ## Running the tests
 
@@ -164,8 +184,7 @@ plugin TTL is on the LV2 path get its controllers; three Eka widgets need a conf
 (`ZYNTHIAN_WIDGET_TESTS_FULL=1`). `python tests/headless.py [widget.py...]` prints the shim's item
 counts and timings; `python tests/bench_paint.py [WxH] [widget.py...]` the paint cost.
 
-Looks and touch are checked in the QEMU compare VMs (Tk reference next to the Qt UI): screenshots
-in zynthian-stuff `ui-parity/shots/zynwidgets/` and `ui-parity/shots/widget-shim/`.
+Looks and touch are checked in QEMU VMs, with upstream's Tk UI as the reference next to the Qt UI.
 
 ## Licensing
 

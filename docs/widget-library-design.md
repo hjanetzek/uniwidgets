@@ -2,14 +2,13 @@
 
 State: phases 1-5 implemented as 0.1 (2026-11-27): the core, both backends, KR-106 and
 eDrumSynth as declarations in both UIs, the escape hatch with Eka Q-4 as an example, zw-check and
-the two skills. The library is **`zynwidgets`** (imported as `zw`); the user's decisions are in
+the two skills. The library is **`zynwidgets`** (imported as `zw`); the decisions are in
 section 11. Usage: README.md and docs/api.md.
 
 Evidence it is built on:
 - the shim and the manual ports in this repository (README);
-- zynthian-stuff `results/2026-11-26-third-party-widgets-analysis.md`: section 1 (33 dmtry3
-  widgets share the same 15-20 copied methods), 8 (the "description + kit" idea), 11 (ports vs
-  shim);
+- an analysis of the existing third-party widgets: dmtry3's 33 UI Synths widgets share the same
+  15-20 copied methods; a "description + kit" idea; measurements of manual ports vs the shim;
 - the KR-106 and eDrumSynth ports. Both are generic components (Fader, Selector, TouchButton,
   Section, TabBar) plus data tables. The model code is mostly the same binding logic written
   twice (`_page_items`, `compute`, `_bind_knobs`, `zynpot`, `cuia`).
@@ -443,7 +442,7 @@ Synths only with the author's agreement and a licence.
 | 6 | **Talk to upstream and the authors**: jofemodo (the library in zynthian-ui or zynthian-sys, the skill option), Nicolaz71 (KR-106 as a declaration upstream), dmtry3 (a licence; a declaration-based template instead of `GEMINI.md`) | ongoing; start after phase 3, with screenshots of both UIs |
 
 That is about 5-6 weeks of focused work up to phase 5. Phase 6 could start earlier with this
-document, if the user wants feedback before building.
+document, if feedback is wanted before building.
 
 ## 10. Risks and open questions
 
@@ -464,7 +463,7 @@ document, if the user wants feedback before building.
   resulting value goes to the core; the core handles tap, long press, double tap and the value
   changes.
 
-## 11. Decisions (the user, 2026-11-27) and how they were implemented
+## 11. Decisions (2026-11-27) and how they were implemented
 
 1. **A separate package first**, not in zynthian-ui (it may move there later; option A of 4.2).
    The skill may later be offered as an option of upstream's `zynthian-lv2-plugin` skill, not now.

@@ -11,7 +11,7 @@ library): the same file is a Tk widget in upstream zynthian and is drawn nativel
 Reference: `docs/api.md` (API), `docs/widget-library-design.md` (design), the examples
 `declarations/kr106-zyngui.lv2` (tables + components), `declarations/edrumsynth-zyngui.lv2`
 (voices, engine-dependent pages, pads), `examples/eka_q4-zyngui.lv2` (Plot + drawing callback).
-Paths are relative to the zynwidgets repository (`~/bastel/github/zynwidgets`).
+Paths are relative to the zynwidgets repository's root.
 
 ## Method (small decisions, one topic at a time)
 
