@@ -21,7 +21,8 @@ Usage: tools/vm/tk_vm.sh [options] COMMAND [ARGS...]
   shot [FILE]        screenshot of the UI, PNG, default ./zynthian-tk-vm.png
   log [N]            the last N (default 50) lines of the UI'"'"'s journal
 
-  -d DIR      the VM'"'"'s directory (ZW_TK_VM_DIR, default ~/.cache/zynwidgets-tk-vm)
+  -d DIR      the VM'"'"'s directory (ZW_TK_VM_DIR, default $ZYN_VM_BASE/zynwidgets-tk-vm;
+              ZYN_VM_BASE: the directory for VM disks, default ~/.cache)
   -p PORT     SSH port (default 2272); webconf PORT-2272+8172, KasmVNC (https, the UI in a
               browser) PORT-2272+8472, OSC PORT-2272+1372 (udp)
   -m MEM      memory (default 6G)
@@ -36,7 +37,7 @@ set -eu
 
 usage() { printf '%s\n' "$usage_text"; exit "${1:-0}"; }
 
-dir=${ZW_TK_VM_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/zynwidgets-tk-vm}
+dir=${ZW_TK_VM_DIR:-${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/zynwidgets-tk-vm}
 port=2272 mem=6G cpus=8 branch=tomita
 while getopts d:p:m:c:b:h opt; do
 	case $opt in

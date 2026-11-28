@@ -155,8 +155,12 @@ QEMU/KVM on a Linux desktop, in a window at the V5's 800x480. Needs: QEMU with O
 (`edk2-ovmf` / `ovmf`), `zstd`, `curl`, an SSH key in `~/.ssh`, `/dev/kvm`, a GPU with a DRM
 render node (`/dev/dri/renderD*`: the guest renders through it) and about 8 GB of disk.
 
+Both VM scripts keep their VM in a directory under `ZYN_VM_BASE` (the directory for VM disks,
+default `~/.cache`): `zynwidgets-vm` and `zynwidgets-tk-vm`; `-d DIR` (or `ZW_VM_DIR`,
+`ZW_TK_VM_DIR`) picks another one.
+
 ```
-tools/vm/qt_vm.sh start            # first time: downloads the image (~1 GB) to ~/.cache/zynwidgets-vm
+tools/vm/qt_vm.sh start            # first time: downloads the image (~1 GB) to $ZYN_VM_BASE/zynwidgets-vm
 tools/vm/qt_vm.sh -R 1024x600 start   # another screen size
 tools/vm/qt_vm.sh status           # ports; ssh [CMD], shot [FILE], upgrade, stop
 ```
@@ -191,6 +195,16 @@ tools/deploy.sh -Z -H 127.0.0.1 -P 2272
 
 The UI: https://127.0.0.1:8472 (root / `opensynth`), webconf http://127.0.0.1:8172, SSH
 `tools/vm/tk_vm.sh ssh`.
+
+A second Tk VM from a built one, without building again: copy the built disk into a new
+directory as its `zos.img` (and as its `zos-built.img`, for `reset`), with the cloud-init seed
+and the UEFI variables, then start it with its own directory and port:
+
+```
+mkdir NEW && for f in zos.img zos-built.img; do cp --sparse=always --reflink=auto OLD/zos-built.img NEW/$f; done
+cp OLD/seed.img OLD/OVMF_VARS.fd NEW/
+tools/vm/tk_vm.sh -d NEW -p 2282 start     # webconf, KasmVNC and OSC ports shift with -p
+```
 
 ## Trying it on a device or VM
 

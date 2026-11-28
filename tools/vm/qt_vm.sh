@@ -14,7 +14,8 @@ Usage: tools/vm/qt_vm.sh [options] COMMAND [ARGS...]
   ssh [CMD...]   a shell (or CMD) in the VM as its user
   shot [FILE]    screenshot of the UI (grim in the VM), PNG, default ./zynthian-qt-vm.png
 
-  -d DIR      the VM'"'"'s directory: image, disk, logs (ZW_VM_DIR, default ~/.cache/zynwidgets-vm)
+  -d DIR      the VM'"'"'s directory: image, disk, logs (ZW_VM_DIR, default $ZYN_VM_BASE/zynwidgets-vm;
+              ZYN_VM_BASE: the directory for VM disks, default ~/.cache)
   -i IMAGE    a local image (.img.zst or .img) instead of downloading one
   -u URL      the image to download (ZW_VM_IMAGE_URL; default the latest zynthian Qt image,
               zynthian-qemu-amd64.img.zst)
@@ -38,7 +39,7 @@ set -eu
 
 usage() { printf '%s\n' "$usage_text"; exit "${1:-0}"; }
 
-dir=${ZW_VM_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/zynwidgets-vm}
+dir=${ZW_VM_DIR:-${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/zynwidgets-vm}
 url=${ZW_VM_IMAGE_URL:-https://github.com/hjanetzek/nura-builds/releases/download/zynthian-latest/zynthian-qemu-amd64.img.zst}
 image= reset=0 size=8G res=800x480 port=${ZW_VM_PORT:-2222} mem=4G cpus= headless=0
 user=user password=147147 port_given=0
@@ -75,7 +76,7 @@ session_env='XDG_RUNTIME_DIR=/run/user/$(id -u) WAYLAND_DISPLAY=$(cd /run/user/$
 
 connect_info() {
 	o=
-	[ "$dir" = "${XDG_CACHE_HOME:-$HOME/.cache}/zynwidgets-vm" ] || o=" -d $dir"
+	[ "$dir" = "${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/zynwidgets-vm" ] || o=" -d $dir"
 	[ "$port" = 2222 ] || o="$o -p $port"
 	echo "SSH:      ssh -p $port $user@127.0.0.1 (or: $0$o ssh)"
 	echo "webconf:  http://127.0.0.1:$web (when the image has zynthian-webconf)"
