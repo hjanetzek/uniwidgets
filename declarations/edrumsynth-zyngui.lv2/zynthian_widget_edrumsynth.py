@@ -3,9 +3,14 @@
 drum engine of Erica Synths' LXR firmware via OpenElixir-02 and MicroDexed-touch; GPL-3.0-only,
 as the plugin), the same in zynthian's Tk and Qt UIs. The six voice slots (tap: select, the pad
 below: audition its note), the selected voice's SOUND and MOD pages (the MOD sections follow the
-slot's engine), FX / MASTER, the global MIDI mode (Kit / Multi) and LXR CC. A section is an
-encoder group: a touched control selects it and the four knobs drive it; arrows: up/down the
-voice, left/right the group; Z the native controller pages."""
+slot's engine), FX / MASTER, the global MIDI mode (Kit / Multi) and LXR CC, and SEQ: the step sequencer (0.3.0's
+panel ports): the 7 tracks x the 16 steps of the page, the playheads and trigger flashes, a tap
+toggles a step (and selects it), a long press selects it only; the transport, the selected step's
+fields (read back from the plugin), the track (length, Euclid, mutes) and the pattern (edit /
+play pattern, song, kit, copy / paste). A section is an encoder group: a touched control selects it
+and the four knobs drive it; arrows: up/down the voice, left/right the group (SEQ: left/right the
+step, up/down the track; at the ends of the page left/right turn the page); Z the native
+controller pages."""
 
 import zynwidgets as zw
 
@@ -60,7 +65,20 @@ GLOBAL = [
     ("MASTER", [("master_dj_filter", "DJ FILT"), ("master_dj_reso", "DJ RESO"),
                 ("master_sample_rate", "RATE"), ("master_limiter", "LIMIT")]),
 ]
-PAGES = ["SOUND", "MOD", "FX / MASTER"]
+PAGES = ["SOUND", "MOD", "FX", "SEQ"]
+SEQ = 3
+
+# The sequencer's tracks in the plugin's order: (label, symbol suffix)
+TRACKS = [("BD", "bd"), ("T1", "t1"), ("T2", "t2"), ("SD", "sd"), ("CY", "cy"), ("CH", "hhc"), ("OH", "hho")]
+SEQ_SUB = ["STEP", "TRACK", "PATTERN"]
+# the selected step's inputs and the outputs that read them back
+STEP_FIELDS = {"seq_step_velocity": "seq_out_step_velocity", "seq_step_note": "seq_out_step_note",
+               "seq_step_prob": "seq_out_step_prob", "seq_step_flam": "seq_out_step_flam",
+               "seq_step_shift": "seq_out_step_shift", "seq_lock1_target": "seq_out_lock1_target",
+               "seq_lock1_value": "seq_out_lock1_value", "seq_lock2_target": "seq_out_lock2_target",
+               "seq_lock2_value": "seq_out_lock2_value"}
+READ_FIELD = {v: k for k, v in STEP_FIELDS.items()}
+EDIT_HOLD = 0.6         # seconds a field the user changed isn't overwritten by its (lagging) read back
 MIDI_MODE, LXR_CC = "master_midi_mode", "master_lxr_cc"
 
 
@@ -86,6 +104,26 @@ def sections(page, slot, engine, present=None):
     return out
 
 
+def pattern_text(v, z=None):
+    v = int(round(v))
+    return "PLAYING" if v >= 64 else f"{v + 1:02d}"
+
+
+def kit_text(v, z=None):
+    v = int(round(v))
+    return "NONE" if v >= 64 else f"{v + 1:02d}"
+
+
+def one_based(v, z=None):
+    return str(int(round(v)) + 1)
+
+
+def page_cell(selected, page):
+    """seq_out_selected (0..63) -> its column on the page (None: on another page)"""
+    c = int(round(selected)) - 16 * int(round(page))
+    return c if 0 <= c < 16 else None
+
+
 def engine_of(value):
     try:
         return int(clamp(round(float(value)), 0, 3))
@@ -105,10 +143,17 @@ class EDrumSynth(zw.Widget):
     title = "eDrumSynth"
     voice = zw.state(0, count=len(SLOTS))
     tab = zw.state(0)
+    seq_sub = zw.state(0, count=len(SEQ_SUB))
     nav = zw.Nav(updown="voice", leftright="group", keep_group=("voice",))
+    monitor_hz = 20         # the playheads and trigger flashes (80 ms long)
     # not on the widget's pages (the native pages have them)
     left_out = ("*_lfo_dest_*", "*_lfo_offset", "*_lfo_retrigger", "*_mix_out", "*_mix_sample_rate", "*_mod_vel_*",
-                "fx_comp_ratio", "fx_out", "fx_ring_wave")
+                "fx_comp_ratio", "fx_out", "fx_ring_wave",
+                "seq_track", "seq_step", "seq_button*")      # (SEQ: the grid's selection and taps)
+
+    def __init__(self):
+        self._edited = {}       # input -> (time, selection key) of the user's last change
+        self._synced = {}       # input -> the value the read back wrote (not a user change)
 
     def note_chan(self):
         return audition_chan(self.value(MIDI_MODE), getattr(self.processor, "midi_chan", None))
@@ -117,6 +162,13 @@ class EDrumSynth(zw.Widget):
     def voice_picked(self, name, value):
         if self.tab == 2:
             self.tab = 0
+
+    def header(self):
+        return zw.Row(zw.Label(["e", ("DRUM", "select"), "SYNTH"], weight=15), zw.NativeButton("Z", weight=5),
+                      zw.LearnButton(weight=9), zw.OptionsButton(weight=7),
+                      zw.TabBar(PAGES, bind="tab", weight=40),
+                      zw.Selector(MIDI_MODE, options=["KIT", "MULTI"], label="", cols=2, accent="bar", weight=14),
+                      zw.Toggle(LXR_CC, label="LXR CC", accent="bar", weight=10), weight=1)
 
     def voice_cell(self, i, engines):
         prefix, label, stock, pads = SLOTS[i]
@@ -127,17 +179,143 @@ class EDrumSynth(zw.Widget):
                       on_tap=zw.select(self, voice=i), weight=55),
             zw.Pads(*(zw.Pad(lb, note=n) for lb, n in pads), weight=45), gap=4)
 
+    # SEQ: the grid
+
+    def selected_cell(self):
+        """(track, column) of the step the step fields edit, as the plugin reports it"""
+        sel = self.monitor("seq_out_selected", -1)
+        c = page_cell(sel, self.value("seq_page")) if sel >= 0 else int(self.value("seq_step"))
+        return None if c is None else (self.value("seq_track"), c)
+
+    def tap_step(self, row, col):
+        """A tap: select the track and step, and press the step button (toggles it, selects it)"""
+        self.set("seq_track", row)
+        self.set("seq_step", col)
+        self.pulse(f"seq_button{col + 1}")
+
+    def pick_step(self, row, col):
+        """A long press: select only"""
+        self.set("seq_track", row)
+        self.set("seq_step", col)
+
+    def _sel_key(self):
+        return (self.monitor("seq_out_selected", -1), self.value("seq_track"), self.monitor("seq_out_edit_pattern", -1))
+
+    @zw.on_change(*STEP_FIELDS)
+    def field_changed(self, sym, value):
+        if self._synced.pop(sym, None) == value:
+            return          # (the read back's own write)
+        self._edited[sym] = (self.now(), self._sel_key())
+
+    @zw.on_monitor(*READ_FIELD)
+    def field_read(self, mon, value):
+        """The plugin's value of the selected step's field -> the input (so the knob starts there):
+        not while the user's own change of it is on its way (same selection, EDIT_HOLD)"""
+        sym = READ_FIELD[mon]
+        z = self.zctrl(sym)
+        if z is None or z.value == value:
+            return
+        t, key = self._edited.get(sym, (None, None))
+        if t is not None and self.now() - t < EDIT_HOLD and key == self._sel_key():
+            return
+        self._synced[sym] = value
+        z.set_value(value)
+
+    def _arrow(self, d_step=0, d_track=0):
+        if self.tab != SEQ:
+            return False
+        if d_track:
+            self.set("seq_track", (int(self.value("seq_track")) + d_track) % len(TRACKS))
+        if d_step:
+            step, page = int(self.value("seq_step")) + d_step, int(self.value("seq_page"))
+            if not 0 <= step < 16:
+                self.set("seq_page", (page + (1 if step > 15 else -1)) % 4)
+                step %= 16
+            self.set("seq_step", step)
+        return True
+
+    def cuia_arrow_left(self, params=None):
+        return self._arrow(d_step=-1)
+
+    def cuia_arrow_right(self, params=None):
+        return self._arrow(d_step=1)
+
+    def cuia_arrow_up(self, params=None):
+        return self._arrow(d_track=-1)
+
+    def cuia_arrow_down(self, params=None):
+        return self._arrow(d_track=1)
+
+    def draw_status(self, g, node):
+        """The transport's state: running, the pattern playing (and the next one), song position,
+        the edited pattern, the tempo, the shuffle"""
+        run = self.monitor("seq_out_running") >= 0.5
+        play, nxt = int(self.monitor("seq_out_playing")), int(self.monitor("seq_out_next"))
+        w, h = g.w, g.h
+        g.rect(0, 0, w, h, role="panel", radius=3)
+        g.rect(4, h * 0.2, h * 0.6, h * 0.6, role="meter_low" if run else "track", radius=2)
+        pat = f"{play + 1:02d}" + (f">{nxt + 1:02d}" if nxt != play else "")
+        song = f" S{int(self.monitor('seq_out_song_pos')) + 1}" if self.value("seq_song_mode") >= 0.5 else ""
+        cols = [("PAT", pat + song), ("EDIT", f"{int(self.monitor('seq_out_edit_pattern')) + 1:02d}"),
+                ("BPM", f"{self.monitor('seq_out_bpm'):.0f}"), ("SHUF", f"{int(self.monitor('seq_out_shuffle'))}")]
+        x0 = h * 0.6 + 10
+        cw = (w - x0) / len(cols)
+        for i, (k, v) in enumerate(cols):
+            x = x0 + i * cw + cw / 2
+            g.text(x, h * 0.28, k, role="label", size=0.75 * h / 40)
+            g.text(x, h * 0.68, v, role="text", size=1.0 * h / 40, font="font", bold=True)
+
+    def seq_view(self):
+        trans = zw.Row(
+            zw.Selector("seq_mode", options=["OFF", "HOST", "INT"], label="", cols=3, accent="bar", weight=21),
+            zw.Toggle("seq_play", label="PLAY", accent="meter_low", weight=10),
+            zw.Canvas(self.draw_status, fps=10, weight=43),
+            zw.Selector("seq_page", options=["1-16", "17-32", "33-48", "49-64"], label="", cols=4, weight=26),
+            weight=1.15)
+        grid = zw.Steps([zw.StepRow(lb, mask=f"seq_out_grid_{s}", pos=f"seq_out_pos_{s}") for lb, s in TRACKS],
+                        flash="seq_out_flash", dimmed="seq_out_mutes", selected=self.selected_cell,
+                        offset=lambda: 16 * self.value("seq_page"),
+                        intensity=[f"seq_out_vel{i}" for i in range(1, 17)],
+                        intensity_row=lambda: self.value("seq_track"),
+                        on_tap=self.tap_step, on_long=self.pick_step, long_ms=450, weight=4.3)
+        f = zw.auto
+        if self.seq_sub == 0:
+            body = [zw.Section("STEP", f("seq_step_velocity", label="VEL"), f("seq_step_note", label="NOTE"),
+                               f("seq_step_prob", label="PROB"), f("seq_step_flam", label="FLAM"),
+                               f("seq_step_shift", label="SHIFT"), weight=5),
+                    zw.Section("LOCKS", f("seq_lock1_target", label="L1 PARAM"), f("seq_lock1_value", label="L1 VAL"),
+                               f("seq_lock2_target", label="L2 PARAM"), f("seq_lock2_value", label="L2 VAL"),
+                               weight=4)]
+        elif self.seq_sub == 1:
+            body = [zw.Section("TRACK", f("seq_track_length", label="LENGTH"), f("seq_euclid_fill", label="FILL"),
+                               f("seq_euclid_rotation", label="ROTATE"),
+                               zw.Button("EUCLID", on_tap=zw.pulse("seq_euclid")),
+                               zw.Button("CLEAR", on_tap=zw.pulse("seq_clear_track")), split=0.7, cols=2, weight=4),
+                    zw.Section("MUTES", *(zw.Toggle(f"seq_mute_{s}", label=lb, accent="meter_high")
+                                          for lb, s in TRACKS), cols=4, weight=4)]
+        else:
+            body = [zw.Section("PATTERN", f("seq_edit_pattern", label="EDIT", fmt=pattern_text),
+                               f("seq_pattern", label="PLAY", fmt=one_based), f("seq_shuffle", label="SHUFFLE"),
+                               f("seq_tempo", label="TEMPO"),
+                               zw.Button("COPY", on_tap=zw.pulse("seq_copy_pattern")),
+                               zw.Button("PASTE", on_tap=zw.pulse("seq_paste_pattern")),
+                               zw.Button("CLEAR", on_tap=zw.pulse("seq_clear_pattern")), split=0.7, cols=3, weight=5),
+                    zw.Section("KIT / SONG", f("seq_kit", label="KIT", fmt=kit_text), f("seq_song", label="SONG", fmt=one_based),
+                               zw.Toggle("seq_kit_autoload", label="AUTO KIT"), zw.Toggle("seq_song_mode", label="SONG MODE"),
+                               zw.Button("STORE KIT", on_tap=zw.pulse("seq_store_kit")), split=0.62, cols=3, weight=3)]
+        return [trans, zw.Row(grid, weight=4.3),
+                zw.TabBar(SEQ_SUB, bind="seq_sub", weight=0.75),
+                zw.Row(*body, gap=2, weight=4.1)]
+
     def build(self):
+        if self.tab == SEQ:
+            return zw.Column(self.header(), *self.seq_view())
         engines = [engine_of(self.value(p + "_mix_engine", e)) for p, _, e, _ in SLOTS]
         present = {s for s in self.processor.controllers_dict} if self.processor is not None else None
         page = [zw.Section(title, *(zw.auto(sym, label=lb, cols=2) for sym, lb in items), split=0.66, cols="row")
                 for title, items in sections(self.tab, self.voice, engines[self.voice], present)]
         return zw.Column(
-            zw.Row(zw.Label(["e", ("DRUM", "select"), "SYNTH"], weight=17), zw.NativeButton("Z", weight=5),
-                   zw.LearnButton(weight=9), zw.OptionsButton(weight=7),
-                   zw.TabBar(PAGES, bind="tab", weight=34),
-                   zw.Selector(MIDI_MODE, options=["KIT", "MULTI"], label="", cols=2, accent="bar", weight=16),
-                   zw.Toggle(LXR_CC, label="LXR CC", accent="bar", weight=12), weight=1),
+            self.header(),
             zw.Row(*(self.voice_cell(i, engines) for i in range(len(SLOTS))), weight=2.4),
             zw.Row(*page, gap=2, weight=8.3))
 

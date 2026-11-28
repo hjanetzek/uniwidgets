@@ -88,7 +88,7 @@ def test_edrumsynth_voices_engines_pads():
     assert rt.w.voice == 1
     rt.w.tab = 2
     rt.tick()
-    rt.press(vb[3].id)                      # a voice while on FX / MASTER: back to SOUND
+    rt.press(vb[3].id)                      # a voice while on FX: back to SOUND
     rt.release()
     assert rt.w.voice == 3 and rt.w.tab == 0
     pad = next(n for n in rt.nodes if n.kind == "pad")
