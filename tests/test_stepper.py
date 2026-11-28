@@ -150,8 +150,14 @@ def test_qt_slots(tmp_path):
     v.close()
 
 
-def test_seq_track_length_read_back_and_grid():
+@pytest.mark.parametrize("per_track", [True, False], ids=["0.3.2", "0.3.1"])
+def test_seq_track_length_read_back_and_grid(per_track):
     rt, host, p, model, mod = seq_page()
+    if not per_track:                           # 0.3.1: no seq_out_len_<track>
+        for t in ("bd", "t1", "t2", "sd", "cy", "hhc", "hho"):
+            model.mon.pop(f"seq_out_len_{t}", None)
+        model.per_track_lengths = False
+    assert model.per_track_lengths == per_track
     z = p.controllers_dict
     rt.w.seq_sub = 1
     rt.tick()
@@ -165,10 +171,12 @@ def test_seq_track_length_read_back_and_grid():
     tap(rt, steppers["seq_track"], 1)           # T1: its length (16) read back, the grid follows
     step(rt, host, model, 3)
     assert z["seq_track"].value == 1 and z["seq_track_length"].value == 16 and model.length[0] == 12
-    assert rt.states[grid.id]["len"] == [16] * 7
+    # 0.3.2: every row its own length; 0.3.1: only the edited track's
+    assert rt.states[grid.id]["len"] == ([12] if per_track else [16]) + [16] * 6
     tap(rt, steppers["seq_track_length"], 0)    # and an edit there is a change for the plugin
     step(rt, host, model, 3)
     assert model.length[1] == 15 and model.length[0] == 12
+    assert rt.states[grid.id]["len"][:2] == ([12, 15] if per_track else [16, 15])
     tap(rt, steppers["seq_track"], 0)           # back to BD: 12 again
     step(rt, host, model, 3)
     assert z["seq_track_length"].value == 12 and rt.states[grid.id]["len"][0] == 12

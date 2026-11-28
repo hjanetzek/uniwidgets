@@ -1,4 +1,4 @@
-"""A fake eDrumSynth 0.3.0 sequencer panel on a fake processor (testing.processor_from_ports from
+"""A fake eDrumSynth 0.3.x sequencer panel (0.3.2: the per-track lengths when its TTL has them) on a fake processor (testing.processor_from_ports from
 the plugin's TTL): the panel ports' semantics (SEQUENCER_PLAN.md section 9) on one pattern,
 enough to drive the SEQ page headless: settings and the selection act on change, the step
 buttons on a rising edge (toggle and select), the selected step's fields on change, Euclid and
@@ -19,6 +19,8 @@ class FakeEDrumSynth:
         self.steps = [[dict(on=False, velocity=127, note=60, prob=100, flam=0, shift=0, lock1_target=0,
                             lock1_value=0, lock2_target=0, lock2_value=0) for _ in range(64)] for _ in TRACKS]
         self.length = [16] * len(TRACKS)
+        # 0.3.2's seq_out_len_<track> (False: as 0.3.1, only seq_out_track_length)
+        self.per_track_lengths = "seq_out_len_bd" in self.mon
         self.pos = [-1] * len(TRACKS)
         self.flash = 0
         self.sel = 0
@@ -89,6 +91,8 @@ class FakeEDrumSynth:
         for t, s in enumerate(TRACKS):
             m[f"seq_out_pos_{s}"] = float(self.pos[t])
             m[f"seq_out_grid_{s}"] = float(self.mask(t, page))
+            if self.per_track_lengths:
+                m[f"seq_out_len_{s}"] = float(self.length[t])
         m["seq_out_mask"] = float(self.mask(track, page))
         for i in range(16):
             m[f"seq_out_vel{i + 1}"] = float(self.steps[track][page * 16 + i]["velocity"])

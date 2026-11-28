@@ -5,8 +5,8 @@ as the plugin), the same in zynthian's Tk and Qt UIs. The six voice slots (tap: 
 below: audition its note), the selected voice's SOUND and MOD pages (the MOD sections follow the
 slot's engine), FX / MASTER, the global MIDI mode (Kit / Multi) and LXR CC, and SEQ: the step sequencer (0.3.0's
 panel ports): the 7 tracks x the 16 steps of the page, the playheads and trigger flashes, a tap
-toggles a step (and selects it), a long press selects it only, the cells past the edited track's
-length darker; the transport, the selected step's fields (read back from the plugin), the track
+toggles a step (and selects it), a long press selects it only, the cells past each track's
+length darker (0.3.1: the edited track's); the transport, the selected step's fields (read back from the plugin), the track
 (track, length, Euclid, mutes) and the pattern (edit / play pattern, song, kit, copy / paste),
 the values to fine-tune on steppers (- / + buttons, held: repeat). A section is an encoder group: a touched control selects it
 and the four knobs drive it; arrows: up/down the voice, left/right the group (SEQ: left/right the
@@ -212,8 +212,12 @@ class EDrumSynth(zw.Widget):
         return (self.monitor("seq_out_selected", -1), self.value("seq_track"), self.monitor("seq_out_edit_pattern", -1))
 
     def track_length(self, row):
-        """The grid's row length: the edited track's (the plugin reports only that one), else
-        None (all steps shown inside)"""
+        """The grid's row length: the track's own (0.3.2: seq_out_len_<track>, in the edited
+        pattern); 0.3.1 has only the edited track's (seq_out_track_length), the other rows None
+        (all steps shown inside)"""
+        n = self.monitor(f"seq_out_len_{TRACKS[row][1]}", -1)
+        if n >= 1:
+            return n
         if row != int(self.value("seq_track")):
             return None
         return self.monitor("seq_out_track_length", -1)
