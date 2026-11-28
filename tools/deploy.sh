@@ -6,12 +6,13 @@ Usage: deploy.sh [-H HOST] [-u USER] [-P PORT] [-V] [-Z] [-x] [-n] [-k] [-- CONV
 
   -H HOST -u USER  the device (default: ZW_HOST, ZW_USER from tools/deploy.env, else
                    root@zynthian.local); -P PORT another SSH port (ZW_PORT)
-  -V               the local QEMU VM (user@127.0.0.1, port $NURA_VM_PORT, default 2222)
+  -V               the local VM of tools/vm/qt_vm.sh (user@127.0.0.1, its SSH port: ZW_VM_PORT,
+                   default 2222; -P after it for another)
   -Z               ZynthianOS defaults, ignoring deploy.env: root@zynthian.local (-H, -u, -P after
-                   it override them; upstream'"'"'s x86_64 VM: -Z -H 127.0.0.1 -P 2272)
+                   it override them; the VM of tools/vm/tk_vm.sh: -Z -H 127.0.0.1 -P 2272)
 
 tools/deploy.env (not in git; copy tools/deploy.env.example) sets the default target: ZW_HOST,
-ZW_USER, ZW_PORT and ZW_LAYOUT (auto, the default: detected on the device; nura; zynthianos).
+ZW_USER, ZW_PORT and ZW_LAYOUT (auto, the default: detected on the device; xdg; zynthianos).
 Options override it.
   -x               remove it all again: the bundles it wrote, the settings, the copy (also an old
                    zynthian-widgets-qt install)
@@ -19,9 +20,10 @@ Options override it.
   -k               keep the widget bundles already there (only update the library)
 
 The layout is detected on the device: ZynthianOS when $ZYNTHIAN_CONFIG_DIR (default /zynthian/config)
-holds zynthian_envars.sh (sourced for ZYNTHIAN_PLUGINS_DIR and LV2_PATH), else Nura'"'"'s XDG paths:
+holds zynthian_envars.sh (sourced for ZYNTHIAN_PLUGINS_DIR and LV2_PATH), else XDG paths in the
+home directory (the zynthian Qt image, desktops):
 
-                  Nura                                  ZynthianOS
+                  xdg                                   ZynthianOS
   library (LIB)   ~/.local/share/zynwidgets             $ZYNTHIAN_PLUGINS_DIR/zynwidgets
   bundles         ~/.local/share/zynthian/plugins/      $ZYNTHIAN_PLUGINS_DIR/lv2-widgets
                   lv2-widgets
@@ -38,8 +40,8 @@ On the device, as the user zynthian runs as (no sudo; root on ZynthianOS):
      declarations in the Tk UI) in CFG (marked lines, replaced on every run); on ZynthianOS also
      zynwidgets.pth in the Python (venv) site-packages, for launchers that skip CFG;
   4. restarts zynthian (CUIA RESTART_UI over OSC; it re-reads that file) and waits for it.
-The Qt UI on the device needs the hook (zynthian-ui branch qt-widget-shim: sync it with
-zynthian-ui'"'"'s tools/sync_ui.sh); without it the setting does nothing. The Tk UI needs nothing
+The Qt UI on the device needs a zynthian-ui with the hook (github.com/hjanetzek/zynthian-ui, main);
+without it the setting does nothing. The Tk UI needs nothing
 else: a declaration is a normal zyngui:widget module.
 
 Licensing: dmtry3'"'"'s UI Synths have no licence. Copying them to your own device for testing is
@@ -58,7 +60,7 @@ while getopts H:u:P:VZxnkh opt; do
 		H) host=$OPTARG ;;
 		u) user=$OPTARG ;;
 		P) port=$OPTARG ;;
-		V) host=127.0.0.1 user=user port=${NURA_VM_PORT:-2222} zlayout=auto ;;
+		V) host=127.0.0.1 user=user port=${ZW_VM_PORT:-2222} zlayout=auto ;;
 		Z) host=zynthian.local user=root port= zlayout=auto ;;
 		x) remove=1 ;;
 		n) restart=0 ;;
@@ -68,7 +70,8 @@ while getopts H:u:P:VZxnkh opt; do
 	esac
 done
 shift $((OPTIND - 1))
-case $zlayout in auto|nura|zynthianos) ;; *) echo "ZW_LAYOUT: auto, nura or zynthianos, not $zlayout" >&2; exit 1 ;; esac
+# (nura: the old name of xdg)
+case $zlayout in nura) zlayout=xdg ;; auto|xdg|zynthianos) ;; *) echo "ZW_LAYOUT: auto, xdg or zynthianos, not $zlayout" >&2; exit 1 ;; esac
 # a local VM (-V, or -H 127.0.0.1 -P PORT): its host key changes with every rebuild
 [ "$host" = 127.0.0.1 ] && ssh_opts="$ssh_opts -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
 [ "${1:-}" = "--" ] && shift
@@ -77,10 +80,10 @@ conv_args="$*"
 # shellcheck disable=SC2086
 dev() { ssh $ssh_opts ${port:+-p "$port"} "$user@$host" "$@"; }
 
-# On the device: the layout (ZynthianOS or Nura) -> $dest (library), $w (bundles), $cfg, $stamp
+# On the device: the layout (ZynthianOS or XDG) -> $dest (library), $w (bundles), $cfg, $stamp
 layout='
 zc=${ZYNTHIAN_CONFIG_DIR:-/zynthian/config} zl='"$zlayout"'
-[ "$zl" = auto ] && { [ -f "$zc/zynthian_envars.sh" ] && zl=zynthianos || zl=nura; }
+[ "$zl" = auto ] && { [ -f "$zc/zynthian_envars.sh" ] && zl=zynthianos || zl=xdg; }
 if [ "$zl" = zynthianos ]; then
 	set +eu; [ -f "$zc/zynthian_envars.sh" ] && . "$zc/zynthian_envars.sh" >/dev/null 2>&1; set -eu
 	zp=${ZYNTHIAN_PLUGINS_DIR:-/zynthian/zynthian-plugins}
