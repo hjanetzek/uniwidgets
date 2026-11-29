@@ -204,8 +204,8 @@ def test_reverb_decay():
     assert mod.AmReverb.fmt_lp(1.0) == "OPEN"
     p = proc("am_reverb")
     rt, host = T.instance(decl, p, size=(800, 480))
-    assert any(t and t.startswith("RT60 4.") for t in texts(rt, "plot"))
+    assert any(t and t.startswith("LOW  4.") for t in texts(rt, "plot"))
     p.controllers_dict["time"].set_value(0.9)
     host.clock.advance(1)
     rt.tick()
-    assert any(t and t.startswith("RT60 1") for t in texts(rt, "plot"))
+    assert any(t and t.startswith("LOW  1") for t in texts(rt, "plot"))

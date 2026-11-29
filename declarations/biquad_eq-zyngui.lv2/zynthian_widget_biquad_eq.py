@@ -130,9 +130,9 @@ class BiquadEQ(zw.Widget):
             g.text(3, plot.px(20, db)[1] - 1, "%+d" % db, role="text_off", size=0.65, anchor="sw")
         fs = plot.x.samples(96)
         per, total = response(bands, self.value("out_gain", 0.0), fs)
-        for b, db in enumerate(per):
-            g.polyline(plot.map(fs, db), role=COLORS[b], width=1)
         g.polygon(plot.map_fill(fs, total, base=0), role="fill")
+        for b, db in enumerate(per):        # over the fill: themes whose fill is opaque keep them visible
+            g.polyline(plot.map(fs, db), role=COLORS[b], width=1)
         g.polyline(plot.map(fs, total), role="line", width=2)
 
 

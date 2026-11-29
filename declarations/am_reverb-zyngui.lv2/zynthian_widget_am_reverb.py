@@ -77,17 +77,18 @@ class AmReverb(zw.Widget):
         return "OPEN" if fc is None or fc >= 20000 else f"{fc / 1000:.1f}k" if fc >= 1000 else f"{fc:.0f}"
 
     def decay(self, g, plot):
+        """The tail's level over time per tone; top right (above the lines, which fall from the top
+        left): each tone's RT60 in its colour, and the lowpass cutoff"""
         t, lp = self.value("time", 0.7), self.value("lowpass", 0.7)
         _, _, w, h = plot.rect
+        line = 15 * g.scale
         for i, (f, role, lab) in enumerate(TONES):
             d = loop_db(t, lp, f) / LOOP_S            # dB per second
             ts = [0.0, T_MAX] if d >= 0 else [0.0, min(T_MAX, -60.0 / d)]
             g.polyline(plot.map(ts, [x * d for x in ts]), role=role, width=2 if i == 0 else 1)
-            g.text(w - 4, 4 + i * 13 * g.scale, lab, role=role, size=0.7, anchor="ne", bold=True)
-        fc = self.fmt_lp(lp)
-        g.text(6, 4, f"RT60 {fmt_rt(rt60(t))}", role="text", size=0.95, anchor="nw", bold=True)
-        g.text(6, 4 + 16 * g.scale, f"8k: {fmt_rt(rt60(t, lp, 8000.0))}   lowpass {fc}", role="text_off",
-               size=0.75, anchor="nw")
+            g.text(w - 6, 4 + i * line, f"{lab}  {fmt_rt(rt60(t, lp, f))}", role=role, size=0.9, anchor="ne",
+                   bold=True)
+        g.text(w - 6, 4 + 3 * line, f"RT60   LP {self.fmt_lp(lp)}", role="text_off", size=0.75, anchor="ne")
         for s in (2, 4, 6, 8):
             g.text(plot.px(s, -60)[0] + 3, h - 3, f"{s} s", role="text_off", size=0.65, anchor="sw")
 
