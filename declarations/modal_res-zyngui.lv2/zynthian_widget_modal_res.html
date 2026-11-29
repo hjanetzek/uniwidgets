@@ -1,0 +1,31 @@
+<h1>AMYboard Modal Res</h1>
+<p>A zynwidgets widget for the AMYboard modal resonator (<code>https://github.com/hjanetzek/amyboard/dsp/modal_res</code>,
+on Emilie Gillet's Rings code), the same in zynthian's Tk and Qt UIs. It is an audio effect: the chain's audio
+excites it, and it outputs the resonator only (no dry signal).</p>
+<h2>1 MODEL</h2>
+<ul>
+<li><b>Models:</b> BASIC (Modal, Sympathetic strings, String) and EXTENDED (FM voice, Sympathetic quantized,
+String + reverb). Tap a model to play it; the lit one is selected.</li>
+<li><b>Info:</b> the model's name and description, what STRUCTURE, BRIGHTNESS, DAMPING and POSITION do in it, and
+ACTIVE once the plugin plays it (a change takes about 64 ms plus a fade; until then SWITCHING...). Below: the
+chord (Symp. Q) and how it is struck.</li>
+<li><b>MODEL:</b> the four macros, labelled for the model, and the model (<b>+ / &minus;</b>, or the knob).
+<b>IN / OUT:</b> the peak levels (L, R).</li>
+</ul>
+<h2>2 INPUT</h2>
+<ul>
+<li><b>VOICES:</b> polyphony (1, 2, 4) and the chord of the quantized sympathetic strings (Symp. Q).
+<b>PITCH:</b> coarse tuning and the pitch bend range.</li>
+<li><b>INPUT:</b> input gain, output level, the exciter (In L, In L+R, or the internal exciter) and the strum:
+<b>Notes</b> strikes on MIDI notes, <b>Onsets</b> on the input's transients (at C4 + coarse).</li>
+</ul>
+<p><b>Strum and MIDI:</b> zynthian doesn't pass the chain's MIDI to audio effects today, so with <b>Strum: Notes</b>
+the resonator stays silent in an audio chain. Use <b>Strum: Onsets</b> (no MIDI tool in the chain needed): every
+transient of the input strikes it at the coarse pitch.</p>
+<ul>
+<li>A section is an encoder group: touch a control to select it, the four knobs drive it.
+<b>Up/down:</b> page. <b>Left/right:</b> group. <b>Z:</b> zynthian's own controller pages.</li>
+<li><b>LEARN:</b> while lit, touch a control to MIDI learn it. <b>OPT:</b> while lit, touch a control for its options. Tap again (or BACK) to leave.</li>
+</ul>
+<p>The model list comes from <code>models.json</code> in the plugin's bundle; without it the widget shows the
+plugin's short model names and generic macro labels.</p>

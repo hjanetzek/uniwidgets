@@ -5,7 +5,7 @@ the host UI's backend creates; the widget's methods below forward to it."""
 
 import sys
 
-API = (0, 2)        # the declaration API this library implements: (major, minor); 0.x until it is frozen
+API = (0, 3)        # the declaration API this library implements: (major, minor); 0.x until it is frozen
 
 
 class state:

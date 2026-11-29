@@ -17,3 +17,4 @@ from zynwidgets.core.widget import (  # noqa: E402,F401
     declaration)
 from zynwidgets.core.binding import percent, fixed  # noqa: E402,F401
 from zynwidgets.core.bundle import plugin_file, sample_rate  # noqa: E402,F401
+from zynwidgets.core.models import ModelWidget, load_models, parse_models, short_label, wrap_text  # noqa: E402,F401

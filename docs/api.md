@@ -1,10 +1,10 @@
-# zynwidgets API (0.2, `API = (0, 2)`)
+# zynwidgets API (0.3, `API = (0, 3)`)
 
 A declaration is one Python file in a `zyngui:widget` bundle. It runs as a Tk widget in zynthian's
 Tk UI and is drawn natively (QML) by the Qt UI. Until the API is frozen (after the design's phase
 4 review) it stays at 0.x: a declaration states `API = (0, 1)`, the library accepts the same major
 and a minor up to its own. 0.2 added the semantic colour roles (Roles below): a declaration that
-uses them states `API = (0, 2)`.
+uses them states `API = (0, 2)`. 0.3 added `zw.ModelWidget` (below).
 
 ```python
 # zynthian_widget_mysynth.py
@@ -52,6 +52,18 @@ Data shipped in the plugin's bundle (a model list, tables): `zw.plugin_file(uri,
 its path or None, from zynthian's lilv world when the host has loaded it, else `<dir>/<bundle>` on the
 LV2 path (`LV2_PATH`, then the usual directories; `bundle` defaults to the URI's last element + `.lv2`).
 Read it in the declaration and fall back when it is missing (AMYboard Macro Osc: `models.json`).
+
+Plugins with selectable models whose macros mean something else per model (API 0.3): derive
+`zw.ModelWidget` instead of `zw.Widget` and set `plugin_uri`, `bundle`, `macros` (symbols), `generic`
+({sym: name}), `fallback_banks` ([(NAME, range)]), `default_model` (`model_sym = "model"`,
+`active_sym = "mon_model_active"`). It reads `models.json` from the bundle (models with `bank`, `name`,
+`short`, `desc`, `params` {macro: {"short", "text"}}; `banks` with `name`, `first`, `count`), keeps a
+`bank` state on the model's bank, and gives `model_browser(cols, tabs=True)` (bank tabs + model
+buttons, or with `tabs=False` every bank under its name), `macro_faders()` (labelled per model),
+`model_stepper()` (vertical, wrapping), `draw_info` for a `Canvas` (name, ACTIVE / SWITCHING... from
+the active-model monitor, description, macro meanings, then `info_lines(model)` -> [(text, role)]).
+Helpers: `zw.load_models(uri, bundle)`, `zw.parse_models(data)`, `zw.short_label`, `zw.wrap_text`.
+AMYboard Macro Osc and Modal Res use it.
 
 The sample rate the plugins run at (for curves computed in the declaration, e.g. filter responses):
 `zw.sample_rate(default=48000.0)`: JACK's, from zynthian, inside zynthian; else the default (tests).

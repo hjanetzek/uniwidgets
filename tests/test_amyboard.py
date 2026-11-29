@@ -1,4 +1,4 @@
-"""The AMYboard declarations (biquad_eq, macro_osc, am_reverb) on fake processors from the plugins'
+"""The AMYboard declarations (biquad_eq, macro_osc, modal_res, am_reverb) on fake processors from the plugins'
 TTLs: the EQ response against a direct RBJ computation, handles, the model browser (models.json
 found on the LV2 path, relabelling, the switching state), the reverb's decay, zw.plugin_file."""
 
@@ -120,7 +120,7 @@ def mo(monkeypatch):
     decl, mod, _ = load("macro_osc-zyngui.lv2", "macro_osc")
     monkeypatch.setenv("LV2_PATH", str(DATA / "lv2"))
     monkeypatch.setattr(zw.core.bundle, "LV2_DIRS", ())
-    mod._cache.clear()
+    zw.core.models._cache.clear()
     return decl, mod
 
 
@@ -205,6 +205,89 @@ def test_plugin_file_lilv_first(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, "zyngine.zynthian_lv2", types.SimpleNamespace())
     assert zw.plugin_file("https://h/dsp/x", "models.json") == str(tmp_path / "x.lv2" / "models.json")
     assert zw.plugin_file("https://h/dsp/y", "models.json") is None
+
+
+# modal_res
+
+@pytest.fixture
+def mr(monkeypatch):
+    decl, mod, _ = load("modal_res-zyngui.lv2", "modal_res")
+    monkeypatch.setenv("LV2_PATH", str(DATA / "lv2"))
+    monkeypatch.setattr(zw.core.bundle, "LV2_DIRS", ())
+    zw.core.models._cache.clear()
+    return decl, mod
+
+
+def test_modal_res_browser_relabel_switching(mr):
+    decl, mod = mr
+    p = proc("modal_res")
+    rt, host = T.instance(decl, p, size=(800, 480))
+    z = p.controllers_dict
+    # both banks at once, no bank tabs
+    assert not any(n.kind == "tabbar" and n.props.get("bind") == "bank" for n in rt.nodes)
+    assert [n.props["label"] for n in rt.nodes if n.kind == "button"] == ["Modal", "Sympathet.", "String",
+                                                                         "FM Voice", "Symp. Q", "Str+Verb"]
+    assert {"BASIC", "EXTENDED"} <= {n.text for n in rt.nodes if n.kind == "label"}
+    assert [n.props.get("label") for n in rt.nodes if n.kind == "fader"] == ["MATERIAL", "BRIGHTNESS", "DAMPING",
+                                                                           "POSITION"]
+    assert [n.props["monitor"] for n in rt.nodes if n.kind == "meter"] == ["mon_in_l", "mon_in_r", "mon_out_l",
+                                                                       "mon_out_r"]
+    t = texts(rt)
+    assert t[0] == "Modal" and "ACTIVE" in t and "material and inharmonicity" in t     # "Structure: " dropped
+    assert any(s and s.startswith("STRUM NOTES") for s in t)          # no chain MIDI for audio effects
+    # tap FM Voice; the plugin lags
+    btn = next(n for n in rt.nodes if n.kind == "button" and n.props["label"] == "FM Voice")
+    rt.press(btn.id)
+    rt.release()
+    assert z["model"].value == 3
+    p.engine.monitors["mon_model_active"] = 0
+    host.clock.advance(1)
+    rt.tick()
+    assert [n.props.get("label") for n in rt.nodes if n.kind == "fader"] == ["RATIO", "MOD INDEX", "DECAY",
+                                                                           "POSITION"]
+    assert any(s and s.startswith("SWITCHING") for s in texts(rt))
+    p.engine.monitors["mon_model_active"] = 3
+    host.clock.advance(1)
+    rt.tick()
+    assert "ACTIVE" in texts(rt)
+    # the vertical stepper: + to Symp. Q (its chord shown), - back, and it wraps
+    st = next(n for n in rt.nodes if n.kind == "stepper")
+    rt.press(st.id, 1)
+    rt.release()
+    assert z["model"].value == 4
+    z["chord"].set_value(4)
+    z["strum"].set_value(1)
+    z["coarse"].set_value(-5)
+    host.clock.advance(1)
+    rt.tick()
+    t = texts(rt)
+    assert "CHORD MIN7" in t and "ONSETS strike at G3" in t
+    for _ in range(2):
+        rt.press(st.id, 1)
+        rt.release()
+    assert z["model"].value == 0
+
+
+def test_modal_res_page2(mr):
+    decl, mod = mr
+    p = proc("modal_res")
+    rt, host = T.instance(decl, p, size=(800, 480))
+    rt.w.page = 1
+    rt.tick()
+    assert {n.props.get("sym") for n in rt.nodes if n.props.get("sym") and n.kind != "meter"} == {
+        "polyphony", "chord", "coarse", "bend_range", "input_gain", "level", "exciter", "strum"}
+    chord = next(n for n in rt.nodes if n.props.get("sym") == "chord")
+    assert chord.props["options"] == mod.CHORDS          # the TTL's labels are bare numbers
+    assert len(rt.groups) == 4
+
+
+def test_modal_res_without_models_json(mr, monkeypatch):
+    decl, mod = mr
+    monkeypatch.setenv("LV2_PATH", str(DATA / "nowhere"))
+    rt, host = T.instance(decl, proc("modal_res"), size=(800, 480))
+    assert [n.props.get("label") for n in rt.nodes if n.kind == "fader"] == ["STRUCTURE", "BRIGHTNESS", "DAMPING",
+                                                                           "POSITION"]
+    assert [n.props["label"] for n in rt.nodes if n.kind == "button"][3] == "FM Voice"   # scale point labels
 
 
 # am_reverb
