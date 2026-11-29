@@ -48,6 +48,11 @@ In the class: `self.value(sym, default)`, `self.values(*syms)`, `self.zctrl(sym)
 `self.monitor(sym, default)`, `self.note(note, vel)`, `self.pulse(sym)`, `self.now()`, `self.collapse()`,
 `self.group`, `self.select_group(i)`, `self.processor`.
 
+Data shipped in the plugin's bundle (a model list, tables): `zw.plugin_file(uri, name, bundle=None)` returns
+its path or None, from zynthian's lilv world when the host has loaded it, else `<dir>/<bundle>` on the
+LV2 path (`LV2_PATH`, then the usual directories; `bundle` defaults to the URI's last element + `.lv2`).
+Read it in the declaration and fall back when it is missing (AMYboard Macro Osc: `models.json`).
+
 Trigger ports (`pprops:trigger`: a plugin acts on a rising edge above 0.5 and needs a 0 before the
 next 1): `self.pulse(sym)` writes 1 now and 0 one hold (60 ms) later, from the UI's tick, so the
 plugin sees each value in a `run()`; a 0 first if the port was left high; pulses while one runs
