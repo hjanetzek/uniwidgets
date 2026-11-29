@@ -1,6 +1,8 @@
 """The core (pure Python): binding, auto kinds, groups, knobs, navigation, follow page, gestures,
 layout, rebuilds on dependencies, display lists and their diff."""
 
+import pytest
+
 import zynwidgets as zw
 from zynwidgets import testing as T
 from zynwidgets.core import layout as L
@@ -235,6 +237,15 @@ def test_plot_draw_handles_monitors():
     rt.tick()
     meter = next(n for n in rt.nodes if n.kind == "meter")
     assert host.draws == [[plot.id]] and abs(rt.states[meter.id]["f"] - 57 / 60) < 1e-6
+
+
+def test_plot_handles_follow_resize():
+    p = eq_proc()
+    rt, host = T.instance(Eq, p, size=(590, 440))
+    rt.resize(800, 480)
+    plot = next(n for n in rt.nodes if n.kind == "plot")
+    h = rt.states[plot.id]["handles"][0]
+    assert (h["x"], h["y"]) == pytest.approx(plot.px(1000, 0))
 
 
 class Rec:

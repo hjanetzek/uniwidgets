@@ -165,6 +165,9 @@ class Instance:
                 self._layout()
                 for nid in self._draw:
                     self._draw[nid]["force"] = True
+                for n in self.nodes:        # states in node pixels (plot handles) follow the size
+                    if n.kind == "plot" and n.id in self.states:
+                        self.states[n.id] = self._tool_state(n, self._state(n))
                 self.host.rebuilt(self)
                 self._redraw(force=True)
 
