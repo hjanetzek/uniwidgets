@@ -8,16 +8,16 @@
   ],
   "models": [
     {"value": 0, "bank": "basic", "name": "Modal", "short": "Modal", "desc": "A bank of tuned resonant modes, excited by the input.",
-     "params": {"structure": {"short": "Material", "text": "Structure: material and inharmonicity"}, "brightness": {"short": "Brightness", "text": "Brightness"}, "damping": {"short": "Damping", "text": "Damping"}, "position": {"short": "Position", "text": "Excitation position"}}},
+     "params": {"structure": {"short": "Material", "text": "Structure: material and inharmonicity"}, "brightness": {"short": "Brightness", "text": "Brightness"}, "damping": {"short": "Damping", "text": "Damping"}, "position": {"short": "Position", "text": "Excitation position (0.5: odd modes only)"}}},
     {"value": 1, "bank": "basic", "name": "Sympathetic strings", "short": "Sympathet.", "desc": "Strings tuned to a chord, ringing along.",
-     "params": {"structure": {"short": "Chord Spread", "text": "Structure: chord spread"}, "brightness": {"short": "Brightness", "text": "Brightness"}, "damping": {"short": "Damping", "text": "Damping"}, "position": {"short": "Position", "text": "Excitation position"}}},
+     "params": {"structure": {"short": "Chord Spread", "text": "Structure: chord spread (and string stiffness)"}, "brightness": {"short": "Brightness", "text": "Brightness"}, "damping": {"short": "Damping", "text": "Damping"}, "position": {"short": "Position", "text": "Excitation position"}}},
     {"value": 2, "bank": "basic", "name": "String", "short": "String", "desc": "An inharmonic string (Karplus-Strong with dispersion).",
-     "params": {"structure": {"short": "Stiffness", "text": "Structure: stiffness"}, "brightness": {"short": "Brightness", "text": "Brightness"}, "damping": {"short": "Damping", "text": "Damping"}, "position": {"short": "Position", "text": "Excitation position"}}},
+     "params": {"structure": {"short": "Stiffness", "text": "Structure: stiffness"}, "brightness": {"short": "Brightness", "text": "Brightness"}, "damping": {"short": "Damping", "text": "Damping"}, "position": {"short": "Position", "text": "Pluck/excitation position"}}},
     {"value": 3, "bank": "extended", "name": "FM voice", "short": "FM Voice", "desc": "A two-operator FM voice following the input envelope.",
-     "params": {"structure": {"short": "Ratio", "text": "Structure: frequency ratio"}, "brightness": {"short": "Mod Index", "text": "Brightness: modulation index"}, "damping": {"short": "Decay", "text": "Damping: decay"}, "position": {"short": "Position", "text": "Excitation position"}}},
-    {"value": 4, "bank": "extended", "name": "Sympathetic, quantized", "short": "Symp. Q", "desc": "Sympathetic strings on quantized chords.",
-     "params": {"structure": {"short": "Chord", "text": "Structure: chord"}, "brightness": {"short": "Brightness", "text": "Brightness"}, "damping": {"short": "Damping", "text": "Damping"}, "position": {"short": "Position", "text": "Excitation position"}}},
+     "params": {"structure": {"short": "Ratio", "text": "Structure: frequency ratio"}, "brightness": {"short": "Mod Index", "text": "Brightness: modulation index"}, "damping": {"short": "Decay", "text": "Damping: decay"}, "position": {"short": "Feedback", "text": "Position: FM feedback amount"}}},
+    {"value": 4, "bank": "extended", "name": "Sympathetic, quantized", "short": "Symp. Q", "desc": "Sympathetic strings tuned to the chord selected by the chord port.",
+     "params": {"structure": {"short": "Stiffness", "text": "Structure: string stiffness (inharmonicity); the chord comes from the chord port"}, "brightness": {"short": "Brightness", "text": "Brightness"}, "damping": {"short": "Damping", "text": "Damping"}, "position": {"short": "Position", "text": "Excitation position"}}},
     {"value": 5, "bank": "extended", "name": "String + reverb", "short": "Str+Verb", "desc": "A string into a reverb.",
-     "params": {"structure": {"short": "Stiffness", "text": "Structure: stiffness"}, "brightness": {"short": "Brightness", "text": "Brightness"}, "damping": {"short": "Damping", "text": "Damping"}, "position": {"short": "Position", "text": "Excitation position"}}}
+     "params": {"structure": {"short": "Stiffness", "text": "Structure: stiffness"}, "brightness": {"short": "Brightness", "text": "Brightness"}, "damping": {"short": "Damping", "text": "Damping"}, "position": {"short": "Position", "text": "Excitation position and the stereo crossfade of the reverb"}}}
   ]
 }

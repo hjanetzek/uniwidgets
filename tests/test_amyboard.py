@@ -234,7 +234,7 @@ def test_modal_res_browser_relabel_switching(mr):
                                                                        "mon_out_r"]
     t = texts(rt)
     assert t[0] == "Modal" and "ACTIVE" in t and "material and inharmonicity" in t     # "Structure: " dropped
-    assert any(s and s.startswith("STRUM NOTES") for s in t)          # no chain MIDI for audio effects
+    assert any(s and s.startswith("STRUM NOTES") for s in t)          # notes only via MIDI tools
     # tap FM Voice; the plugin lags
     btn = next(n for n in rt.nodes if n.kind == "button" and n.props["label"] == "FM Voice")
     rt.press(btn.id)
@@ -244,7 +244,7 @@ def test_modal_res_browser_relabel_switching(mr):
     host.clock.advance(1)
     rt.tick()
     assert [n.props.get("label") for n in rt.nodes if n.kind == "fader"] == ["RATIO", "MOD INDEX", "DECAY",
-                                                                           "POSITION"]
+                                                                           "FEEDBACK"]
     assert any(s and s.startswith("SWITCHING") for s in texts(rt))
     p.engine.monitors["mon_model_active"] = 3
     host.clock.advance(1)
@@ -261,7 +261,12 @@ def test_modal_res_browser_relabel_switching(mr):
     host.clock.advance(1)
     rt.tick()
     t = texts(rt)
-    assert "CHORD MIN7" in t and "ONSETS strike at G3" in t
+    assert "CHORD m7" in t and "ONSETS strike at G3" in t
+    z["polyphony"].set_value(2)                                   # 4 voices: the entries are intervals
+    host.clock.advance(1)
+    rt.tick()
+    assert "INTERVAL 4th" in texts(rt)
+    z["polyphony"].set_value(0)
     for _ in range(2):
         rt.press(st.id, 1)
         rt.release()
@@ -275,10 +280,17 @@ def test_modal_res_page2(mr):
     rt.w.page = 1
     rt.tick()
     assert {n.props.get("sym") for n in rt.nodes if n.props.get("sym") and n.kind != "meter"} == {
-        "polyphony", "chord", "coarse", "bend_range", "input_gain", "level", "exciter", "strum"}
+        "polyphony", "stereo", "chord", "coarse", "bend_range", "input_gain", "level", "exciter", "strum"}
     chord = next(n for n in rt.nodes if n.props.get("sym") == "chord")
-    assert chord.props["options"] == mod.CHORDS          # the TTL's labels are bare numbers
+    assert chord.props["options"] == ["Oct", "5th", "sus4", "min", "min7", "min9", "min11", "6/9", "maj9", "maj7",
+                                      "maj"]          # the TTL's labels, apart when upper-cased
     assert len(rt.groups) == 4
+    p.controllers_dict["polyphony"].set_value(2)
+    host.clock.advance(1)
+    rt.tick()
+    chord = next(n for n in rt.nodes if n.props.get("sym") == "chord")
+    assert chord.props["options"] == ["-Oct", "maj2", "min3", "maj3", "4th", "5th", "maj6", "min7", "maj7", "Oct",
+                                      "+-Oct"]
 
 
 def test_modal_res_without_models_json(mr, monkeypatch):

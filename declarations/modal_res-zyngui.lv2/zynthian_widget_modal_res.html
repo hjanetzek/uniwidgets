@@ -14,13 +14,18 @@ chord (Symp. Q) and how it is struck.</li>
 </ul>
 <h2>2 INPUT</h2>
 <ul>
-<li><b>VOICES:</b> polyphony (1, 2, 4) and the chord of the quantized sympathetic strings (Symp. Q).
+<li><b>VOICES:</b> polyphony (1, 2, 4) and the stereo mode (Odd/Even: odd partials or voices left, even right;
+Mono: their sum; Auto: mono for one voice of Modal and FM Voice, else odd/even).
+<b>CHORD:</b> the chord of the quantized sympathetic strings; it affects only Symp. Q. With 4 voices the entries are
+two-note intervals (-Oct, M2, m3 ... +-Oct), shown as such. Labels that differ only by case are shown as min / maj
+(min7, maj7), since some themes upper-case them.
 <b>PITCH:</b> coarse tuning and the pitch bend range.</li>
 <li><b>INPUT:</b> input gain, output level, the exciter (In L, In L+R, or the internal exciter) and the strum:
 <b>Notes</b> strikes on MIDI notes, <b>Onsets</b> on the input's transients (at C4 + coarse).</li>
 </ul>
-<p><b>Strum and MIDI:</b> zynthian doesn't pass the chain's MIDI to audio effects today, so with <b>Strum: Notes</b>
-the resonator stays silent in an audio chain. Use <b>Strum: Onsets</b> (no MIDI tool in the chain needed): every
+<p><b>Strum and MIDI:</b> zynthian passes notes to an audio effect only from the chain's MIDI tools: in a synth
+chain with a MIDI tool (an arpeggiator, a MIDI filter ...) before the synth, or in a MIDI+Audio chain, <b>Strum:
+Notes</b> works. In a synth chain without MIDI tools the resonator gets no notes: use <b>Strum: Onsets</b>, where every
 transient of the input strikes it at the coarse pitch.</p>
 <ul>
 <li>A section is an encoder group: touch a control to select it, the four knobs drive it.

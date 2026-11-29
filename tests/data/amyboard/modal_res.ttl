@@ -29,6 +29,11 @@
     lv2:symbol "g_input" ;
     rdfs:label "Input" .
 
+<https://github.com/hjanetzek/amyboard/dsp/modal_res#g_setup>
+    a pg:Group ;
+    lv2:symbol "g_setup" ;
+    rdfs:label "Setup" .
+
 <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_monitor>
     a pg:Group ;
     lv2:symbol "g_monitor" ;
@@ -137,23 +142,23 @@
         lv2:index 6 ;
         lv2:symbol "chord" ;
         lv2:name "Chord" ;
-        rdfs:comment "Chord of the sympathetic-string models." ;
+        rdfs:comment "Chord of the quantized sympathetic strings (model Symp. Q; no effect on the others). With 4 voices the entries are two-note intervals (-Oct, M2, m3, M3, 4th, 5th, M6, m7, M7, Oct, +-Oct) instead of these chords." ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 10.0 ;
         pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_model> ;
         lv2:portProperty lv2:integer, lv2:enumeration ;
-        lv2:scalePoint [ rdfs:label "0.000" ; rdf:value 0 ] ;
-        lv2:scalePoint [ rdfs:label "1.000" ; rdf:value 1 ] ;
-        lv2:scalePoint [ rdfs:label "2.000" ; rdf:value 2 ] ;
-        lv2:scalePoint [ rdfs:label "3.000" ; rdf:value 3 ] ;
-        lv2:scalePoint [ rdfs:label "4.000" ; rdf:value 4 ] ;
-        lv2:scalePoint [ rdfs:label "5.000" ; rdf:value 5 ] ;
-        lv2:scalePoint [ rdfs:label "6.000" ; rdf:value 6 ] ;
-        lv2:scalePoint [ rdfs:label "7.000" ; rdf:value 7 ] ;
-        lv2:scalePoint [ rdfs:label "8.000" ; rdf:value 8 ] ;
-        lv2:scalePoint [ rdfs:label "9.000" ; rdf:value 9 ] ;
-        lv2:scalePoint [ rdfs:label "10.000" ; rdf:value 10 ] 
+        lv2:scalePoint [ rdfs:label "Oct" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "5th" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "sus4" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "m" ; rdf:value 3 ] ;
+        lv2:scalePoint [ rdfs:label "m7" ; rdf:value 4 ] ;
+        lv2:scalePoint [ rdfs:label "m9" ; rdf:value 5 ] ;
+        lv2:scalePoint [ rdfs:label "m11" ; rdf:value 6 ] ;
+        lv2:scalePoint [ rdfs:label "6/9" ; rdf:value 7 ] ;
+        lv2:scalePoint [ rdfs:label "M9" ; rdf:value 8 ] ;
+        lv2:scalePoint [ rdfs:label "M7" ; rdf:value 9 ] ;
+        lv2:scalePoint [ rdfs:label "M" ; rdf:value 10 ] 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 7 ;
@@ -213,44 +218,58 @@
         lv2:maximum 1.0 ;
         pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_input> 
     ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 12 ;
+        lv2:symbol "stereo" ;
+        lv2:name "Stereo" ;
+        rdfs:comment "The module's two outputs are odd/even partials (one voice) or odd/even voices. Odd/Even: odd -> L, even -> R; Mono: their sum on both; Auto: mono for one voice of Modal and FM Voice (whose even partials vanish at position 0.5), else odd/even." ;
+        lv2:default 2.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 2.0 ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_setup> ;
+        lv2:portProperty lv2:integer, lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "Odd/Even" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "Mono" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "Auto" ; rdf:value 2 ] 
+    ], [
         a lv2:InputPort, atom:AtomPort ;
         atom:bufferType atom:Sequence ;
         atom:supports midi:MidiEvent, time:Position ;
         lv2:designation lv2:control ;
-        lv2:index 12 ;
+        lv2:index 13 ;
         lv2:symbol "midi_in" ;
         lv2:name "MIDI In"
     ], [
         a lv2:InputPort, lv2:AudioPort ;
-        lv2:index 13 ;
+        lv2:index 14 ;
         lv2:symbol "in_l" ;
         lv2:name "In L" ;
         pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_in> ;
         lv2:designation pg:left
     ], [
         a lv2:InputPort, lv2:AudioPort ;
-        lv2:index 14 ;
+        lv2:index 15 ;
         lv2:symbol "in_r" ;
         lv2:name "In R" ;
         pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_in> ;
         lv2:designation pg:right
     ], [
         a lv2:OutputPort, lv2:AudioPort ;
-        lv2:index 15 ;
+        lv2:index 16 ;
         lv2:symbol "out_l" ;
         lv2:name "Out L" ;
         pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_out> ;
         lv2:designation pg:left
     ], [
         a lv2:OutputPort, lv2:AudioPort ;
-        lv2:index 16 ;
+        lv2:index 17 ;
         lv2:symbol "out_r" ;
         lv2:name "Out R" ;
         pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_out> ;
         lv2:designation pg:right
     ], [
         a lv2:InputPort, lv2:ControlPort ;
-        lv2:index 17 ;
+        lv2:index 18 ;
         lv2:symbol "bend_range" ;
         lv2:name "Bend Range" ;
         lv2:default 2.0 ;
@@ -260,7 +279,7 @@
         lv2:portProperty lv2:integer
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
-        lv2:index 18 ;
+        lv2:index 19 ;
         lv2:symbol "mon_model_active" ;
         lv2:name "Act. Model" ;
         lv2:default 0.0 ;
@@ -276,7 +295,7 @@
         lv2:scalePoint [ rdfs:label "Str+Verb" ; rdf:value 5 ] 
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
-        lv2:index 19 ;
+        lv2:index 20 ;
         lv2:symbol "mon_in_l" ;
         lv2:name "In L" ;
         lv2:default -60.0 ;
@@ -286,7 +305,7 @@
         pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
-        lv2:index 20 ;
+        lv2:index 21 ;
         lv2:symbol "mon_in_r" ;
         lv2:name "In R" ;
         lv2:default -60.0 ;
@@ -296,7 +315,7 @@
         pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
-        lv2:index 21 ;
+        lv2:index 22 ;
         lv2:symbol "mon_out_l" ;
         lv2:name "Out L" ;
         lv2:default -60.0 ;
@@ -306,7 +325,7 @@
         pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
-        lv2:index 22 ;
+        lv2:index 23 ;
         lv2:symbol "mon_out_r" ;
         lv2:name "Out R" ;
         lv2:default -60.0 ;
@@ -316,7 +335,7 @@
         pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
-        lv2:index 23 ;
+        lv2:index 24 ;
         lv2:symbol "latency" ;
         lv2:name "Latency" ;
         lv2:designation lv2:latency ;

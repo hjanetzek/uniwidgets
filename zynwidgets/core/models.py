@@ -214,9 +214,10 @@ class ModelWidget(Widget):
                 text = self.macro(m, s)
                 if text.lower().startswith(s.lower() + ":"):       # "Structure: stiffness" after STRUCTURE
                     text = text[len(s) + 1:].strip()
-                line = (wrap_text(text, int(cols(0.85) - tab / (px * 0.85 * 0.62))) or [""])[0]
-                g.text(x + tab, y, line, role="text", size=0.85, anchor="nw")
-                y += px * 1.15
+                for line in (wrap_text(text, int(cols(0.85) - tab / (px * 0.85 * 0.62))) or [""])[:2]:
+                    g.text(x + tab, y, line, role="text", size=0.85, anchor="nw")
+                    y += px * 1.0
+                y += px * 0.15
                 continue
             g.text(x, y, s.upper(), role="text_off", size=0.7, anchor="nw", bold=True)
             y += px * 0.85
