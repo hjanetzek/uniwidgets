@@ -45,7 +45,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
         fontSizeMode: Text.HorizontalFit; minimumPixelSize: f.th.minLabelPx
         font.pixelSize: Math.max(f.th.minLabelPx, f.fontSize * 0.9); font.family: f.th.textFamily
-        color: f.th.value
+        color: f.th.pill ? f.th.value : f.th.textOff   // pill themes (LCARS): the value colour
         text: f.text
     }
     Item {
