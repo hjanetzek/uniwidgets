@@ -18,8 +18,10 @@ Rectangle {
 
     function sendSize() { if (root.model && width > 0 && height > 0) root.model.setSize(width, height) }
     function sendTheme() {
-        if (root.model)
+        if (root.model) {
             root.model.setTheme(pal.roles, pal.fontFamily, pal.textFamily)
+            root.model.setMinText(pal.minLabelPx)
+        }
     }
     onWidthChanged: sendSize()
     onHeightChanged: sendSize()
@@ -133,6 +135,7 @@ Rectangle {
                 width: parent.width - 6; height: Math.max(8, Math.min(parent.height - 6, 72))
                 text: tg.d ? tg.d.props.label : ""
                 accent: pal.c(tg.d ? tg.d.props.accent : "")
+                offColor: pal.offColor(tg.d ? tg.d.props.accent : "")
                 on: tg.d ? tg.d.st.on === true : false
                 dimmed: tg.d ? tg.d.st.avail === false : false
                 onPressedDown: root.model.press(tg.d.nid)
@@ -191,6 +194,7 @@ Rectangle {
             th: pal
             text: d ? d.props.label : ""
             accent: pal.c(d ? d.props.accent : "text")
+            offColor: pal.offColor(d ? d.props.accent : "text")
             on: d ? d.st.on === true : false
             onPressedDown: root.model.press(d.nid)
             onReleasedUp: root.model.release(d.nid)
@@ -216,8 +220,8 @@ Rectangle {
             horizontalAlignment: !d || d.props.align === "left" ? Text.AlignLeft
                                  : (d.props.align === "center" ? Text.AlignHCenter : Text.AlignRight)
             leftPadding: 2; rightPadding: 2
-            fontSizeMode: Text.Fit; minimumPixelSize: 7
-            font.pixelSize: Math.max(7, height * (d ? d.props.size : 0.7))
+            fontSizeMode: Text.Fit; minimumPixelSize: pal.minLabelPx
+            font.pixelSize: Math.max(pal.minLabelPx, height * (d ? d.props.size : 0.7))
             font.bold: d ? d.props.bold : true
             font.family: d && d.props.font === "text_font" && pal.textFamily ? pal.textFamily : pal.fontFamily
             textFormat: Text.StyledText
@@ -231,8 +235,8 @@ Rectangle {
         Text {
             property var d
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-            fontSizeMode: Text.Fit; minimumPixelSize: 7
-            font.pixelSize: Math.max(7, height * (d ? d.props.size : 0.6))
+            fontSizeMode: Text.Fit; minimumPixelSize: pal.minLabelPx
+            font.pixelSize: Math.max(pal.minLabelPx, height * (d ? d.props.size : 0.6))
             font.family: pal.textFamily
             color: pal.c(d ? d.props.role : "text")
             text: d ? (d.st.text || "") : ""

@@ -343,7 +343,9 @@ until the catalog can express dependencies.
 - Declarations use **roles**, not colours: `background`, `panel`, `panel_line`, `text`,
   `text_off`, `label`, `accent`, `select`, `select_text`, `frame_active`, `button`, `on_text`,
   `line`, `fill`, `bar`, `grid`, `zero`, `meter_low`, `meter_high`, `bypass`. These are the
-  `PortTheme.qml` tokens. Fonts: `font` (title/brand) and `text_font`; `caps`, `radius` and
+  `PortTheme.qml` tokens. Semantic roles (API 0.2: `mute`, `solo`, `active`, `warning`, `alert`,
+  `play`, `record`, `value`, `group_1` .. `group_6`) name what a control means; the state roles
+  draw a switch neutral while off (api.md, Roles). Fonts: `font` (title/brand) and `text_font`; `caps`, `radius` and
   `pill` come from the theme.
 - **Qt:** roles map 1:1 to `PortTheme` (from zynthian-ui's `Theme`), so every theme applies.
 - **Tk:** a fixed table maps roles to `zynthian_gui_config` (`color_bg`, `color_panel_bg`,

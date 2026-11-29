@@ -102,6 +102,7 @@ class Instance:
         self.zctrls = {}
         self.size = L.REF
         self.scale = 1.0
+        self.min_text_px = 6        # drawings' smallest text (Qt: the theme's minLabelPx)
         self.root = None
         self.nodes = []
         self.states = {}
@@ -166,6 +167,15 @@ class Instance:
                     self._draw[nid]["force"] = True
                 self.host.rebuilt(self)
                 self._redraw(force=True)
+
+    def set_min_text(self, px):
+        """The theme's smallest text for drawings (Graphics.text); redraws when it changes"""
+        px = max(1, int(round(px)))
+        if px != self.min_text_px:
+            self.min_text_px = px
+            for nid in self._draw:
+                self._draw[nid]["force"] = True
+            self._redraw(force=True)
 
     def show(self):
         self.shown = True
@@ -654,7 +664,7 @@ class Instance:
                 continue
             t0 = time.perf_counter()
             _, _, w, h = n.rect
-            g = Graphics(w, h, self.scale)
+            g = Graphics(w, h, self.scale, self.min_text_px)
             if n.kind == "plot":
                 self._plot_grid(g, n)
             self._rec = {"v": {}, "m": {}}

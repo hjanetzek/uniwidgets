@@ -353,3 +353,23 @@ def test_learn_and_options_modes():
     assert host.control.opened == [p.controllers_dict["cut"]] and rt.tool == "options"
     assert rt.cuia("back") and rt.tool == ""
     assert not rt.cuia("back")
+
+
+def test_semantic_roles():
+    """API 0.2: the semantic roles exist, the Tk backend maps every role, the state roles are
+    neutral while off, and the drawings' text floor follows the theme's minimum"""
+    from types import SimpleNamespace
+
+    from zynwidgets.core import theme as TH
+    from zynwidgets.core.draw import Graphics
+    from zynwidgets.tk import role_table
+
+    for r in ("mute", "solo", "active", "warning", "alert", "play", "record", "value", "group_1", "group_6"):
+        assert TH.role(r) == r
+    table = role_table(SimpleNamespace())
+    assert set(TH.ROLES) <= set(table)
+    assert all(TH.off_neutral(r) for r in TH.STATE_ROLES)
+    assert not TH.off_neutral("select") and not TH.off_neutral("#ff0000")
+    g = Graphics(100, 20, scale=0.2, min_px=10)
+    g.text(0, 0, "PAT", size=0.5)
+    assert dict(g.items[0][2])["size"] == 10

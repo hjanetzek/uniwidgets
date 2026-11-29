@@ -43,7 +43,10 @@ Paths are relative to the zynwidgets repository's root.
 - `API = (0, 1)` at module level; `zynthian_widget_<name> = zw.export(Class)`; the file name is
   `zynthian_widget_<name>.py`.
 - No tkinter / Qt / zyngui imports, no colours other than roles (`"text"`, `"select"`, `"panel"`,
-  ... `zw.ROLES`) and `zw.Color("#rrggbb")` for colours that carry meaning (bands, modes).
+  ... `zw.ROLES`) and `zw.Color("#rrggbb")` for colours that carry meaning (bands, modes). Prefer
+  the semantic roles for switches and groups: `accent="mute"`, `"solo"`, `"play"`, `"record"`,
+  `"active"`, `"warning"`, `"alert"` (neutral while off, filled when on), `"group_1"`..`"group_6"`
+  for voice / band families (docs/api.md, Roles; needs `API = (0, 2)`).
 - `build()` is cheap and has no side effects; it is called again when a `zw.state` field or a
   value it read with `self.value()` changes. Live values never pass through `build()`.
 - Bind by symbol; a missing symbol shows "N/A" (list version-dependent ones in `optional`).

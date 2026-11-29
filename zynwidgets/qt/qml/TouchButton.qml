@@ -2,7 +2,8 @@
 // available. tapped() on a short press, longPressed() after longMs (0: no long press: the tap
 // fires on press, as Tk's ButtonPress handlers do); releasedUp() on release (pads: note off).
 // flat: no fill or outline of its own (a segment of a joined shape: lit or pressed only);
-// joinLeft / joinRight: square corners on that side (it joins the next segment). GPL-3.0-or-later.
+// joinLeft / joinRight: square corners on that side (it joins the next segment). offColor: its
+// outline and text while off (default the accent; state roles: neutral). GPL-3.0-or-later.
 import QtQuick
 
 Rectangle {
@@ -10,6 +11,7 @@ Rectangle {
     property var th
     property string text: ""
     property color accent: th.text
+    property color offColor: accent
     property bool on: false
     property bool dimmed: false
     property int longMs: 0
@@ -30,7 +32,7 @@ Rectangle {
     topRightRadius: joinRight ? 0 : cornerRadius
     bottomRightRadius: joinRight ? 0 : cornerRadius
     color: on ? accent : (ma.held ? Qt.darker(th.button, 1.3) : (flat ? "transparent" : th.button))
-    border.color: on || !dimmed ? accent : th.panelLine
+    border.color: on ? accent : (!dimmed ? offColor : th.panelLine)
     border.width: flat && !on ? 0 : (on ? 2 : 1)
 
     Text {
@@ -39,11 +41,11 @@ Rectangle {
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         fontSizeMode: Text.HorizontalFit
-        minimumPixelSize: 8
+        minimumPixelSize: Math.max(8, b.th.minLabelPx)
         font.pixelSize: b.fontSize
         font.family: b.th.fontFamily
         font.capitalization: b.th.caps ? Font.AllUppercase : Font.MixedCase
-        color: b.on ? b.th.onText : (b.dimmed ? b.th.label : b.accent)
+        color: b.on ? b.th.onText : (b.dimmed ? b.th.label : b.offColor)
         text: b.text
     }
     Touch {

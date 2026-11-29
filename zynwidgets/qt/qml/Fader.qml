@@ -13,7 +13,7 @@ Item {
     property color accent: th.text
     property bool selected: false
     property bool available: true
-    property real fontSize: Math.max(9, Math.min(width * 0.22, height * 0.045))
+    property real fontSize: Math.max(9, th.minLabelPx, Math.min(width * 0.22, height * 0.045))
     property int moveMs: 40
     signal moved(real fraction)
     signal pressedDown()
@@ -24,7 +24,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: "transparent"
-        radius: f.th.radius
+        radius: f.th.frameRadius
         border.color: f.selected ? f.th.frameActive : "transparent"
         border.width: 2
     }
@@ -32,7 +32,7 @@ Item {
         id: lbl
         y: 2; width: parent.width; height: f.fontSize * 1.4
         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-        fontSizeMode: Text.HorizontalFit; minimumPixelSize: 7
+        fontSizeMode: Text.HorizontalFit; minimumPixelSize: f.th.minLabelPx
         font.pixelSize: f.fontSize; font.bold: true; font.family: f.th.textFamily
         font.capitalization: f.th.caps ? Font.AllUppercase : Font.MixedCase
         color: f.available ? f.th.text : f.th.label
@@ -43,9 +43,9 @@ Item {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 2
         width: parent.width; height: f.fontSize * 1.4
         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-        fontSizeMode: Text.HorizontalFit; minimumPixelSize: 7
-        font.pixelSize: f.fontSize * 0.9; font.family: f.th.textFamily
-        color: f.th.textOff
+        fontSizeMode: Text.HorizontalFit; minimumPixelSize: f.th.minLabelPx
+        font.pixelSize: Math.max(f.th.minLabelPx, f.fontSize * 0.9); font.family: f.th.textFamily
+        color: f.th.value
         text: f.text
     }
     Item {
@@ -75,15 +75,18 @@ Item {
             color: f.available ? f.accent : f.th.label
             opacity: 0.8
         }
-        Rectangle {   // the cap
+        Rectangle {   // the cap: outlined; pill themes: filled in the accent, rounded, a black line
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(f.width * 0.8, 46); height: travel.capH
             y: parent.height * (1 - f.shown) - height / 2
-            radius: Math.min(f.th.radius, height / 3)
-            color: f.available ? f.th.button : f.th.track
+            radius: f.th.pill ? height / 2 : Math.min(f.th.radius, height / 3)
+            color: f.th.pill ? (f.available ? f.accent : f.th.track) : (f.available ? f.th.button : f.th.track)
             border.color: f.available ? f.accent : f.th.label
-            border.width: 2
-            Rectangle { anchors.centerIn: parent; width: parent.width * 0.7; height: 2; color: f.available ? f.accent : f.th.label }
+            border.width: f.th.pill ? 0 : 2
+            Rectangle {
+                anchors.centerIn: parent; width: parent.width * 0.7; height: 2
+                color: f.th.pill ? f.th.onText : (f.available ? f.accent : f.th.label)
+            }
         }
     }
     Touch {

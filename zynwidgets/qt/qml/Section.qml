@@ -15,12 +15,12 @@ Rectangle {
     Rectangle {
         id: band
         x: 3; width: parent.width - 6; height: sec.bandHeight
-        radius: sec.th.radius
+        radius: sec.th.pill ? height / 2 : sec.th.radius
         color: sec.accent
         Text {
             anchors.fill: parent
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-            fontSizeMode: Text.HorizontalFit; minimumPixelSize: 7
+            fontSizeMode: Text.HorizontalFit; minimumPixelSize: sec.th.minLabelPx
             font.pixelSize: sec.bandHeight * 0.55; font.bold: true; font.family: sec.th.fontFamily
             font.capitalization: sec.th.caps ? Font.AllUppercase : Font.MixedCase
             color: sec.titleColor

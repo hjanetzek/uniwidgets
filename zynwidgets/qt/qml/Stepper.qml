@@ -3,7 +3,9 @@
 // value) on press, releasedPart(part) on release; stepping and the repeat while held are the core's
 // (a press steps once, the runtime's tick repeats). A button is dimmed at its end of the range
 // (canDec / canInc: false). Drawn as one shape, [- | value | +], with the theme's corners (pill
-// themes: round ends) and thin dividers; the buttons are its flat end segments. GPL-3.0-or-later.
+// themes: round ends) and thin dividers; the buttons are its flat end segments. Pill themes
+// (LCARS) fill the ends in the theme's active colour with dark glyphs, the value in the value
+// colour on the dark middle; an end at its limit dimmed to 35 %. GPL-3.0-or-later.
 import QtQuick
 
 Item {
@@ -25,7 +27,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "transparent"; radius: s.th.radius
+        color: "transparent"; radius: s.th.frameRadius
         border.color: s.selected ? s.th.frameActive : "transparent"; border.width: 2
     }
     Text {
@@ -33,8 +35,8 @@ Item {
         x: rc[0]; y: rc[1]; width: rc[2]; height: rc[3]
         visible: s.label !== ""
         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-        fontSizeMode: Text.HorizontalFit; minimumPixelSize: 7
-        font.pixelSize: s.geom ? s.geom.fs : 12; font.bold: true; font.family: s.th.textFamily
+        fontSizeMode: Text.HorizontalFit; minimumPixelSize: s.th.minLabelPx
+        font.pixelSize: Math.max(s.th.minLabelPx, s.geom ? s.geom.fs : 12); font.bold: true; font.family: s.th.textFamily
         font.capitalization: s.th.caps ? Font.AllUppercase : Font.MixedCase
         color: s.available ? s.th.text : s.th.label
         text: s.label
@@ -66,11 +68,25 @@ Item {
         Text {
             anchors.fill: parent; anchors.margins: 2
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-            fontSizeMode: Text.HorizontalFit; minimumPixelSize: 7
-            font.pixelSize: Math.max(8, Math.min(parent.height * 0.45, 20)); font.bold: true
+            fontSizeMode: Text.HorizontalFit; minimumPixelSize: s.th.minLabelPx
+            font.pixelSize: Math.max(8, s.th.minLabelPx, Math.min(parent.height * 0.45, 20)); font.bold: true
             font.family: s.th.fontFamily
-            color: s.available ? s.th.text : s.th.label
+            color: s.available ? (s.th.pill ? s.th.value : s.th.text) : s.th.label
             text: s.text
+        }
+    }
+    Repeater {      // pill themes: the ends filled (under the buttons), their outer corners round
+        model: s.th.pill ? 2 : 0
+        Rectangle {
+            required property int index
+            readonly property var rc: s.r(index === 0 ? "dec" : "inc")
+            readonly property bool can: s.available && (index === 0 ? s.canDec : s.canInc)
+            x: rc[0]; y: rc[1]; width: rc[2]; height: rc[3]
+            readonly property real rr: height / 2
+            topLeftRadius: index === 0 ? rr : 0; bottomLeftRadius: index === 0 ? rr : 0
+            topRightRadius: index === 1 ? rr : 0; bottomRightRadius: index === 1 ? rr : 0
+            color: s.down === index ? Qt.lighter(s.th.active, 1.25) : s.th.active
+            opacity: can ? 1 : 0.35
         }
     }
     Repeater {
@@ -79,6 +95,7 @@ Item {
             required property int index
             readonly property var rc: s.r(index === 0 ? "dec" : "inc")
             readonly property bool can: s.available && (index === 0 ? s.canDec : s.canInc)
+            offColor: s.th.pill ? s.th.onText : accent
             th: s.th
             x: rc[0]; y: rc[1]; width: rc[2]; height: rc[3]
             fontSize: Math.max(10, Math.min(height * 0.6, 26))

@@ -35,6 +35,28 @@ QtObject {
     readonly property string fontFamily: v("fontFamily", "Audiowide")
     readonly property string textFamily: v("textFamily", "")
     readonly property bool caps: v("caps", false)
+    // The smallest label (px): text shrunk to fit stops here (enterprise 10, else 7)
+    readonly property real minLabelPx: v("minLabelPx", 7)
+    // The radius of an outline around a control or group (pill themes: rounded, as their plates)
+    readonly property real frameRadius: pill ? Math.max(radius, 8) : radius
+
+    // Semantic colours (docs/api.md, Roles): what a control means, mapped per theme
+    readonly property color value: v("valueText", text)                // values (pale in enterprise)
+    readonly property color mute: v("mute", "#cc0000")
+    readonly property color solo: v("solo", "#d0d000")
+    readonly property color active: v("buttonOn", "#206030")           // lit / engaged
+    readonly property color warning: v("warning", "#ff9000")
+    readonly property color alert: v("alert", "#ff0000")
+    readonly property color play: v("flagPlay", "#00c000")
+    readonly property color record: v("flagRecord", "#b00000")
+    // group_1 .. group_6: the theme's section colours (chain control's grid), wrapping
+    readonly property var groups: {
+        const g = v("controlGridColors", ["#5a9ef0", "#f49500", "#03a598", "#c44795", "#f45c51"])
+        const out = []
+        for (let i = 0; i < 6; i++)
+            out.push(g.length ? g[i % g.length] : select)
+        return out
+    }
 
     // zynwidgets roles (snake_case, as declarations name them) -> the tokens above; "#rrggbb" as is
     readonly property var roles: ({
@@ -42,7 +64,12 @@ QtObject {
         label: label, accent: select, select: select, select_text: selectText, frame_active: frameActive,
         button: button, button_text: buttonText, on_text: onText, line: line, fill: fill, bar: bar,
         grid: grid, zero: zero, meter_low: meterLow, meter_high: meterHigh, bypass: bypass, track: track,
-        divider: divider })
+        divider: divider, value: value, mute: mute, solo: solo, active: active, warning: warning,
+        alert: alert, play: play, record: record, group_1: groups[0], group_2: groups[1],
+        group_3: groups[2], group_4: groups[3], group_5: groups[4], group_6: groups[5] })
+    // The state roles: a switch in one is neutral (text_off) while off, filled when on
+    readonly property var stateRoles: ["mute", "solo", "active", "warning", "alert", "play", "record"]
+    function offColor(x) { return stateRoles.indexOf(String(x)) >= 0 ? textOff : c(x) }
     function c(x) {
         if (!x) return text
         if (String(x)[0] === "#") return x

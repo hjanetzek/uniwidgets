@@ -1,9 +1,10 @@
-# zynwidgets API (0.1, `API = (0, 1)`)
+# zynwidgets API (0.2, `API = (0, 2)`)
 
 A declaration is one Python file in a `zyngui:widget` bundle. It runs as a Tk widget in zynthian's
 Tk UI and is drawn natively (QML) by the Qt UI. Until the API is frozen (after the design's phase
 4 review) it stays at 0.x: a declaration states `API = (0, 1)`, the library accepts the same major
-and a minor up to its own.
+and a minor up to its own. 0.2 added the semantic colour roles (Roles below): a declaration that
+uses them states `API = (0, 2)`.
 
 ```python
 # zynthian_widget_mysynth.py
@@ -170,6 +171,39 @@ the shim's painter into one item.
 button_text on_text line fill bar grid zero meter_low meter_high bypass track divider`. Qt maps
 them to the theme (`PortTheme.qml`, from zynthian-ui's Theme); Tk to `zynthian_gui_config`.
 `zw.Color("#rrggbb", contrast=False)` is a fixed colour, kept in every theme.
+
+**Semantic roles** (API 0.2) say what a control *means*, so each theme colours it in its own
+language (enterprise: LCARS families, no green; tk: zynthian's status colours). Prefer them over a
+visual role (`meter_high` for a mute) or a fixed colour:
+
+| Role | Meaning | Qt (zynthian-ui token) | Tk |
+|---|---|---|---|
+| `mute` | a mute switch | `mute` | the mixer's `#cc0000` |
+| `solo` | a solo switch | `solo` | `color_ml` |
+| `active` | lit / engaged (an effect on, a mode on) | `buttonOn` | `color_on` |
+| `warning` | needs attention (clipping soon, a limit) | `warning` | `color_warn` |
+| `alert` | a fault, something destructive | `alert` | `color_error` |
+| `play` | running / playing | `flagPlay` | `color_hl` |
+| `record` | recording / armed | `flagRecord` | `color_low_on` |
+| `value` | a value's text (vs. its label) | `valueText` | `color_tx` |
+| `group_1` .. `group_6` | colour families for grouping controls (voices, bands, sections) | `controlGridColors` (chain control's section colours, wrapping) | the control grid's section colours |
+
+The **state roles** `mute solo active warning alert play record` draw a toggle or button that is
+**off as a neutral outline** (`text_off`) and fill only when on (dark text on it): a row of seven
+mute switches in red outlines no longer reads as "all muted". Any other accent keeps the
+outlined-in-the-accent look when off.
+
+```python
+zw.Section("MUTES", *(zw.Toggle(f"mute_{s}", label=s.upper(), accent="mute") for s in voices), cols=4)
+zw.Toggle("play", label="PLAY", accent="play")
+zw.Section("OSC", ..., accent="group_2")
+```
+
+**Theme sizes**: the Qt side also takes the theme's smallest label size (`minLabelPx` in
+zynthian-ui's Theme: 7 px, enterprise 10 px). Labels and values shrunk to fit stop there, and a
+`draw` callback's `g.text` never goes below it. Pill themes (`pillButtons`, enterprise) draw fader
+caps filled in the accent, stepper ends filled in the `active` colour and section bands with round
+ends; selection frames follow the theme's corners.
 
 ## Behaviour in the two UIs
 

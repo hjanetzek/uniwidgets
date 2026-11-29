@@ -247,6 +247,11 @@ class DeclModel(QObject):
             for i in list(self.diffs):
                 self._drawn(i)
 
+    @Slot(float)
+    def setMinText(self, px):
+        """The theme's smallest label (PortTheme.minLabelPx): the drawings' text floor"""
+        self.rt.set_min_text(px)
+
     # QML
 
     @Property(QObject, constant=True)

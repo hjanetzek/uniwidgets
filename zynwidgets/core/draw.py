@@ -15,8 +15,9 @@ def _flat(points):
 class Graphics:
     """Drawing calls in node pixels; colours are roles or zw.Color (role=, or color= to override)"""
 
-    def __init__(self, w, h, scale=1.0):
+    def __init__(self, w, h, scale=1.0, min_px=6):
         self.w, self.h, self.scale = w, h, scale
+        self.min_px = min_px       # the smallest text (the theme's minimum label size)
         self.items = []
 
     def _add(self, op, coords, **style):
@@ -54,7 +55,7 @@ class Graphics:
                   width=width if outline else None)
 
     def text(self, x, y, s, role="label", color=None, size=0.8, anchor="center", font="text_font", bold=False):
-        px = max(6, round(12 * size * self.scale))
+        px = max(self.min_px, round(12 * size * self.scale))
         self._add("text", (x, y), color=color or role, text=str(s), size=px, anchor=anchor, font=font,
                   bold=bool(bold) or None)
 

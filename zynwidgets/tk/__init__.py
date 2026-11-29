@@ -34,7 +34,17 @@ def role_table(cfg):
         "line": "#5a9ef0", "fill": "#203a58", "bar": "#3a78c0", "grid": "#2e4a2e", "zero": "#808080",
         "meter_low": g("color_hl", "#40b040"), "meter_high": g("color_error", "#e04040"),
         "bypass": "#b0b0b0", "track": T.blend(panel, "#ffffff", 0.12), "divider": "#666666",
+        # semantic roles: zynthian's status colours (the mixer's mute red, MIDI learn yellow for
+        # solo), the control grid's section colours as the groups
+        "mute": "#cc0000", "solo": g("color_ml", "#f0f000"), "active": on, "warning": g("color_warn", "#ff9000"),
+        "alert": g("color_error", "#ff0000"), "play": g("color_hl", "#00c000"),
+        "record": g("color_low_on", "#b00000"), "value": tx,
+        **{f"group_{i + 1}": c for i, c in enumerate(_GROUP_COLORS)},
     }
+
+
+# group_1 .. group_6 (zynthian_control_grid_data's section colours, and its chain colour)
+_GROUP_COLORS = ("#5a9ef0", "#f49500", "#03a598", "#c44795", "#f45c51", "#d8d8d8")
 
 
 class _TkHost(Host):
@@ -184,10 +194,11 @@ class View:
     def _style_button(self, ids, on, accent, dimmed=False, down=False):
         r, t = ids
         a = self.c(accent)
+        off = self.c("text_off") if T.off_neutral(accent) else a   # state roles: neutral while off
         fill = a if on else (T.blend(self.c("button"), "#000000", 0.25) if down else self.c("button"))
-        self.cv.itemconfigure(r, fill=fill, outline=a if (on or not dimmed) else self.c("panel_line"),
+        self.cv.itemconfigure(r, fill=fill, outline=a if on else (off if not dimmed else self.c("panel_line")),
                               width=2 if on else 1)
-        tc = self.c("on_text") if on else (self.c("label") if dimmed else a)
+        tc = self.c("on_text") if on else (self.c("label") if dimmed else off)
         self.cv.itemconfigure(t, fill=tc)
         self.updates += 2
 

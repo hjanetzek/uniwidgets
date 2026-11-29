@@ -1,13 +1,26 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Colours as roles: a declaration names a role ("text", "select", ...), each backend maps it to its
 theme (Qt: PortTheme from zynthian-ui's Theme; Tk: zynthian_gui_config). Colours that carry
-meaning (synth panel bands, EQ bands) are zw.Color("#rrggbb"), kept in every theme."""
+meaning (synth panel bands, EQ bands) are zw.Color("#rrggbb"), kept in every theme.
 
+Semantic roles say what a control means, so each theme can colour it: mute, solo, active (lit /
+engaged), warning, alert, play, record, and group_1 .. group_6 (families for grouping controls,
+e.g. voices or bands). The state roles (STATE_ROLES) draw a switch that is off neutral (an outline
+in text_off) and fill only when on: seven muted-looking red rings no longer say "all muted"."""
+
+GROUPS = 6
 ROLES = (
     "background", "panel", "panel_line", "text", "text_off", "label", "accent", "select",
     "select_text", "frame_active", "button", "button_text", "on_text", "line", "fill", "bar",
     "grid", "zero", "meter_low", "meter_high", "bypass", "track", "divider",
-)
+    "mute", "solo", "active", "warning", "alert", "play", "record", "value",
+) + tuple(f"group_{i}" for i in range(1, GROUPS + 1))
+STATE_ROLES = ("mute", "solo", "active", "warning", "alert", "play", "record")
+
+
+def off_neutral(c):
+    """A switch in this role or colour is neutral while off (STATE_ROLES)"""
+    return c in STATE_ROLES
 
 
 class Color(str):

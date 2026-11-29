@@ -45,7 +45,7 @@ Tk look, ports and declarations follow the theme.
 
 ![Eka Q-4: shim and port](docs/images/eka_q4-800x480-enterprise-shim-port.png)
 
-State: 0.1 (API `(0, 1)`, 0.x until it is frozen), a separate package; it may move into
+State: 0.2 (API `(0, 2)`, 0.x until it is frozen), a separate package; it may move into
 zynthian-ui later. GPL-3.0-or-later.
 
 ## Layout
