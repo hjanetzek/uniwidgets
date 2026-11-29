@@ -1,0 +1,25 @@
+<h1>AMYboard Macro Osc</h1>
+<p>A zynwidgets widget for the AMYboard macro oscillator (<code>https://github.com/hjanetzek/amyboard/dsp/macro_osc</code>,
+on Emilie Gillet's Plaits code), the same in zynthian's Tk and Qt UIs.</p>
+<h2>1 MODEL</h2>
+<ul>
+<li><b>Banks:</b> the 24 models in Plaits' three banks of eight: SYNTH (the models new in Plaits 1.2),
+PITCHED (the original pitched models), NOISE / DRUMS. Tap a model to play it; the lit one is selected.</li>
+<li><b>Info:</b> the model's name and description, what HARMONICS, TIMBRE and MORPH do in it, and ACTIVE once
+the plugin plays it (a model change takes about 21 ms; until then SWITCHING...).</li>
+<li><b>MODEL:</b> the model (<b>&minus; / +</b>, or the knob) and the three macros, labelled for the model.
+<b>VOICE:</b> coarse tuning, decay, low-pass gate colour, level. <b>OUT:</b> the peak levels (L, R).</li>
+</ul>
+<h2>2 MOD</h2>
+<ul>
+<li><b>MODULATION:</b> FM, timbre and morph modulation amounts. <b>SETUP:</b> the envelope (Ping, Gate, Drone)
+and the pitch bend range.</li>
+<li>The CV destinations (CV1/CV2 Dest) are not shown: the LV2 plugin has no CV inputs.</li>
+</ul>
+<ul>
+<li>A section is an encoder group: touch a control to select it, the four knobs drive it.
+<b>Up/down:</b> page. <b>Left/right:</b> group. <b>Z:</b> zynthian's own controller pages.</li>
+<li><b>LEARN:</b> while lit, touch a control to MIDI learn it. <b>OPT:</b> while lit, touch a control for its options. Tap again (or BACK) to leave.</li>
+</ul>
+<p>The model list comes from <code>models.json</code> in the plugin's bundle; without it the widget shows the
+plugin's short model names and generic macro labels.</p>

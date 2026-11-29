@@ -1,0 +1,12 @@
+# AMYboard Macro Osc as a zynwidgets declaration (zynthian's Tk and Qt UIs; needs zynwidgets).
+# It adds a widget to the installed macro_osc plugin; it doesn't declare the plugin.
+@prefix ui:     <http://lv2plug.in/ns/extensions/ui#> .
+@prefix zyngui: <http://zynthian.org/ns/lv2/zyngui#> .
+
+<https://github.com/hjanetzek/amyboard/dsp/macro_osc> ui:ui <http://zynthian.org/plugins/zyngui/user/macro_osc#zw> .
+
+<http://zynthian.org/plugins/zyngui/user/macro_osc#zw>
+	a zyngui:widget ;
+	ui:binary <zynthian_widget_macro_osc.py> ;
+	zyngui:apiVersion 1 ;
+	zyngui:help <zynthian_widget_macro_osc.html> .

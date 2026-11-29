@@ -1,0 +1,31 @@
+{
+  "plugin": "macro_osc",
+  "port": "model",
+  "macros": ["harmonics", "timbre", "morph"],
+  "models": [
+    {"value": 0, "name": "Virtual analog + VCF", "short": "VA VCF", "desc": "A classic oscillator into a resonant filter.", "params": {"harmonics": "Filter resonance and character", "timbre": "Filter cutoff", "morph": "Waveform"}},
+    {"value": 1, "name": "Phase distortion", "short": "Phase Dist", "desc": "Casio-style phase distortion of a sine.", "params": {"harmonics": "Distortion frequency", "timbre": "Distortion amount", "morph": "Distortion asymmetry"}},
+    {"value": 2, "name": "Six-op FM, bank A", "short": "6-Op A", "desc": "A six-operator FM voice; patches from bank A.", "params": {"harmonics": "Patch (of 32)", "timbre": "Modulator level", "morph": "Envelope time stretch"}},
+    {"value": 3, "name": "Six-op FM, bank B", "short": "6-Op B", "desc": "A six-operator FM voice; patches from bank B.", "params": {"harmonics": "Patch (of 32)", "timbre": "Modulator level", "morph": "Envelope time stretch"}},
+    {"value": 4, "name": "Six-op FM, bank C", "short": "6-Op C", "desc": "A six-operator FM voice; patches from bank C.", "params": {"harmonics": "Patch (of 32)", "timbre": "Modulator level", "morph": "Envelope time stretch"}},
+    {"value": 5, "name": "Wave terrain", "short": "Terrain", "desc": "A path traced across a 2D wave surface.", "params": {"harmonics": "Terrain", "timbre": "Path radius", "morph": "Path offset"}},
+    {"value": 6, "name": "String machine", "short": "String Mch", "desc": "A divide-down string/organ ensemble with chorus.", "params": {"harmonics": "Chord", "timbre": "Chorus and filter", "morph": "Organ/strings blend"}},
+    {"value": 7, "name": "Chiptune", "short": "Chiptune", "desc": "Square waves with arpeggios, as old sound chips.", "params": {"harmonics": "Chord", "timbre": "Arpeggio and inversion", "morph": "Pulse width and envelope"}},
+    {"value": 8, "name": "Virtual analog", "short": "VA", "desc": "Two detuned classic waveforms.", "params": {"harmonics": "Detune between the waves", "timbre": "Pulse width", "morph": "Saw shape and sync"}},
+    {"value": 9, "name": "Waveshaping", "short": "Waveshape", "desc": "A triangle through a waveshaper and folder.", "params": {"harmonics": "Waveshaper curve", "timbre": "Wavefolding amount", "morph": "Waveform asymmetry"}},
+    {"value": 10, "name": "Two-op FM", "short": "FM", "desc": "Two sine operators with feedback.", "params": {"harmonics": "Frequency ratio", "timbre": "Modulation index", "morph": "Feedback"}},
+    {"value": 11, "name": "Granular formant", "short": "Grain", "desc": "Formant synthesis from windowed sine grains.", "params": {"harmonics": "Formant frequency ratio", "timbre": "Formant frequency", "morph": "Formant width and shape"}},
+    {"value": 12, "name": "Additive", "short": "Additive", "desc": "A sum of harmonics with a movable spectral bump.", "params": {"harmonics": "Number of bumps", "timbre": "Most prominent harmonic", "morph": "Bump shape"}},
+    {"value": 13, "name": "Wavetable", "short": "Wavetable", "desc": "8x8 wavetables, smoothly interpolated.", "params": {"harmonics": "Bank", "timbre": "Row", "morph": "Column"}},
+    {"value": 14, "name": "Chords", "short": "Chords", "desc": "Four-note chords of a selectable type.", "params": {"harmonics": "Chord type", "timbre": "Inversion and transposition", "morph": "Waveform"}},
+    {"value": 15, "name": "Speech", "short": "Speech", "desc": "Vowel, phoneme and word synthesis.", "params": {"harmonics": "Synthesis mode", "timbre": "Species (formant shift)", "morph": "Phoneme or word segment"}},
+    {"value": 16, "name": "Swarm", "short": "Swarm", "desc": "Eight sawtooth waves, independently drifting.", "params": {"harmonics": "Detune", "timbre": "Grain density", "morph": "Grain overlap"}},
+    {"value": 17, "name": "Filtered noise", "short": "Noise", "desc": "Clocked noise through a resonant filter.", "params": {"harmonics": "Filter mode", "timbre": "Clock and cutoff", "morph": "Resonance"}},
+    {"value": 18, "name": "Particle noise", "short": "Particle", "desc": "Dust through resonant filters.", "params": {"harmonics": "Frequency randomness", "timbre": "Particle density", "morph": "Filter type and resonance"}},
+    {"value": 19, "name": "Inharmonic string", "short": "String", "desc": "A plucked string model.", "params": {"harmonics": "Inharmonicity and material", "timbre": "Excitation brightness", "morph": "Decay"}},
+    {"value": 20, "name": "Modal resonator", "short": "Modal", "desc": "A struck object of tuned modes.", "params": {"harmonics": "Material and inharmonicity", "timbre": "Excitation brightness", "morph": "Decay"}},
+    {"value": 21, "name": "Bass drum", "short": "Bass Drum", "desc": "An analog-style kick.", "params": {"harmonics": "Attack sharpness and drive", "timbre": "Brightness", "morph": "Decay"}},
+    {"value": 22, "name": "Snare drum", "short": "Snare", "desc": "An analog-style snare.", "params": {"harmonics": "Harmonics vs noise", "timbre": "Drum mode balance", "morph": "Decay"}},
+    {"value": 23, "name": "Hi-hat", "short": "Hi-Hat", "desc": "Metallic noise through a high pass.", "params": {"harmonics": "Metallic vs noise", "timbre": "High-pass cutoff", "morph": "Decay"}}
+  ]
+}

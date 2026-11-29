@@ -8,7 +8,7 @@ One widget definition for zynthian's Tk and Qt UIs, and a shim for the Tk widget
   Qt UI ([try it in a VM](#try-zynthians-qt-ui-in-a-vm)) it is drawn natively in QML with the theme. Binding by symbol, encoder groups
   and the knobs, tabs, navigation, value text, monitors, gestures and layout are written once,
   in the core. API: [docs/api.md](docs/api.md); design: [docs/widget-library-design.md](docs/widget-library-design.md).
-- **Declarations**: KR-106 and eDrumSynth (`declarations/`, installed by `tools/deploy.sh`), Eka
+- **Declarations**: KR-106, eDrumSynth and the AMYboard DSP plugins (Biquad EQ, Reverb, Macro Osc) (`declarations/`, installed by `tools/deploy.sh`), Eka
   Q-4 as an example of the drawing callback (`examples/`).
 - **The shim** (`zynwidgets.shim`): third-party Tk widgets (`zynthian_widget_*.py`) in the Qt UI
   without porting them: a `tkinter` stand-in whose `Canvas` records items, painted by Qt.

@@ -1,0 +1,16 @@
+<h1>AMYboard Biquad EQ</h1>
+<p>A zynwidgets widget for the AMYboard 4-band EQ (<code>https://github.com/hjanetzek/amyboard/dsp/biquad_eq</code>),
+the same in zynthian's Tk and Qt UIs.</p>
+<ul>
+<li><b>Curve:</b> the response of the four bands and the output gain (bright), each band faint in its colour.
+It shows where the filter settles; the plugin glides to new values in about 20 ms.</li>
+<li><b>Handles 1-4:</b> drag sideways for the frequency, up/down for the gain. Low and high pass have no gain:
+their handle moves sideways only. Tap a handle to select its band on the knobs (Q and the type too);
+double tap: frequency and gain back to their defaults.</li>
+<li><b>Bands:</b> FREQ, GAIN, Q and the type (<b>&minus; / +</b>: peak, low shelf, high shelf, low pass, high pass).
+For shelves Q is the slope (0.71: a slope of 1); for low and high pass the resonance.</li>
+<li><b>OUT:</b> the output gain. <b>IN / OUT:</b> the peak levels (L, R), -60 to +6 dBFS.</li>
+<li>A band is an encoder group: touch a control to select it, the four knobs drive it.
+<b>Left/right:</b> group. <b>Z:</b> zynthian's own controller pages.</li>
+<li><b>LEARN:</b> while lit, touch a control or a handle to MIDI learn it. <b>OPT:</b> while lit, touch a control for its options. Tap again (or BACK) to leave.</li>
+</ul>

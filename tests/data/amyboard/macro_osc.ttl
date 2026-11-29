@@ -1,0 +1,330 @@
+@prefix atom: <http://lv2plug.in/ns/ext/atom#> .
+@prefix bufsz: <http://lv2plug.in/ns/ext/buf-size#> .
+@prefix doap: <http://usefulinc.com/ns/doap#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix lv2: <http://lv2plug.in/ns/lv2core#> .
+@prefix midi: <http://lv2plug.in/ns/ext/midi#> .
+@prefix opts: <http://lv2plug.in/ns/ext/options#> .
+@prefix pg: <http://lv2plug.in/ns/ext/port-groups#> .
+@prefix pprops: <http://lv2plug.in/ns/ext/port-props#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix time: <http://lv2plug.in/ns/ext/time#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix urid: <http://lv2plug.in/ns/ext/urid#> .
+@prefix work: <http://lv2plug.in/ns/ext/worker#> .
+
+<https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_model>
+    a pg:Group ;
+    lv2:symbol "g_model" ;
+    rdfs:label "Model" .
+
+<https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_voice>
+    a pg:Group ;
+    lv2:symbol "g_voice" ;
+    rdfs:label "Voice" .
+
+<https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_modulation>
+    a pg:Group ;
+    lv2:symbol "g_modulation" ;
+    rdfs:label "Modulation" .
+
+<https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_setup>
+    a pg:Group ;
+    lv2:symbol "g_setup" ;
+    rdfs:label "Setup" .
+
+<https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_monitor>
+    a pg:Group ;
+    lv2:symbol "g_monitor" ;
+    rdfs:label "Monitor" .
+
+<https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_out>
+    a pg:StereoGroup, pg:OutputGroup ;
+    lv2:symbol "g_out" ;
+    rdfs:label "Audio Out" .
+
+<https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_meters>
+    a pg:Group ;
+    lv2:symbol "g_meters" ;
+    rdfs:label "Meters" .
+
+<https://github.com/hjanetzek/amyboard/dsp/macro_osc>
+    a lv2:Plugin, lv2:InstrumentPlugin ;
+    doap:name "AMYboard Macro Oscillator" ;
+    rdfs:comment "macro oscillator, 24 models (code by Emilie Gillet, MIT); 48 kHz native, forced_48k at 44.1 kHz; latency 16 frames" ;
+    doap:license <http://opensource.org/licenses/mit> ;
+    doap:maintainer [ foaf:name "AMYboard DSP" ; foaf:homepage <https://github.com/hjanetzek/amyboard> ] ;
+    lv2:minorVersion 2 ;
+    lv2:microVersion 0 ;
+    lv2:requiredFeature urid:map ;
+    lv2:optionalFeature lv2:hardRTCapable, opts:options, work:schedule ;
+    opts:supportedOption bufsz:maxBlockLength ;
+    lv2:extensionData work:interface ;
+    lv2:port [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 0 ;
+        lv2:symbol "model" ;
+        lv2:name "Model" ;
+        lv2:default 8.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 23.0 ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_model> ;
+        lv2:portProperty lv2:integer, lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "VA VCF" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "Phase Dist" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "6-Op A" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "6-Op B" ; rdf:value 3 ] ;
+        lv2:scalePoint [ rdfs:label "6-Op C" ; rdf:value 4 ] ;
+        lv2:scalePoint [ rdfs:label "Terrain" ; rdf:value 5 ] ;
+        lv2:scalePoint [ rdfs:label "String Mch" ; rdf:value 6 ] ;
+        lv2:scalePoint [ rdfs:label "Chiptune" ; rdf:value 7 ] ;
+        lv2:scalePoint [ rdfs:label "VA" ; rdf:value 8 ] ;
+        lv2:scalePoint [ rdfs:label "Waveshape" ; rdf:value 9 ] ;
+        lv2:scalePoint [ rdfs:label "FM" ; rdf:value 10 ] ;
+        lv2:scalePoint [ rdfs:label "Grain" ; rdf:value 11 ] ;
+        lv2:scalePoint [ rdfs:label "Additive" ; rdf:value 12 ] ;
+        lv2:scalePoint [ rdfs:label "Wavetable" ; rdf:value 13 ] ;
+        lv2:scalePoint [ rdfs:label "Chords" ; rdf:value 14 ] ;
+        lv2:scalePoint [ rdfs:label "Speech" ; rdf:value 15 ] ;
+        lv2:scalePoint [ rdfs:label "Swarm" ; rdf:value 16 ] ;
+        lv2:scalePoint [ rdfs:label "Noise" ; rdf:value 17 ] ;
+        lv2:scalePoint [ rdfs:label "Particle" ; rdf:value 18 ] ;
+        lv2:scalePoint [ rdfs:label "String" ; rdf:value 19 ] ;
+        lv2:scalePoint [ rdfs:label "Modal" ; rdf:value 20 ] ;
+        lv2:scalePoint [ rdfs:label "Bass Drum" ; rdf:value 21 ] ;
+        lv2:scalePoint [ rdfs:label "Snare" ; rdf:value 22 ] ;
+        lv2:scalePoint [ rdfs:label "Hi-Hat" ; rdf:value 23 ] 
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 1 ;
+        lv2:symbol "harmonics" ;
+        lv2:name "Harmonics" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_model> 
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 2 ;
+        lv2:symbol "timbre" ;
+        lv2:name "Timbre" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_model> 
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 3 ;
+        lv2:symbol "morph" ;
+        lv2:name "Morph" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_model> 
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 4 ;
+        lv2:symbol "coarse" ;
+        lv2:name "Coarse" ;
+        lv2:default 0.0 ;
+        lv2:minimum -48.0 ;
+        lv2:maximum 48.0 ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_voice> ;
+        units:unit units:semitone12TET 
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 5 ;
+        lv2:symbol "decay" ;
+        lv2:name "Decay" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_voice> 
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 6 ;
+        lv2:symbol "lpg_color" ;
+        lv2:name "LPG Color" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_voice> 
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 7 ;
+        lv2:symbol "level" ;
+        lv2:name "Level" ;
+        lv2:default 0.800000012 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_voice> 
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 8 ;
+        lv2:symbol "fm_amount" ;
+        lv2:name "FM Amount" ;
+        lv2:default 0.0 ;
+        lv2:minimum -1.0 ;
+        lv2:maximum 1.0 ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_modulation> 
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 9 ;
+        lv2:symbol "timbre_mod" ;
+        lv2:name "Timbre Mod" ;
+        lv2:default 0.0 ;
+        lv2:minimum -1.0 ;
+        lv2:maximum 1.0 ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_modulation> 
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 10 ;
+        lv2:symbol "morph_mod" ;
+        lv2:name "Morph Mod" ;
+        lv2:default 0.0 ;
+        lv2:minimum -1.0 ;
+        lv2:maximum 1.0 ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_modulation> 
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 11 ;
+        lv2:symbol "env_mode" ;
+        lv2:name "Env Mode" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 2.0 ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_setup> ;
+        lv2:portProperty lv2:integer, lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "Ping" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "Gate" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "Drone" ; rdf:value 2 ] 
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 12 ;
+        lv2:symbol "cv1_dest" ;
+        lv2:name "CV1 Dest" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 5.0 ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_setup> ;
+        lv2:portProperty lv2:integer, lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "Off" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "Timbre" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "Morph" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "FM" ; rdf:value 3 ] ;
+        lv2:scalePoint [ rdfs:label "Harmonics" ; rdf:value 4 ] ;
+        lv2:scalePoint [ rdfs:label "Level" ; rdf:value 5 ] 
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 13 ;
+        lv2:symbol "cv2_dest" ;
+        lv2:name "CV2 Dest" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 5.0 ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_setup> ;
+        lv2:portProperty lv2:integer, lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "Off" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "Timbre" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "Morph" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "FM" ; rdf:value 3 ] ;
+        lv2:scalePoint [ rdfs:label "Harmonics" ; rdf:value 4 ] ;
+        lv2:scalePoint [ rdfs:label "Level" ; rdf:value 5 ] 
+    ], [
+        a lv2:InputPort, atom:AtomPort ;
+        atom:bufferType atom:Sequence ;
+        atom:supports midi:MidiEvent, time:Position ;
+        lv2:designation lv2:control ;
+        lv2:index 14 ;
+        lv2:symbol "midi_in" ;
+        lv2:name "MIDI In"
+    ], [
+        a lv2:OutputPort, lv2:AudioPort ;
+        lv2:index 15 ;
+        lv2:symbol "out_l" ;
+        lv2:name "Out L" ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_out> ;
+        lv2:designation pg:left
+    ], [
+        a lv2:OutputPort, lv2:AudioPort ;
+        lv2:index 16 ;
+        lv2:symbol "out_r" ;
+        lv2:name "Out R" ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_out> ;
+        lv2:designation pg:right
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 17 ;
+        lv2:symbol "bend_range" ;
+        lv2:name "Bend Range" ;
+        lv2:default 2.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 24.0 ;
+        units:unit units:semitone12TET ;
+        lv2:portProperty lv2:integer
+    ], [
+        a lv2:OutputPort, lv2:ControlPort ;
+        lv2:index 18 ;
+        lv2:symbol "mon_model_active" ;
+        lv2:name "Act. Model" ;
+        lv2:default 8.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 23.0 ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_monitor> ;
+        lv2:portProperty lv2:integer, lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "VA VCF" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "Phase Dist" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "6-Op A" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "6-Op B" ; rdf:value 3 ] ;
+        lv2:scalePoint [ rdfs:label "6-Op C" ; rdf:value 4 ] ;
+        lv2:scalePoint [ rdfs:label "Terrain" ; rdf:value 5 ] ;
+        lv2:scalePoint [ rdfs:label "String Mch" ; rdf:value 6 ] ;
+        lv2:scalePoint [ rdfs:label "Chiptune" ; rdf:value 7 ] ;
+        lv2:scalePoint [ rdfs:label "VA" ; rdf:value 8 ] ;
+        lv2:scalePoint [ rdfs:label "Waveshape" ; rdf:value 9 ] ;
+        lv2:scalePoint [ rdfs:label "FM" ; rdf:value 10 ] ;
+        lv2:scalePoint [ rdfs:label "Grain" ; rdf:value 11 ] ;
+        lv2:scalePoint [ rdfs:label "Additive" ; rdf:value 12 ] ;
+        lv2:scalePoint [ rdfs:label "Wavetable" ; rdf:value 13 ] ;
+        lv2:scalePoint [ rdfs:label "Chords" ; rdf:value 14 ] ;
+        lv2:scalePoint [ rdfs:label "Speech" ; rdf:value 15 ] ;
+        lv2:scalePoint [ rdfs:label "Swarm" ; rdf:value 16 ] ;
+        lv2:scalePoint [ rdfs:label "Noise" ; rdf:value 17 ] ;
+        lv2:scalePoint [ rdfs:label "Particle" ; rdf:value 18 ] ;
+        lv2:scalePoint [ rdfs:label "String" ; rdf:value 19 ] ;
+        lv2:scalePoint [ rdfs:label "Modal" ; rdf:value 20 ] ;
+        lv2:scalePoint [ rdfs:label "Bass Drum" ; rdf:value 21 ] ;
+        lv2:scalePoint [ rdfs:label "Snare" ; rdf:value 22 ] ;
+        lv2:scalePoint [ rdfs:label "Hi-Hat" ; rdf:value 23 ] 
+    ], [
+        a lv2:OutputPort, lv2:ControlPort ;
+        lv2:index 19 ;
+        lv2:symbol "mon_out_l" ;
+        lv2:name "Out L" ;
+        lv2:default -60.0 ;
+        lv2:minimum -60.0 ;
+        lv2:maximum 6.0 ;
+        units:unit units:db ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_meters>
+    ], [
+        a lv2:OutputPort, lv2:ControlPort ;
+        lv2:index 20 ;
+        lv2:symbol "mon_out_r" ;
+        lv2:name "Out R" ;
+        lv2:default -60.0 ;
+        lv2:minimum -60.0 ;
+        lv2:maximum 6.0 ;
+        units:unit units:db ;
+        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_meters>
+    ], [
+        a lv2:OutputPort, lv2:ControlPort ;
+        lv2:index 21 ;
+        lv2:symbol "latency" ;
+        lv2:name "Latency" ;
+        lv2:designation lv2:latency ;
+        lv2:portProperty lv2:reportsLatency, lv2:integer ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 4096.0 ;
+        units:unit units:frame
+    ] .
