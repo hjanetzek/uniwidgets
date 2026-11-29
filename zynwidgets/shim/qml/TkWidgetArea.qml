@@ -27,6 +27,16 @@ Item {
         visible: root.active && root.area.tkShown
         color: "#000000"
 
+        // Under everything in the frame: takes the touches (all fingers) and clicks that hit no
+        // control, e.g. the gaps between a declaration's components. Else they fall through to
+        // the control screen below (the page list: a tap changes the page; the controller grid:
+        // a drag moves the controller under the gap, not the widget's)
+        MultiPointTouchArea {
+            anchors.fill: parent
+            maximumTouchPoints: 10
+            mouseEnabled: true
+        }
+
         Rectangle {
             id: bar
             width: parent.width
