@@ -55,6 +55,7 @@
         lv2:index 0 ;
         lv2:symbol "mix" ;
         lv2:name "Mix" ;
+        rdfs:comment "Dry/wet balance: 0 = dry, 1 = only the reverb." ;
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -64,6 +65,7 @@
         lv2:index 1 ;
         lv2:symbol "time" ;
         lv2:name "Time" ;
+        rdfs:comment "Tank feedback gain, applied in both halves of the loop (gain per loop = time^2). The value label shows the RT60 estimate; long tails come out somewhat shorter." ;
         lv2:default 0.699999988 ;
         lv2:minimum 0.0 ;
         lv2:maximum 0.980000019 ;
@@ -73,6 +75,7 @@
         lv2:index 2 ;
         lv2:symbol "diffusion" ;
         lv2:name "Diffusion" ;
+        rdfs:comment "Allpass gain of the input and tank diffusers: higher = denser, smoother onsets." ;
         lv2:default 0.625 ;
         lv2:minimum 0.0 ;
         lv2:maximum 0.949999988 ;
@@ -82,6 +85,7 @@
         lv2:index 3 ;
         lv2:symbol "lowpass" ;
         lv2:name "Lowpass" ;
+        rdfs:comment "Damping: a one-pole low pass inside the tank. 1 = open (no damping); lower = darker, with highs decaying faster than lows." ;
         lv2:default 0.699999988 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -91,6 +95,7 @@
         lv2:index 4 ;
         lv2:symbol "input" ;
         lv2:name "Input" ;
+        rdfs:comment "Input gain into the tank." ;
         lv2:default 0.200000003 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;

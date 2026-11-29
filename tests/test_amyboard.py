@@ -136,10 +136,11 @@ def test_macro_osc_browser_relabel_switching(mo):
     rt, host = T.instance(decl, p, size=(800, 480))
     assert rt.w.bank == 0                                   # opens on the bank of the model in use
     labels = [n.props.get("label") for n in rt.nodes if n.kind == "fader"][:3]
-    assert labels == ["PATCH", "MODULATOR LEVEL", "ENVELOPE TIME"]
-    assert texts(rt)[0] == "Six-op FM, bank B" and "ACTIVE" in texts(rt)
-    # tap "Additive" in the PITCHED bank
+    assert labels == ["PATCH", "MOD LEVEL", "ENV STRETCH"]        # the macros' "short"
     tab = next(n for n in rt.nodes if n.kind == "tabbar" and n.props.get("bind") == "bank")
+    assert [t for t in tab.props["tabs"]] == ["EXTENDED", "CLASSIC", "NOISE & DRUMS"]   # models.json banks
+    assert texts(rt)[0] == "Six-op FM, bank B" and "ACTIVE" in texts(rt)
+    # tap "Additive" in the CLASSIC bank
     rt.press(tab.id, 1)
     rt.release()
     btn = next(n for n in rt.nodes if n.kind == "button" and n.props["label"] == "Additive")
@@ -149,8 +150,8 @@ def test_macro_osc_browser_relabel_switching(mo):
     p.engine.monitors["mon_model_active"] = 3                # the plugin hasn't switched yet
     host.clock.advance(1)
     rt.tick()
-    assert [n.props.get("label") for n in rt.nodes if n.kind == "fader"][:3] == ["NUMBER OF BUMPS", "MOST PROMINENT",
-                                                                                 "BUMP SHAPE"]
+    assert [n.props.get("label") for n in rt.nodes if n.kind == "fader"][:3] == ["BUMPS", "HARMONIC", "BUMP SHAPE"]
+    assert "Most prominent harmonic" in texts(rt)                # the macro's "text" in the info panel
     assert any(t and t.startswith("SWITCHING") for t in texts(rt))
     p.engine.monitors["mon_model_active"] = 12
     host.clock.advance(1)
@@ -165,6 +166,20 @@ def test_macro_osc_browser_relabel_switching(mo):
     rt.tick()
     assert {n.props.get("sym") for n in rt.nodes if n.props.get("sym")} == {"fm_amount", "timbre_mod", "morph_mod",
                                                                            "env_mode", "bend_range"}
+
+
+def test_macro_osc_old_models_json(mo, monkeypatch):
+    """models.json before banks / {"short", "text"}: plain strings, Plaits' banks of eight"""
+    decl, mod = mo
+    monkeypatch.setenv("LV2_PATH", str(DATA / "lv2-old"))
+    p = proc("macro_osc")
+    p.controllers_dict["model"].set_value(3)
+    rt, host = T.instance(decl, p, size=(800, 480))
+    assert [n.props.get("label") for n in rt.nodes if n.kind == "fader"][:3] == ["PATCH", "MODULATOR LEVEL",
+                                                                                 "ENVELOPE TIME"]
+    tab = next(n for n in rt.nodes if n.kind == "tabbar" and n.props.get("bind") == "bank")
+    assert tab.props["tabs"] == [b for b, _ in mod.BANKS] and rt.w.bank == 0
+    assert "Modulator level" in texts(rt)
 
 
 def test_macro_osc_without_models_json(mo, monkeypatch):

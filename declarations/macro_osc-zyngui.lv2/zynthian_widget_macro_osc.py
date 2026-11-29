@@ -3,13 +3,15 @@
 
 The plugin (https://github.com/hjanetzek/amyboard/dsp/macro_osc, MIT, on Emilie Gillet's Plaits
 code) has 24 synthesis models whose three macros (harmonics, timbre, morph) mean something else
-per model. The widget is a model browser: Plaits' three banks of eight as tabs, the models as
+per model. The widget is a model browser: the banks of models.json as tabs, the models as
 buttons, the selected model's name, description and macro meanings, and whether the plugin has
 switched to it yet (mon_model_active follows a model change ~21 ms later). The macro faders are
 relabelled per model. Page 2: the modulation amounts, the envelope mode and the bend range.
 
 The models come from models.json in the plugin's bundle, found at runtime (zynthian's lilv world
-if it is loaded, else the LV2 path); without it the scale point labels and generic macro names."""
+if it is loaded, else the LV2 path): models with their bank, name, description and per macro a
+short label and a text ({"short", "text"}; older files: a plain string), and the banks. Without
+it the scale point labels, generic macro names and Plaits' three banks of eight."""
 
 import json
 
@@ -21,27 +23,38 @@ PLUGIN_URI = "https://github.com/hjanetzek/amyboard/dsp/macro_osc"
 BUNDLE = "macro_osc.lv2"
 MACROS = ("harmonics", "timbre", "morph")
 GENERIC = {"harmonics": "Harmonics", "timbre": "Timbre", "morph": "Morph"}
-# Plaits' banks (firmware 1.2): the new models, the original pitched ones, noise and percussion
-BANKS = [("SYNTH", range(0, 8)), ("PITCHED", range(8, 16)), ("NOISE / DRUMS", range(16, 24))]
+# The fallback for models.json without "banks" (or none): Plaits' banks of eight
+BANKS = [("EXTENDED", range(0, 8)), ("CLASSIC", range(8, 16)), ("NOISE & DRUMS", range(16, 24))]
 _cache = {}
 
 
+def parse(data):
+    """({value: model dict}, [(BANK NAME, range)]) from models.json data"""
+    models, banks = {}, []
+    if data.get("port", "model") == "model" and isinstance(data.get("models"), list):
+        models = {int(m["value"]): m for m in data["models"] if "value" in m}
+    for b in data.get("banks") or ():
+        try:
+            banks.append((str(b.get("name") or b["id"]).upper(),
+                          range(int(b["first"]), int(b["first"]) + int(b["count"]))))
+        except (KeyError, TypeError, ValueError, AttributeError):
+            pass
+    return models, banks or BANKS
+
+
 def load_models(uri=PLUGIN_URI):
-    """{value: model dict} from the bundle's models.json, or {} (cached per URI)"""
+    """parse() of the bundle's models.json, or ({}, BANKS) (cached per URI)"""
     if uri in _cache:
         return _cache[uri]
-    models = {}
-    path = zw.plugin_file(uri, "models.json", bundle=BUNDLE)
+    res = ({}, BANKS)
     try:
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-        if data.get("port", "model") == "model" and isinstance(data.get("models"), list):
-            models = {int(m["value"]): m for m in data["models"] if "value" in m}
-    except (TypeError, OSError, ValueError, KeyError):
+        with open(zw.plugin_file(uri, "models.json", bundle=BUNDLE), encoding="utf-8") as f:
+            res = parse(json.load(f))
+    except (TypeError, OSError, ValueError, KeyError, AttributeError):
         pass
-    if models:          # (not cached when missing: zynthian's lilv world may come later)
-        _cache[uri] = models
-    return models
+    if res[0]:          # (not cached when missing: zynthian's lilv world may come later)
+        _cache[uri] = res
+    return res
 
 
 def short_label(text, n=16):
@@ -75,12 +88,17 @@ class MacroOsc(zw.Widget):
     bank = zw.state(1)
     nav = zw.Nav(updown="page", leftright="group", keep_group=("bank",))
     monitor_hz = 20
-    left_out = ("cv1_dest", "cv2_dest")       # no CV inputs in the LV2 build (see the help page)
+
+    def catalog(self):
+        uri = getattr(getattr(self.processor, "engine", None), "plugin_url", None) or PLUGIN_URI
+        return load_models(uri)
+
+    def banks(self):
+        return self.catalog()[1]
 
     # models: from the bundle, else the enum's labels
     def models(self):
-        uri = getattr(getattr(self.processor, "engine", None), "plugin_url", None) or PLUGIN_URI
-        m = load_models(uri)
+        m = self.catalog()[0]
         if m:
             return m
         z = self.zctrl("model")
@@ -91,12 +109,21 @@ class MacroOsc(zw.Widget):
         m = self.models().get(int(v))
         return m or {"value": int(v), "name": f"Model {int(v) + 1}", "short": str(int(v) + 1), "desc": "", "params": {}}
 
-    def macro(self, m, sym):
-        return m.get("params", {}).get(sym) or GENERIC[sym]
+    @staticmethod
+    def macro(m, sym):
+        """The macro's meaning ({"short", "text"} or, in older files, a string)"""
+        p = m.get("params", {}).get(sym)
+        return (p.get("text") or p.get("short")) if isinstance(p, dict) else p or GENERIC[sym]
 
     @staticmethod
-    def bank_of(v, default=1):
-        return next((i for i, (_, r) in enumerate(BANKS) if int(round(v)) in r), default)
+    def macro_short(m, sym):
+        p = m.get("params", {}).get(sym)
+        if isinstance(p, dict) and p.get("short"):
+            return str(p["short"]).upper()
+        return short_label(MacroOsc.macro(m, sym))
+
+    def bank_of(self, v, default=0):
+        return next((i for i, (_, r) in enumerate(self.banks()) if int(round(v)) in r), default)
 
     def resolve(self, processor):
         zctrls = super().resolve(processor)
@@ -130,12 +157,13 @@ class MacroOsc(zw.Widget):
                 *meters, weight=9))
         cur = int(round(self.value("model", 8)))
         m = self.model(cur)
-        names, rng = BANKS[self.bank]
+        banks = self.banks()
+        names, rng = banks[min(self.bank, len(banks) - 1)]
         buttons = [zw.Button(self.model(v).get("short") or str(v), on=lambda v=v: int(round(self.value("model"))) == v,
                              accent="active", on_tap=self._choose(v)) for v in rng]
-        browser = zw.Column(zw.TabBar([b for b, _ in BANKS], bind="bank", weight=1),
+        browser = zw.Column(zw.TabBar([b for b, _ in banks], bind="bank", weight=1),
                             zw.Grid(*buttons, cols=4, weight=2.4), weight=11)
-        macros = [zw.Fader(s, label=short_label(self.macro(m, s)), fmt=zw.percent) for s in MACROS]
+        macros = [zw.Fader(s, label=self.macro_short(m, s), fmt=zw.percent) for s in MACROS]
         return zw.Column(
             head,
             zw.Row(browser, zw.Canvas(self.info, fps=15, weight=8), *meters, weight=5),
