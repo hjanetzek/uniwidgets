@@ -15,7 +15,7 @@ controller pages."""
 
 import zynwidgets as zw
 
-API = (0, 1)
+API = (0, 2)   # 0.2: the semantic colour roles (mute, play)
 
 PLUGIN_URI = "https://github.com/hjanetzek/mdt-lv2/edrumsynth"
 ENGINES = ["drum", "snare", "cymbal", "hihat"]
@@ -276,7 +276,7 @@ class EDrumSynth(zw.Widget):
         play, nxt = int(self.monitor("seq_out_playing")), int(self.monitor("seq_out_next"))
         w, h = g.w, g.h
         g.rect(0, 0, w, h, role="panel", radius=3)
-        g.rect(4, h * 0.2, h * 0.6, h * 0.6, role="meter_low" if run else "track", radius=2)
+        g.rect(4, h * 0.2, h * 0.6, h * 0.6, role="play" if run else "track", radius=2)
         pat = f"{play + 1:02d}" + (f">{nxt + 1:02d}" if nxt != play else "")
         song = f" S{int(self.monitor('seq_out_song_pos')) + 1}" if self.value("seq_song_mode") >= 0.5 else ""
         cols = [("PAT", pat + song), ("EDIT", f"{int(self.monitor('seq_out_edit_pattern')) + 1:02d}"),
@@ -285,13 +285,13 @@ class EDrumSynth(zw.Widget):
         cw = (w - x0) / len(cols)
         for i, (k, v) in enumerate(cols):
             x = x0 + i * cw + cw / 2
-            g.text(x, h * 0.28, k, role="label", size=0.75 * h / 40)
-            g.text(x, h * 0.68, v, role="text", size=1.0 * h / 40, font="font", bold=True)
+            g.text(x, h * 0.27, k, role="label", size=0.9 * h / 40)
+            g.text(x, h * 0.68, v, role="value", size=1.15 * h / 40, font="font", bold=True)
 
     def seq_view(self):
         trans = zw.Row(
             zw.Selector("seq_mode", options=["OFF", "HOST", "INT"], label="", cols=3, accent="bar", weight=21),
-            zw.Toggle("seq_play", label="PLAY", accent="meter_low", weight=10),
+            zw.Toggle("seq_play", label="PLAY", accent="play", weight=10),
             zw.Canvas(self.draw_status, fps=10, weight=43),
             zw.Selector("seq_page", options=["1-16", "17-32", "33-48", "49-64"], label="", cols=4, weight=26),
             weight=1.15)
@@ -317,7 +317,7 @@ class EDrumSynth(zw.Widget):
                                                zw.Button("CLEAR", on_tap=zw.pulse("seq_clear_track"), weight=0.7)),
                                zw.Row(st("seq_euclid_fill", label="FILL"), st("seq_euclid_rotation", label="ROTATE"),
                                       zw.Button("EUCLID", on_tap=zw.pulse("seq_euclid"), weight=0.7)), weight=5),
-                    zw.Section("MUTES", *(zw.Toggle(f"seq_mute_{s}", label=lb, accent="meter_high")
+                    zw.Section("MUTES", *(zw.Toggle(f"seq_mute_{s}", label=lb, accent="mute")
                                           for lb, s in TRACKS), cols=4, weight=3.4)]
         else:
             body = [zw.Section("PATTERN", zw.Row(st("seq_edit_pattern", label="EDIT", fmt=pattern_text),
