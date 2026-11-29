@@ -328,7 +328,7 @@ class View:
 
     def _mk_stepper(self, rt, n):
         label = rt.label(n)
-        g = L.stepper_geom(n.rect, bool(label))
+        g = L.stepper_geom(n.rect, bool(label), L.stepper_orientation(n))
         it = {"frame": self._frame(n)}
         if label:
             it["label"] = self._text(g["label"], label, self.c("text"), g["fs"], bold=True)

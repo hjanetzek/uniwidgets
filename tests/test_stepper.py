@@ -1,6 +1,7 @@
 """zw.Stepper headless: - / + step (clamp, wrap, enum values, a float's step), a held button
 repeats, the knob of its group steps, learn mode doesn't change it, the pointer's parts, the Tk
-items (created once), the Qt slots (PySide6, skipped without); eDrumSynth's SEQ page: the track
+items (created once), the Qt slots (PySide6, skipped without); the vertical stepper (+ / value / -
+in a column, in the section's fader row); eDrumSynth's SEQ page: the track
 length read back on another track, the grid's cells past the length."""
 
 import pytest
@@ -146,6 +147,70 @@ def test_qt_slots(tmp_path):
     m.pressSub(row["nid"], 1)
     m.release(row["nid"])
     assert p.controllers_dict["len"].value == 17 and m.nodes.rows[row["nid"]]["st"]["text"] == "17"
+    render.grab(v, None)
+    v.close()
+
+
+class Vertical(zw.Widget):
+    def build(self):
+        return zw.Row(zw.Section("A", zw.Fader("lvl"), zw.Fader("amt"),
+                                 zw.Stepper("len", label="LEN", orientation="vertical")))
+
+
+def make_vertical():
+    p = T.processor_from_ports("V", [("amt", 0, 1, 0.5), ("lvl", 0, 1, 0.5), integer("len", 1, 64, 16)])
+    rt, host = T.instance(Vertical, p)
+    rt.tick()
+    return rt, host, p, next(n for n in rt.nodes if n.kind == "stepper")
+
+
+def test_vertical_geometry():
+    g = L.stepper_geom((10, 20, 80, 300), True, "vertical")
+    inc, val, dec, lab = g["inc"], g["value"], g["dec"], g["label"]
+    assert lab[1] + lab[3] <= inc[1] < inc[1] + inc[3] < val[1] < val[1] + val[3] < dec[1]
+    assert dec[1] + dec[3] <= 20 + 300 and inc[0] == val[0] == dec[0] and inc[2] == val[2] == dec[2] <= 80
+    assert abs(inc[0] + inc[2] / 2 - 50) < 1e-6 and inc[3] == dec[3]
+    assert L.stepper_geom((10, 20, 80, 300), True) == L.stepper_geom((10, 20, 80, 300), True, "horizontal")
+    for part, want in (("inc", 1), ("dec", 0), ("value", 2)):
+        x, y, w, h = g[part]
+        assert L.stepper_part((10, 20, 80, 300), True, x + w / 2, y + h / 2, "vertical") == want
+    with pytest.raises(ValueError):
+        zw.Stepper("len", orientation="diagonal")
+
+
+def test_vertical_in_the_fader_row_and_steps():
+    rt, host, p, n = make_vertical()
+    faders = [f for f in rt.nodes if f.kind == "fader"]
+    assert all(f.rect[1] == n.rect[1] and f.rect[3] == n.rect[3] for f in faders)
+    assert n.rect[0] > max(f.rect[0] for f in faders)
+    z = p.controllers_dict["len"]
+    ptr = Pointer(rt)
+    g = L.stepper_geom(n.rect, True, "vertical")
+    for part, want in (("inc", 17), ("inc", 18), ("dec", 17), ("value", 17)):
+        x, y, w, h = g[part]
+        ptr.down(x + w / 2, y + h / 2)
+        ptr.up()
+        assert z.value == want
+    assert rt.group == n.group
+
+
+def test_vertical_qt_props():
+    pytest.importorskip("PySide6")
+    from zynwidgets.qt import render
+    from zynwidgets.qt.model import DeclModel
+    from zynwidgets.shim import adapter
+    render.app()
+    p = T.processor_from_ports("V", [("amt", 0, 1, 0.5), ("lvl", 0, 1, 0.5), integer("len", 1, 64, 16)])
+    m = DeclModel(Vertical, adapter.ControlAdapter(T.Backend(p)))
+    v = render.view(m, (590, 440))
+    m.set_processor(p)
+    render.settle()
+    row = next(r for r in m.nodes.rows if r["kind"] == "stepper")
+    assert row["props"]["vertical"] is True
+    assert row["props"]["geom"]["inc"][1] < row["props"]["geom"]["dec"][1]
+    m.pressSub(row["nid"], 1)
+    m.release(row["nid"])
+    assert p.controllers_dict["len"].value == 17
     render.grab(v, None)
     v.close()
 

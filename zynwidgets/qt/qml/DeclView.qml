@@ -165,6 +165,7 @@ Rectangle {
             property var d
             th: pal
             geom: d ? d.props.geom : null
+            vertical: d ? d.props.vertical === true : false
             label: d ? d.props.label : ""
             text: d ? (d.st.text || "") : ""
             accent: pal.c(d ? d.props.accent : "")

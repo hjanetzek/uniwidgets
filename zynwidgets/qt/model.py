@@ -36,7 +36,8 @@ def static_props(rt, n):
         p["options"] = rt.options(n)
         p["cols"] = L.selector_cols(len(p["options"]), n.props.get("cols"), n.rect)
     elif k == "stepper":
-        g = L.stepper_geom(n.rect, bool(p["label"]))
+        g = L.stepper_geom(n.rect, bool(p["label"]), L.stepper_orientation(n))
+        p["vertical"] = L.stepper_orientation(n) == "vertical"
         x0, y0 = n.rect[:2]
         p["geom"] = dict({k_: [r[0] - x0, r[1] - y0, r[2], r[3]] for k_, r in g.items() if k_ != "fs"}, fs=g["fs"])
     elif k == "section":

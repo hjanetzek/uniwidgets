@@ -147,11 +147,15 @@ class Stepper(_bound("stepper")):
     """A value for fine tuning: - and + buttons around its text (fmt(value, zctrl) -> str), label
     above. A tap steps once, holding repeats (after repeat_ms, every repeat_every ms); the knob
     of its encoder group steps too. step: the increment (default: the enum's next value, 1 for an
-    integer controller, 1/100 of the range otherwise); at the ends it clamps, or wraps (wrap)"""
+    integer controller, 1/100 of the range otherwise); at the ends it clamps, or wraps (wrap).
+    orientation="vertical": + / value / - in a column (in a section: in the fader row)"""
 
-    def __init__(self, sym, label=None, fmt=None, step=None, wrap=False, repeat_ms=400, repeat_every=80, **kw):
+    def __init__(self, sym, label=None, fmt=None, step=None, wrap=False, repeat_ms=400, repeat_every=80,
+                 orientation="horizontal", **kw):
+        if orientation not in ("horizontal", "vertical"):
+            raise ValueError(f"Stepper orientation: 'horizontal' or 'vertical', not {orientation!r}")
         super().__init__(sym, label=label, fmt=fmt, step=step, wrap=bool(wrap), repeat_ms=int(repeat_ms),
-                         repeat_every=int(repeat_every), **kw)
+                         repeat_every=int(repeat_every), orientation=orientation, **kw)
 
 
 class Toggle(_bound("toggle")):

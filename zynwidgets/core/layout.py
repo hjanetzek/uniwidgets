@@ -107,8 +107,8 @@ def _place_section(node, s):
             _place(c, bx + 4, cy, bw - 8, chh, s)
             cy += chh + gap
         return
-    sliders = [c for c in ch if c.kind in SLIDERS]
-    switches = [c for c in ch if c.kind not in SLIDERS]
+    sliders = [c for c in ch if is_column(c)]
+    switches = [c for c in ch if not is_column(c)]
     split = node.props.get("split")
     if split is None:
         split = 1.0 if not switches else (0.5 if len(switches) > 4 else 0.62)
@@ -220,9 +220,21 @@ def tab_cells(rect, n, gap=4):
     return [(x + i * (cw + gap), y, cw, h) for i in range(n)]
 
 
-def stepper_geom(rect, label=True):
-    """A Stepper: the label above, then - | value | + in one row (the buttons about square)"""
+def stepper_geom(rect, label=True, orientation="horizontal"):
+    """A Stepper: the label above, then - | value | + in one row (the buttons about square); vertical:
+    + / value / - in one column (the label sized like a fader's, the value takes the rest)"""
     x, y, w, h = rect
+    if orientation == "vertical":
+        fs = max(9.0, min(w * 0.22, h * 0.045, 16.0))
+        lh = fs * 1.4 if label else 0.0
+        cw = max(8.0, min(w - 6, 96.0))
+        cx = x + (w - cw) / 2
+        top = y + 2 + lh + 2
+        avail = max(12.0, y + h - 2 - top)
+        bh = max(8.0, min(64.0, cw * 0.9, avail * 0.3))
+        vh = max(4.0, avail - 2 * bh - 6)
+        return {"fs": fs, "label": (x, y + 2, w, lh), "inc": (cx, top, cw, bh),
+                "value": (cx, top + bh + 3, cw, vh), "dec": (cx, top + bh + 3 + vh + 3, cw, bh)}
     fs = max(9.0, min(16.0, h * 0.2))
     lh = fs * 1.4 if label else 0.0
     ry = y + 2 + lh + 2
@@ -234,14 +246,24 @@ def stepper_geom(rect, label=True):
             "inc": (x + w - 3 - bw, ry, bw, rh)}
 
 
-def stepper_part(rect, label, px, py):
+def stepper_part(rect, label, px, py, orientation="horizontal"):
     """0: the - button, 1: the + button, 2: the value (or the label)"""
-    g = stepper_geom(rect, label)
+    g = stepper_geom(rect, label, orientation)
+    tx, ty = (4, 2) if orientation == "vertical" else (2, 4)    # (a little slack away from the value)
     for i, k in ((0, "dec"), (1, "inc")):
         bx, by, bw, bh = g[k]
-        if bx - 2 <= px <= bx + bw + 2 and by - 4 <= py <= by + bh + 4:
+        if bx - tx <= px <= bx + bw + tx and by - ty <= py <= by + bh + ty:
             return i
     return 2
+
+
+def stepper_orientation(node):
+    return node.props.get("orientation") or "horizontal"
+
+
+def is_column(node):
+    """Placed in a section's fader row: the sliders and vertical steppers"""
+    return node.kind in SLIDERS or (node.kind == "stepper" and stepper_orientation(node) == "vertical")
 
 
 def toggle_geom(rect):

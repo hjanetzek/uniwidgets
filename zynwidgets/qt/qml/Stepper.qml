@@ -5,7 +5,8 @@
 // (canDec / canInc: false). Drawn as one shape, [- | value | +], with the theme's corners (pill
 // themes: round ends) and thin dividers; the buttons are its flat end segments. Pill themes
 // (LCARS) fill the ends in the theme's active colour with dark glyphs, the value in the value
-// colour on the dark middle; an end at its limit dimmed to 35 %. GPL-3.0-or-later.
+// colour on the dark middle; an end at its limit dimmed to 35 %. vertical: [+ / value / -] in a
+// column (pill themes: round at the top and bottom), the dividers horizontal. GPL-3.0-or-later.
 import QtQuick
 
 Item {
@@ -20,6 +21,7 @@ Item {
     property bool canDec: true
     property bool canInc: true
     property int down: -1
+    property bool vertical: false
     signal pressedPart(int part)
     signal releasedPart(int part)
 
@@ -41,13 +43,15 @@ Item {
         color: s.available ? s.th.text : s.th.label
         text: s.label
     }
-    // The shape: from the - button's left edge to the + button's right edge
+    // The shape: from the - button's left edge to the + button's right edge (vertical: the + button's
+    // top to the - button's bottom)
     Rectangle {
         id: shape
         readonly property var d: s.r("dec")
         readonly property var i: s.r("inc")
-        x: d[0]; y: d[1]; width: i[0] + i[2] - d[0]; height: d[3]
-        radius: s.th.pill ? height / 2 : s.th.radius
+        x: s.vertical ? i[0] : d[0]; y: s.vertical ? i[1] : d[1]
+        width: s.vertical ? i[2] : i[0] + i[2] - d[0]; height: s.vertical ? d[1] + d[3] - i[1] : d[3]
+        radius: s.th.pill ? Math.min(width, height) / 2 : s.th.radius
         color: s.th.track
         border.color: s.available ? s.accent : s.th.panelLine; border.width: 1
     }
@@ -56,8 +60,9 @@ Item {
         Rectangle {
             required property int index
             readonly property var rc: s.r("value")
-            x: index === 0 ? rc[0] - 2 : rc[0] + rc[2] + 1; y: shape.y + 1
-            width: 1; height: shape.height - 2
+            x: s.vertical ? shape.x + 1 : (index === 0 ? rc[0] - 2 : rc[0] + rc[2] + 1)
+            y: s.vertical ? (index === 0 ? rc[1] - 2 : rc[1] + rc[3] + 1) : shape.y + 1
+            width: s.vertical ? shape.width - 2 : 1; height: s.vertical ? 1 : shape.height - 2
             color: s.available ? s.accent : s.th.panelLine
             opacity: 0.6
         }
@@ -82,9 +87,13 @@ Item {
             readonly property var rc: s.r(index === 0 ? "dec" : "inc")
             readonly property bool can: s.available && (index === 0 ? s.canDec : s.canInc)
             x: rc[0]; y: rc[1]; width: rc[2]; height: rc[3]
-            readonly property real rr: height / 2
-            topLeftRadius: index === 0 ? rr : 0; bottomLeftRadius: index === 0 ? rr : 0
-            topRightRadius: index === 1 ? rr : 0; bottomRightRadius: index === 1 ? rr : 0
+            readonly property real rr: s.vertical ? width / 2 : height / 2
+            // (the round side: horizontal - left, + right; vertical + top, - bottom)
+            readonly property bool first: s.vertical ? index === 1 : index === 0
+            topLeftRadius: first ? rr : 0
+            bottomLeftRadius: (s.vertical !== first) ? rr : 0
+            topRightRadius: (s.vertical === first) ? rr : 0
+            bottomRightRadius: !first ? rr : 0
             color: s.down === index ? Qt.lighter(s.th.active, 1.25) : s.th.active
             opacity: can ? 1 : 0.35
         }
@@ -104,8 +113,11 @@ Item {
             dimmed: !can
             on: s.down === index
             flat: true
-            joinLeft: index === 1
-            joinRight: index === 0
+            joinLeft: !s.vertical && index === 1
+            joinRight: !s.vertical && index === 0
+            joinTop: s.vertical && index === 0
+            joinBottom: s.vertical && index === 1
+            cornerRadius: s.th.pill ? (s.vertical ? width / 2 : height / 2) : s.th.radius
             onPressedDown: s.pressedPart(index)
             onReleasedUp: s.releasedPart(index)
         }

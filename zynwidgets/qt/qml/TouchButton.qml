@@ -2,7 +2,8 @@
 // available. tapped() on a short press, longPressed() after longMs (0: no long press: the tap
 // fires on press, as Tk's ButtonPress handlers do); releasedUp() on release (pads: note off).
 // flat: no fill or outline of its own (a segment of a joined shape: lit or pressed only);
-// joinLeft / joinRight: square corners on that side (it joins the next segment). offColor: its
+// joinLeft / joinRight / joinTop / joinBottom: square corners on that side (it joins the next
+// segment); cornerRadius: the round corners' radius (default the theme's; pill: half the height). offColor: its
 // outline and text while off (default the accent; state roles: neutral). GPL-3.0-or-later.
 import QtQuick
 
@@ -24,13 +25,15 @@ Rectangle {
     property bool flat: false
     property bool joinLeft: false
     property bool joinRight: false
-    readonly property real cornerRadius: th.pill ? height / 2 : th.radius
+    property bool joinTop: false
+    property bool joinBottom: false
+    property real cornerRadius: th.pill ? height / 2 : th.radius
 
     radius: cornerRadius
-    topLeftRadius: joinLeft ? 0 : cornerRadius
-    bottomLeftRadius: joinLeft ? 0 : cornerRadius
-    topRightRadius: joinRight ? 0 : cornerRadius
-    bottomRightRadius: joinRight ? 0 : cornerRadius
+    topLeftRadius: joinLeft || joinTop ? 0 : cornerRadius
+    bottomLeftRadius: joinLeft || joinBottom ? 0 : cornerRadius
+    topRightRadius: joinRight || joinTop ? 0 : cornerRadius
+    bottomRightRadius: joinRight || joinBottom ? 0 : cornerRadius
     color: on ? accent : (ma.held ? Qt.darker(th.button, 1.3) : (flat ? "transparent" : th.button))
     border.color: on ? accent : (!dimmed ? offColor : th.panelLine)
     border.width: flat && !on ? 0 : (on ? 2 : 1)

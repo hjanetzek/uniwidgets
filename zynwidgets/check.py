@@ -213,7 +213,7 @@ def run(bundle, ttl=None, shots=None, sizes=((800, 480), (1280, 800)), quiet=Fal
                 ptr.move(g["cx"], g["bottom"])
                 ptr.up()
             elif n.kind == "stepper":
-                g = L.stepper_geom(n.rect, bool(rt.label(n)))
+                g = L.stepper_geom(n.rect, bool(rt.label(n)), L.stepper_orientation(n))
                 for part in ("inc", "dec"):
                     bx, by, bw, bh = g[part]
                     ptr.down(bx + bw / 2, by + bh / 2)
