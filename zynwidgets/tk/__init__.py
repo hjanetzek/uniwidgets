@@ -442,14 +442,25 @@ class View:
     def _up_value(self, rt, n, st, it):
         self.cv.itemconfigure(it["t"], text=st.get("text", ""))
 
-    def _mk_meter(self, rt, n):
+    @staticmethod
+    def _meter_rect(n):
+        """The bar's track: below the label (vertical meters, as the Qt LevelMeter)"""
         x, y, w, h = n.rect
+        lh = max(12, w * 0.5) if n.props.get("label") and not n.props.get("horizontal") else 0
+        return x, y + lh, w, h - lh, lh
+
+    def _mk_meter(self, rt, n):
+        x, y, w, h, lh = self._meter_rect(n)
+        if lh:
+            lb = str(n.props["label"])
+            self._new("text", x + w / 2, y - lh / 2, text=lb, fill=self.c("label"),
+                      font=self.fit(lb, min(14, lh * 0.8), w, False))
         bg = self._new("rectangle", x, y, x + w, y + h, fill=self.c("track"), outline="")
         bar = self._new("rectangle", x, y + h, x + w, y + h, fill=self.c("meter_low"), outline="")
         return {"bg": bg, "bar": bar}
 
     def _up_meter(self, rt, n, st, it):
-        x, y, w, h = n.rect
+        x, y, w, h, _ = self._meter_rect(n)
         f = st.get("f", 0.0)
         if n.props.get("horizontal"):
             self.cv.coords(it["bar"], x, y, x + w * f, y + h)
