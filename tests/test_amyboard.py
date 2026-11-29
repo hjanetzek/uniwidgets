@@ -319,3 +319,28 @@ def test_reverb_decay():
     host.clock.advance(1)
     rt.tick()
     assert any(t and t.startswith("LOW  1") for t in texts(rt, "plot"))
+
+
+def test_modal_res_strum_hint_follows_the_midi_routing(mr):
+    """The Notes hint warns only when the chain routes no MIDI to the effect (Widget.midi_fed)"""
+    decl, mod = mr
+    p = proc("modal_res")
+    p.engine.jackname = "AMYboard_Modal_Resonator-01"
+    rt, host = T.instance(decl, p, size=(800, 480))
+    z = p.controllers_dict
+
+    def step(strum):
+        z["strum"].set_value(strum)
+        host.clock.advance(1)
+        rt.tick()
+
+    def hint():
+        step(1)         # the panel redraws when a value it read changes
+        step(0)
+        return next(s for s in texts(rt) if s and s.startswith("STRUM NOTES"))
+
+    assert "need MIDI routed" in hint()                       # no chain: unknown
+    p.chain = types.SimpleNamespace(midi_routes={p.engine.jackname: []})
+    assert "no MIDI reaches" in hint()                        # routed nothing
+    p.chain.midi_routes[p.engine.jackname] = ["ZynMidiRouter:ch1_out"]
+    assert "played by the chain's notes" in hint()            # routed: no warning

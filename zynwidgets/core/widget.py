@@ -144,6 +144,18 @@ class Widget:
         rt = self.__dict__.get("_rt")
         return rt.processor if rt else None
 
+    def midi_fed(self):
+        """Whether the chain routes MIDI to this processor (an audio effect with a MIDI input:
+        notes from the chain's MIDI tools, or its MIDI input where the host routes it): True or
+        False, None when unknown (no host, or a processor the chain's routes don't list)"""
+        p = self.processor
+        chain = getattr(p, "chain", None)
+        routes = getattr(chain, "midi_routes", None)
+        name = getattr(getattr(p, "engine", None), "jackname", None)
+        if not isinstance(routes, dict) or name is None or name not in routes:
+            return None
+        return bool(routes[name])
+
     def zctrl(self, sym):
         return self._rt.zctrl(sym)
 

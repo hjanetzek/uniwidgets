@@ -67,8 +67,15 @@ class ModalRes(zw.ModelWidget):
             out.append(("%s %s" % ("INTERVAL" if names is INTERVALS else "CHORD",
                                    names[c] if 0 <= c < len(names) else c), "select"))
         if int(round(self.value("strum", 0))) == 0:
-            out.append(("STRUM NOTES: notes need a MIDI tool in the chain (or a MIDI+Audio chain); "
-                        "else use ONSETS (page 2)", "warning"))
+            fed = self.midi_fed()
+            if fed:
+                out.append(("STRUM NOTES: played by the chain's notes", "text_off"))
+            elif fed is False:
+                out.append(("STRUM NOTES: no MIDI reaches this effect; add a MIDI tool to the chain "
+                            "(or use a MIDI+Audio chain), else use ONSETS (page 2)", "warning"))
+            else:
+                out.append(("STRUM NOTES: notes need MIDI routed to this effect; else use ONSETS (page 2)",
+                            "warning"))
         else:
             out.append(("ONSETS strike at %s" % note_name(60 + self.value("coarse", 0)), "text_off"))
         return out
