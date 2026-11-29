@@ -67,7 +67,7 @@ class Screen:
         if f not in self.pos:
             raise SystemExit(f"mtouch: move: finger {f} isn't down")
         x0, y0 = self.pos[f]
-        n = max(1, n or (int(ms / 16) if ms else 1))
+        n = max(1, int(n) or (int(ms / 16) if ms else 1))
         for i in range(1, n + 1):
             self._xy(f, x0 + (x - x0) * i / n, y0 + (y - y0) * i / n)
             self.ui.syn()
