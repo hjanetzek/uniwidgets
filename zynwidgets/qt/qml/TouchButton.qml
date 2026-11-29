@@ -1,6 +1,8 @@
 // A touch button: lit (accent fill) when on, outlined in its accent otherwise, dimmed when not
 // available. tapped() on a short press, longPressed() after longMs (0: no long press: the tap
-// fires on press, as Tk's ButtonPress handlers do); releasedUp() on release (pads: note off). GPL-3.0-or-later.
+// fires on press, as Tk's ButtonPress handlers do); releasedUp() on release (pads: note off).
+// flat: no fill or outline of its own (a segment of a joined shape: lit or pressed only);
+// joinLeft / joinRight: square corners on that side (it joins the next segment). GPL-3.0-or-later.
 import QtQuick
 
 Rectangle {
@@ -17,10 +19,19 @@ Rectangle {
     signal pressedDown()
     signal releasedUp()
 
-    radius: th.pill ? height / 2 : th.radius
-    color: on ? accent : (ma.held ? Qt.darker(th.button, 1.3) : th.button)
+    property bool flat: false
+    property bool joinLeft: false
+    property bool joinRight: false
+    readonly property real cornerRadius: th.pill ? height / 2 : th.radius
+
+    radius: cornerRadius
+    topLeftRadius: joinLeft ? 0 : cornerRadius
+    bottomLeftRadius: joinLeft ? 0 : cornerRadius
+    topRightRadius: joinRight ? 0 : cornerRadius
+    bottomRightRadius: joinRight ? 0 : cornerRadius
+    color: on ? accent : (ma.held ? Qt.darker(th.button, 1.3) : (flat ? "transparent" : th.button))
     border.color: on || !dimmed ? accent : th.panelLine
-    border.width: on ? 2 : 1
+    border.width: flat && !on ? 0 : (on ? 2 : 1)
 
     Text {
         anchors.fill: parent

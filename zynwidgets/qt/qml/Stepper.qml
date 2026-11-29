@@ -2,7 +2,8 @@
 // the core's stepper_geom, in geom: label, dec, value, inc). pressedPart(0: -, 1: +, 2: the
 // value) on press, releasedPart(part) on release; stepping and the repeat while held are the core's
 // (a press steps once, the runtime's tick repeats). A button is dimmed at its end of the range
-// (canDec / canInc: false). GPL-3.0-or-later.
+// (canDec / canInc: false). Drawn as one shape, [- | value | +], with the theme's corners (pill
+// themes: round ends) and thin dividers; the buttons are its flat end segments. GPL-3.0-or-later.
 import QtQuick
 
 Item {
@@ -38,11 +39,30 @@ Item {
         color: s.available ? s.th.text : s.th.label
         text: s.label
     }
+    // The shape: from the - button's left edge to the + button's right edge
     Rectangle {
+        id: shape
+        readonly property var d: s.r("dec")
+        readonly property var i: s.r("inc")
+        x: d[0]; y: d[1]; width: i[0] + i[2] - d[0]; height: d[3]
+        radius: s.th.pill ? height / 2 : s.th.radius
+        color: s.th.track
+        border.color: s.available ? s.accent : s.th.panelLine; border.width: 1
+    }
+    Repeater {      // the dividers, at the value's edges
+        model: 2
+        Rectangle {
+            required property int index
+            readonly property var rc: s.r("value")
+            x: index === 0 ? rc[0] - 2 : rc[0] + rc[2] + 1; y: shape.y + 1
+            width: 1; height: shape.height - 2
+            color: s.available ? s.accent : s.th.panelLine
+            opacity: 0.6
+        }
+    }
+    Item {
         readonly property var rc: s.r("value")
         x: rc[0]; y: rc[1]; width: rc[2]; height: rc[3]
-        radius: Math.min(s.th.radius, height / 3)
-        color: s.th.track
         Text {
             anchors.fill: parent; anchors.margins: 2
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
@@ -66,6 +86,9 @@ Item {
             accent: can ? s.accent : s.th.label
             dimmed: !can
             on: s.down === index
+            flat: true
+            joinLeft: index === 1
+            joinRight: index === 0
             onPressedDown: s.pressedPart(index)
             onReleasedUp: s.releasedPart(index)
         }
