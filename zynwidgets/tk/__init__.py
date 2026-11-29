@@ -5,6 +5,7 @@ a value change is a coords / itemconfigure of that component's items. Colours co
 zynthian_gui_config (the roles table below). The only module of zynwidgets that imports tkinter."""
 
 import logging
+import threading
 
 from zynwidgets.core import layout as L
 from zynwidgets.core import theme as T
@@ -47,10 +48,23 @@ def role_table(cfg):
 _GROUP_COLORS = ("#5a9ef0", "#f49500", "#03a598", "#c44795", "#f45c51", "#d8d8d8")
 
 
+def _main_thread():
+    return threading.current_thread() is threading.main_thread()
+
+
 class _TkHost(Host):
+    """The view's side. zynthian calls some widget methods from other threads (show_widget ->
+    set_processor from the CUIA thread, zynpot_cb from the zynpot thread); Tk calls from there
+    are marshalled by tkinter and can crash the UI (Python 3.14: a segfault in Tcl_ServiceEvent
+    on create_polygon). So canvas work off the main thread is queued and done by the next
+    refresh_gui (zynthian's 32 ms loop on the main thread)."""
+
     def __init__(self, widget):
         self.widget = widget
         self.control = widget.zyngui_control
+        self.pending_rebuild = False
+        self.pending_ids = set()
+        self.pending_draw = set()
 
     def collapse(self):
         """Z: the native controller pages (hide the widget; the next page shown brings it back)"""
@@ -63,13 +77,37 @@ class _TkHost(Host):
             logging.warning(f"zynwidgets: collapse: {e}")
 
     def rebuilt(self, rt):
+        if not _main_thread():
+            self.pending_rebuild = True
+            return
+        self.pending_rebuild = False
+        self.pending_ids.clear()
+        self.pending_draw.clear()
         self.widget.view.rebuild(rt)
 
     def changed(self, rt, ids):
+        if not _main_thread():
+            self.pending_ids.update(ids)
+            return
         self.widget.view.update(rt, ids)
 
     def drawn(self, rt, ids):
+        if not _main_thread():
+            self.pending_draw.update(ids)
+            return
         self.widget.view.draw(rt, ids)
+
+    def flush(self, rt):
+        """The canvas work queued off the main thread (call on the main thread)"""
+        if self.pending_rebuild:
+            self.rebuilt(rt)
+            return
+        ids, self.pending_ids = sorted(self.pending_ids), set()
+        draw, self.pending_draw = sorted(i for i in self.pending_draw if i in rt.drawings), set()
+        if ids:
+            self.widget.view.update(rt, ids)
+        if draw:
+            self.widget.view.draw(rt, draw)
 
 
 class View:
@@ -567,7 +605,9 @@ def make_class(decl):
                 pass
             self.view = View(self.widget_canvas, colors, getattr(cfg, "font_family", "Audiowide"),
                              lambda **kw: tkfont.Font(**kw))
-            self.rt = Instance(decl, _TkHost(self))
+            self._lock = threading.RLock()      # the runtime is entered from several threads (see _TkHost)
+            self.host = _TkHost(self)
+            self.rt = Instance(decl, self.host)
             self.pointer = Pointer(self.rt)
             self.widget_canvas.bind("<ButtonPress-1>", lambda e: self._guard(self.pointer.down, e.x, e.y))
             self.widget_canvas.bind("<B1-Motion>", lambda e: self._guard(self.pointer.move, e.x, e.y))
@@ -575,13 +615,14 @@ def make_class(decl):
 
         def _guard(self, f, *a):
             try:
-                return f(*a)
+                with self._lock:
+                    return f(*a)
             except Exception as e:
                 logging.exception(f"zynwidgets {decl.__name__}: {e}")
 
         def on_size(self, event):
             if super().on_size(event):
-                self.rt.resize(self.width, self.height)
+                self._guard(self.rt.resize, self.width, self.height)
                 return True
             return False
 
@@ -593,17 +634,22 @@ def make_class(decl):
 
         def show(self):
             super().show()
-            self.rt.show()
+            self._guard(self.rt.show)
 
         def hide(self):
             super().hide()
-            self.rt.hide()
+            self._guard(self.rt.hide)
 
         def get_monitors(self):
             pass            # the runtime polls the monitors only when the declaration uses them
 
+        def _tick(self):
+            if _main_thread():
+                self.host.flush(self.rt)
+            self.rt.tick()
+
         def refresh_gui(self):
-            self._guard(self.rt.tick)
+            self._guard(self._tick)
 
         def zynpot_cb(self, i, dval):
             return bool(self._guard(self.rt.zynpot, i, dval))

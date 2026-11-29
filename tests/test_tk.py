@@ -91,3 +91,29 @@ def test_paint_tk_on_the_shim(mini):
     shots = os.environ.get("ZW_SHOTS")
     img = T.paint_shim(h, os.path.join(shots, "mini-tk.png") if shots else None)
     assert img.width() == 590
+
+
+def test_off_main_thread_canvas_work_is_deferred(mini):
+    """zynthian calls set_processor from its CUIA thread: no Tk calls there, the next refresh_gui
+    (main thread) does them"""
+    import threading
+    h, backend, p = mini
+    w = h.current
+    q = T.processor_from_ports("Mini2", [("cut", 0, 1, 0.2), ("res", 0, 1, 0.1), ("amp", 0, 1, 0.3)],
+                               monitors={"out": -12.0})
+    calls = []
+    for name in ("rebuild", "update", "draw"):
+        f = getattr(w.view, name)
+        setattr(w.view, name, lambda *a, f=f, name=name: (calls.append((name, threading.current_thread().name)), f(*a)))
+    t = threading.Thread(target=w.set_processor, args=(q,), name="CUIA")
+    t.start()
+    t.join()
+    t = threading.Thread(target=w.zynpot_cb, args=(0, 5), name="zynpot")
+    t.start()
+    t.join()
+    assert w.rt.processor is q and w.host.pending_rebuild and calls == []
+    w.refresh_gui()
+    assert not w.host.pending_rebuild and calls[0] == ("rebuild", "MainThread")
+    assert {th for _, th in calls} == {"MainThread"}
+    cut = next(n for n in w.rt.nodes if n.props.get("sym") == "cut")
+    assert w.rt.states[cut.id]["f"] == pytest.approx(q.controllers_dict["cut"].value)
