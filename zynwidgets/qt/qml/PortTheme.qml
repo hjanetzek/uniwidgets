@@ -42,6 +42,7 @@ QtObject {
 
     // Semantic colours (docs/api.md, Roles): what a control means, mapped per theme
     readonly property color value: v("valueText", text)                // values (pale in enterprise)
+    readonly property color host: v("widgetHost", text)                // zynthian's own buttons: Z, learn, options
     readonly property color mute: v("mute", "#cc0000")
     readonly property color solo: v("solo", "#d0d000")
     readonly property color active: v("buttonOn", "#206030")           // lit / engaged
@@ -64,7 +65,7 @@ QtObject {
         label: label, accent: select, select: select, select_text: selectText, frame_active: frameActive,
         button: button, button_text: buttonText, on_text: onText, line: line, fill: fill, bar: bar,
         grid: grid, zero: zero, meter_low: meterLow, meter_high: meterHigh, bypass: bypass, track: track,
-        divider: divider, value: value, mute: mute, solo: solo, active: active, warning: warning,
+        divider: divider, value: value, host: host, mute: mute, solo: solo, active: active, warning: warning,
         alert: alert, play: play, record: record, group_1: groups[0], group_2: groups[1],
         group_3: groups[2], group_4: groups[3], group_5: groups[4], group_6: groups[5] })
     // The state roles: a switch in one is neutral (text_off) while off, filled when on

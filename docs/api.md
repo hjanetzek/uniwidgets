@@ -186,6 +186,7 @@ visual role (`meter_high` for a mute) or a fixed colour:
 | `play` | running / playing | `flagPlay` | `color_hl` |
 | `record` | recording / armed | `flagRecord` | `color_low_on` |
 | `value` | a value's text (vs. its label) | `valueText` | `color_tx` |
+| `host` | zynthian's own buttons in a widget: Z, LEARN, OPT (one colour, apart from the plugin's controls) | `widgetHost` (default `text`) | `color_tx` |
 | `group_1` .. `group_6` | colour families for grouping controls (voices, bands, sections) | `controlGridColors` (chain control's section colours, wrapping) | the control grid's section colours |
 
 The **state roles** `mute solo active warning alert play record` draw a toggle or button that is

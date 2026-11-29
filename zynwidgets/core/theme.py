@@ -5,7 +5,8 @@ meaning (synth panel bands, EQ bands) are zw.Color("#rrggbb"), kept in every the
 
 Semantic roles say what a control means, so each theme can colour it: mute, solo, active (lit /
 engaged), warning, alert, play, record, and group_1 .. group_6 (families for grouping controls,
-e.g. voices or bands). The state roles (STATE_ROLES) draw a switch that is off neutral (an outline
+e.g. voices or bands). host: zynthian's own buttons in a widget (Z, MIDI learn, options), one
+colour that sets them apart from the plugin's controls. The state roles (STATE_ROLES) draw a switch that is off neutral (an outline
 in text_off) and fill only when on: seven muted-looking red rings no longer say "all muted"."""
 
 GROUPS = 6
@@ -13,7 +14,7 @@ ROLES = (
     "background", "panel", "panel_line", "text", "text_off", "label", "accent", "select",
     "select_text", "frame_active", "button", "button_text", "on_text", "line", "fill", "bar",
     "grid", "zero", "meter_low", "meter_high", "bypass", "track", "divider",
-    "mute", "solo", "active", "warning", "alert", "play", "record", "value",
+    "mute", "solo", "active", "warning", "alert", "play", "record", "value", "host",
 ) + tuple(f"group_{i}" for i in range(1, GROUPS + 1))
 STATE_ROLES = ("mute", "solo", "active", "warning", "alert", "play", "record")
 

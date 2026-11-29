@@ -45,7 +45,7 @@ Rectangle {
             x: nx; y: ny; width: nw; height: nh
             sourceComponent: ({
                 section: sectionC, fader: faderC, knob: knobC, toggle: toggleC, selector: selectorC,
-                tabbar: tabC, button: buttonC, pad: buttonC, native: buttonC, learn: toolC, options: toolC,
+                tabbar: tabC, button: buttonC, pad: buttonC, native: toolC, learn: toolC, options: toolC,
                 label: labelC, value: valueC, meter: meterC, plot: plotC, canvas: canvasC, xy: xyC,
                 steps: stepsC, stepper: stepperC
             })[kind] || null
@@ -207,7 +207,8 @@ Rectangle {
             property var d
             th: pal
             text: d ? d.props.label : ""
-            accent: pal.select
+            accent: pal.host       // zynthian's own buttons (Z, learn, options): one colour
+            fontSize: Math.max(pal.minLabelPx, Math.min(height * 0.3, 16))
             on: d ? d.st.on === true : false
             onPressedDown: root.model.press(d.nid)
             onReleasedUp: root.model.release(d.nid)

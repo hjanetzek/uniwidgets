@@ -38,7 +38,7 @@ def role_table(cfg):
         # solo), the control grid's section colours as the groups
         "mute": "#cc0000", "solo": g("color_ml", "#f0f000"), "active": on, "warning": g("color_warn", "#ff9000"),
         "alert": g("color_error", "#ff0000"), "play": g("color_hl", "#00c000"),
-        "record": g("color_low_on", "#b00000"), "value": tx,
+        "record": g("color_low_on", "#b00000"), "value": tx, "host": tx,
         **{f"group_{i + 1}": c for i, c in enumerate(_GROUP_COLORS)},
     }
 
@@ -364,14 +364,14 @@ class View:
 
     def _mk_native(self, rt, n):
         b = self._button(n.rect, n.props["label"])
-        self._style_button(b, False, "text")
+        self._style_button(b, False, "host")
         return {}
 
     def _mk_learn(self, rt, n):
         return {"b": self._button(n.rect, n.props["label"])}
 
     def _up_learn(self, rt, n, st, it):
-        self._style_button(it["b"], st.get("on"), "select")
+        self._style_button(it["b"], st.get("on"), "host")
 
     _mk_options = _mk_learn
     _up_options = _up_learn
