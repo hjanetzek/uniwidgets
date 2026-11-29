@@ -222,8 +222,8 @@ class OptionsButton(Node):
 
 
 def Header(*children, z="Z", learn="LEARN", options="OPT", weight=1, **kw):
-    """A header row: the children, then Z, the MIDI learn and the options toggles"""
-    tools = [NativeButton(z, weight=5), LearnButton(learn, weight=8), OptionsButton(options, weight=6)]
+    """A header row: the children, then (after a gap) Z, the MIDI learn and the options toggles"""
+    tools = [Spacer(weight=2), NativeButton(z, weight=5), LearnButton(learn, weight=8), OptionsButton(options, weight=6)]
     return Row(*children, *tools, weight=weight, **kw)
 
 

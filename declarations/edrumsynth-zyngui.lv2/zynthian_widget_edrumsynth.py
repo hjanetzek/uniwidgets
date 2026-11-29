@@ -176,7 +176,7 @@ class EDrumSynth(zw.Widget):
     def header(self):
         return zw.Row(zw.Label(["e", ("DRUM", "select"), "SYNTH"], weight=15), zw.NativeButton("Z", weight=4),
                       zw.LearnButton(weight=7), zw.OptionsButton(weight=5),
-                      zw.TabBar(PAGES, bind="tab", weight=45),
+                      zw.Spacer(weight=3), zw.TabBar(PAGES, bind="tab", weight=42),
                       zw.Selector(MIDI_MODE, options=["KIT", "MULTI"], label="", cols=2, accent="bar", weight=14),
                       zw.Toggle(LXR_CC, label="LXR CC", accent="bar", weight=10), weight=1)
 

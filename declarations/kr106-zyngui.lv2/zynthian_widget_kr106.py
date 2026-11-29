@@ -300,7 +300,7 @@ class KR106(zw.Widget):
         return zw.Column(
             zw.Row(zw.Label(["ULTRAMASTER ", ("KR-106", "select")], weight=32),
                    zw.NativeButton("Z", weight=4), zw.LearnButton(weight=7), zw.OptionsButton(weight=5),
-                   zw.TabBar(TABS, bind="tab", weight=44), weight=1),
+                   zw.Spacer(weight=3), zw.TabBar(TABS, bind="tab", weight=41), weight=1),
             zw.Row(*(zw.Section(title, *(self.control(i) for i in ids), accent=BAND[BAND_COLORS.get(title, "white")],
                                 weight=w)
                      for (title, ids), w in zip(sections, widths)), gap=2, weight=11))
