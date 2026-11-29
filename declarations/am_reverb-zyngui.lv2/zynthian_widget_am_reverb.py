@@ -59,7 +59,7 @@ class AmReverb(zw.Widget):
 
     def build(self):
         meters = [zw.Meter(f"mon_{s}", lo=-60, hi=6, label=lab, weight=0.5)
-                  for s, lab in (("in_l", "IN"), ("in_r", ""), ("out_l", "OUT"), ("out_r", ""))]
+                  for s, lab in (("in_l", "IN"), ("in_r", " "), ("out_l", "OUT"), ("out_r", " "))]
         plot = zw.Plot(x=zw.Axis(0, T_MAX, grid=[1, 2, 3, 4, 5, 6, 7, 8, 9]), y=zw.Axis(-60, 0, grid=[-48, -36, -24, -12]),
                        draw=self.decay, fps=15, weight=10)
         return zw.Column(

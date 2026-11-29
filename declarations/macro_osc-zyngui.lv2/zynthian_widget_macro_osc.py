@@ -118,7 +118,7 @@ class MacroOsc(zw.Widget):
         tabs = zw.TabBar(["1 MODEL", "2 MOD"], bind="page", weight=14)
         head = zw.Header(zw.Label(["AMY ", ("MACRO OSC", "select")], weight=14), tabs)
         meters = [zw.Meter("mon_out_l", lo=-60, hi=6, label="OUT", weight=0.45),
-                  zw.Meter("mon_out_r", lo=-60, hi=6, label="", weight=0.45)]
+                  zw.Meter("mon_out_r", lo=-60, hi=6, label=" ", weight=0.45)]
         if self.page == 1:
             return zw.Column(head, zw.Row(
                 zw.Section("MODULATION", zw.Fader("fm_amount", label="FM", fmt=zw.fixed(2, signed=True)),

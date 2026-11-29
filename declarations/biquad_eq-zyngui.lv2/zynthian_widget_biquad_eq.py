@@ -104,7 +104,7 @@ class BiquadEQ(zw.Widget):
                        y=zw.Axis(-DB, DB, grid=[-12, -6, 0, 6, 12]), draw=self.curve, handles=handles,
                        fps=20, weight=10)
         meters = [zw.Meter(f"mon_{s}", lo=-60, hi=6, label=lab, weight=0.38)
-                  for s, lab in (("in_l", "IN"), ("in_r", ""), ("out_l", "OUT"), ("out_r", ""))]
+                  for s, lab in (("in_l", "IN"), ("in_r", " "), ("out_l", "OUT"), ("out_r", " "))]
         bands = []
         for b in range(1, BANDS + 1):
             ctl = [zw.Knob(f"band{b}_freq", label="FREQ", fmt=fmt_freq)]
