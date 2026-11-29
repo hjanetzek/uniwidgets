@@ -143,7 +143,8 @@ class MacroOsc(zw.Widget):
 
     def build(self):
         tabs = zw.TabBar(["1 MODEL", "2 MOD"], bind="page", weight=14)
-        head = zw.Header(zw.Label(["AMY ", ("MACRO OSC", "select")], weight=14), tabs)
+        head = zw.Row(zw.Label(["AMY ", ("MACRO OSC", "select")], weight=14), zw.NativeButton("Z", weight=4),
+                      zw.LearnButton(weight=7), zw.OptionsButton(weight=5), zw.Spacer(weight=3), tabs, weight=1)
         meters = [zw.Meter("mon_out_l", lo=-60, hi=6, label="OUT", weight=0.45),
                   zw.Meter("mon_out_r", lo=-60, hi=6, label=" ", weight=0.45)]
         if self.page == 1:
@@ -164,11 +165,12 @@ class MacroOsc(zw.Widget):
         browser = zw.Column(zw.TabBar([b for b, _ in banks], bind="bank", weight=1),
                             zw.Grid(*buttons, cols=4, weight=2.4), weight=11)
         macros = [zw.Fader(s, label=self.macro_short(m, s), fmt=zw.percent) for s in MACROS]
+        stepper = zw.Stepper("model", label="MODEL", fmt=lambda v, z: self.model(v)["short"], wrap=True,
+                             orientation="vertical")
         return zw.Column(
             head,
             zw.Row(browser, zw.Canvas(self.info, fps=15, weight=8), *meters, weight=5),
-            zw.Row(zw.Section("MODEL", zw.Stepper("model", label="MODEL", fmt=lambda v, z: self.model(v)["short"],
-                                                  wrap=True), *macros, split=0.75, weight=6),
+            zw.Row(zw.Section("MODEL", *macros, stepper, weight=6),
                    zw.Section("VOICE", zw.Fader("coarse", label="COARSE", fmt=lambda v, z: "%+.1f st" % v),
                               zw.Fader("decay", label="DECAY", fmt=zw.percent),
                               zw.Fader("lpg_color", label="LPG COLOR", fmt=zw.percent),
