@@ -49,3 +49,23 @@ def plugin_file(uri, name, bundle=None):
         if d and os.path.isfile(os.path.join(d, name)):
             return os.path.join(d, name)
     return None
+
+
+_rate = None
+
+
+def sample_rate(default=48000.0):
+    """The audio sample rate the plugins run at: JACK's, from zynthian (zynautoconnect) when the
+    widget runs inside zynthian, else default (tests, headless). Cached once known"""
+    global _rate
+    if _rate:
+        return _rate
+    ac = sys.modules.get("zynautoconnect")
+    try:
+        r = float(ac.get_jackd_samplerate()) if ac is not None else 0.0
+    except Exception:
+        r = 0.0
+    if r > 0:
+        _rate = r
+        return r
+    return float(default)

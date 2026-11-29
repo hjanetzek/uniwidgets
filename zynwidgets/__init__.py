@@ -16,4 +16,4 @@ from zynwidgets.core.widget import (  # noqa: E402,F401
     API, Widget, state, Nav, on_set, on_change, on_state, on_monitor, reset, select, pulse, export,
     declaration)
 from zynwidgets.core.binding import percent, fixed  # noqa: E402,F401
-from zynwidgets.core.bundle import plugin_file  # noqa: E402,F401
+from zynwidgets.core.bundle import plugin_file, sample_rate  # noqa: E402,F401

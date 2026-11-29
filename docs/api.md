@@ -53,6 +53,9 @@ its path or None, from zynthian's lilv world when the host has loaded it, else `
 LV2 path (`LV2_PATH`, then the usual directories; `bundle` defaults to the URI's last element + `.lv2`).
 Read it in the declaration and fall back when it is missing (AMYboard Macro Osc: `models.json`).
 
+The sample rate the plugins run at (for curves computed in the declaration, e.g. filter responses):
+`zw.sample_rate(default=48000.0)`: JACK's, from zynthian, inside zynthian; else the default (tests).
+
 Trigger ports (`pprops:trigger`: a plugin acts on a rising edge above 0.5 and needs a 0 before the
 next 1): `self.pulse(sym)` writes 1 now and 0 one hold (60 ms) later, from the UI's tick, so the
 plugin sees each value in a `run()`; a 0 first if the port was left high; pulses while one runs
