@@ -62,7 +62,7 @@ zynthian-ui later. GPL-3.0-or-later.
 | `zynwidgets/shim/` | the Tk widget shim: `tk/` (tkinter stand-in), `canvas.py`, `fonts.py`, `colors.py`, `widget_base.py`, `loader.py`, `host.py`, `adapter.py`, `qt/` (view, painter, ChainControl backend), `qml/TkWidgetArea.qml` |
 | `zynwidgets/ports/` | manual QML ports of Eka Press, Q-4 and Echo (until their declarations match them) |
 | `declarations/`, `examples/` | declaration bundles |
-| `tools/` | `deploy.sh`, `convert_widgets.py`, `zw-check`; `vm/`: the Qt and Tk VMs |
+| `tools/` | `deploy.sh`, `convert_widgets.py`, `zw-check`; `vm/`: the Qt and Tk VMs, `mtouch.py` (a multitouch screen in a guest) |
 | `tests/` | tests (core, Tk, Qt, declarations, shim, Steps; `fake_edrumsynth.py`: a fake sequencer panel); `tests/data/` plugin TTLs |
 | `widgets/` | third-party widget repositories as submodules (dmtry3, eka, nicolaz71) |
 
@@ -181,6 +181,25 @@ tools/deploy.sh -V                 # the library, declarations and widget bundle
 In the UI add a chain: Instrument > Ultramaster KR-106. Its control screen shows the KR-106
 declaration, drawn in QML. Shell, logs and a screenshot: `tools/vm/qt_vm.sh ssh`,
 `tools/vm/qt_vm.sh shot kr106.png`.
+
+### Touch and multitouch in a VM
+
+QEMU's mouse is one pointer, and cage / wlroots have no virtual touch protocol. `tools/vm/mtouch.py`
+makes a multitouch touchscreen inside the guest (uinput, python-evdev: `apk add py3-evdev` /
+`apt install python3-evdev`); libinput takes it for a real one, so touches go through the
+compositor as on a device. It runs a list of finger commands: `down:F,X,Y`, `move:F,X,Y[,MS[,N]]`,
+`up:F`, `tap:F,X,Y[,MS]`, `drag:F,X0,Y0,X1,Y1[,MS]`, `sleep:MS` (F: finger 0..9, screen pixels,
+`-W`/`-H` the screen size, default 800x480; `-h` for more):
+
+```
+scp -P 2222 tools/vm/mtouch.py user@127.0.0.1:/tmp/
+ssh -p 2222 user@127.0.0.1 sudo python3 /tmp/mtouch.py \
+    down:0,400,300 move:0,400,250,300 tap:1,100,60 tap:1,160,60 move:0,400,200,300 up:0
+```
+
+(finger 0 holds and moves a fader while finger 1 taps two buttons). The device lives as long as
+the command, and the ssh session's processes end with it: for screenshots while fingers are
+held, keep the ssh command running in the background on the host.
 
 ### Upstream's Tk UI in a VM
 

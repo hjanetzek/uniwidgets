@@ -188,7 +188,7 @@ def test_qt_hold_a_fader_tap_a_pulse_button(app):
     copy = next(n for n in rt.nodes if n.kind == "button" and n.props["label"] == "COPY")
     seen = recorder(z["seq_copy_pattern"])
     fx, _ = centre(tempo)
-    tx, ty0 = tempo.rect[0], tempo.rect[1]
+    ty0 = tempo.rect[1]
     f = Fingers(v)
     f.down(0, fx, ty0 + tempo.rect[3] * 0.4)
     wait(60)
