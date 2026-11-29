@@ -208,7 +208,7 @@ def run(bundle, ttl=None, shots=None, sizes=((800, 480), (1280, 800)), quiet=Fal
                 continue
             x, y, w, h = n.rect
             if n.kind == "fader":
-                g = L.fader_geom(n.rect)
+                g = L.fader_geom(n.rect, rt.scale)
                 ptr.down(g["cx"], g["top"])
                 ptr.move(g["cx"], g["bottom"])
                 ptr.up()

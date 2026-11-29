@@ -224,7 +224,7 @@ class View:
 
     def _mk_fader(self, rt, n):
         x, y, w, h = n.rect
-        g = L.fader_geom(n.rect)
+        g = L.fader_geom(n.rect, rt.scale)
         it = {"frame": self._frame(n)}
         it["label"] = self._text(g["label"], rt.label(n), self.c("text"), g["fs"], bold=True)
         it["value"] = self._text(g["value"], "", self.c("text_off"), g["fs"] * 0.9)

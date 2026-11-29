@@ -25,7 +25,7 @@ Item {
     readonly property real lw: Math.max(3, r * 0.18)
 
     Rectangle {
-        anchors.fill: parent; color: "transparent"; radius: k.th.radius
+        anchors.fill: parent; color: "transparent"; radius: k.th.frameRadius
         border.color: k.selected ? k.th.frameActive : "transparent"; border.width: 2
     }
     Text {

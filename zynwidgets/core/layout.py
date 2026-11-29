@@ -147,22 +147,33 @@ def _place_section(node, s):
 # The components' inner geometry (the QML components follow the same proportions)
 
 
-def fader_geom(rect):
+# The fader's cap: one size for every fader of a widget (reference pixels, scaled with the area),
+# narrowed only when a fader is narrower than the cap
+FADER_CAP_W = 44.0
+FADER_CAP_H = 20.0
+
+
+def fader_cap(w, s=1.0):
+    """The cap's (width, height) on a fader w pixels wide at the area's scale s"""
+    return min(FADER_CAP_W * s, w * 0.9), FADER_CAP_H * s
+
+
+def fader_geom(rect, s=1.0):
     x, y, w, h = rect
     fs = max(9.0, min(w * 0.22, h * 0.045))
     lh = fs * 1.4
-    cap = max(12.0, min(28.0, h * 0.07))
+    cap_w, cap = fader_cap(w, s)
     top = y + 2 + lh + cap / 2 + 2
     bottom = y + h - 2 - lh - cap / 2 - 6
     if bottom < top + 4:
         bottom = top + 4
     return {"fs": fs, "label": (x, y + 2, w, lh), "value": (x, y + h - 2 - lh, w, lh), "top": top,
             "bottom": bottom, "cap": cap, "cx": x + w / 2, "slot": max(4.0, w * 0.1),
-            "cap_w": min(w * 0.8, 46.0)}
+            "cap_w": cap_w}
 
 
-def fader_fraction(rect, py):
-    g = fader_geom(rect)
+def fader_fraction(rect, py, s=1.0):
+    g = fader_geom(rect, s)
     return max(0.0, min(1.0, (g["bottom"] - py) / (g["bottom"] - g["top"])))
 
 

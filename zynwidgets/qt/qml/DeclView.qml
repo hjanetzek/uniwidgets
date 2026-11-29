@@ -101,6 +101,7 @@ Rectangle {
             text: d ? (d.st.text || "") : ""
             accent: pal.c(d ? d.props.accent : "")
             selected: d ? d.st.sel === true : false
+            uiScale: root.model ? root.model.layoutScale : 1
             onPressedDown: root.model.press(d.nid)
             onMoved: (fr) => root.model.setFraction(d.nid, fr)
             onReleasedUp: root.model.release(d.nid)
@@ -127,7 +128,7 @@ Rectangle {
         Rectangle {
             id: tg
             property var d
-            color: "transparent"; radius: pal.radius
+            color: "transparent"; radius: pal.frameRadius
             border.color: d && d.st.sel ? pal.frameActive : "transparent"; border.width: 2
             TouchButton {
                 th: pal

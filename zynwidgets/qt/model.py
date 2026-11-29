@@ -254,6 +254,12 @@ class DeclModel(QObject):
 
     # QML
 
+    @Property(float, notify=rebuilt)
+    def layoutScale(self):
+        """The layout's scale (the area against the reference size): sizes that are the same for
+        every component of a kind (a fader's cap) scale with it, as in the Tk backend"""
+        return float(self.rt.scale)
+
     @Property(QObject, constant=True)
     def nodes(self):
         return self._nodes

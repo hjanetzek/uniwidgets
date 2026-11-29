@@ -13,6 +13,7 @@ Item {
     property color accent: th.text
     property bool selected: false
     property bool available: true
+    property real uiScale: 1      // the layout scale (WidgetModel.layoutScale)
     property real fontSize: Math.max(9, th.minLabelPx, Math.min(width * 0.22, height * 0.045))
     property int moveMs: 40
     signal moved(real fraction)
@@ -50,7 +51,9 @@ Item {
     }
     Item {
         id: travel
-        readonly property real capH: Math.max(12, Math.min(28, f.height * 0.07))
+        // (the core's fader_cap: one size for every fader, scaled with the area)
+        readonly property real capH: 20 * f.uiScale
+        readonly property real capW: Math.min(44 * f.uiScale, f.width * 0.9)
         x: 0; y: lbl.y + lbl.height + capH / 2 + 2
         width: parent.width; height: val.y - y - capH / 2 - 6
         Rectangle {   // slot
@@ -77,7 +80,7 @@ Item {
         }
         Rectangle {   // the cap: outlined; pill themes: filled in the accent, rounded, a black line
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.min(f.width * 0.8, 46); height: travel.capH
+            width: travel.capW; height: travel.capH
             y: parent.height * (1 - f.shown) - height / 2
             radius: f.th.pill ? height / 2 : Math.min(f.th.radius, height / 3)
             color: f.th.pill ? (f.available ? f.accent : f.th.track) : (f.available ? f.th.button : f.th.track)

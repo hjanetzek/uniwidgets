@@ -39,7 +39,7 @@ class Pointer:
             rt.press(n.id, self.sub)
         elif k == "fader":
             rt.press(n.id)
-            rt.set_fraction(n.id, L.fader_fraction(n.rect, y))
+            rt.set_fraction(n.id, L.fader_fraction(n.rect, y, rt.scale))
         elif k == "knob":
             rt.press(n.id)
             self.y0, self.f0 = y, rt.states.get(n.id, {}).get("f", 0.0)
@@ -66,7 +66,7 @@ class Pointer:
             return
         k = n.kind
         if k == "fader":
-            rt.set_fraction(n.id, L.fader_fraction(n.rect, y))
+            rt.set_fraction(n.id, L.fader_fraction(n.rect, y, rt.scale))
         elif k == "knob":
             span = 150.0 * rt.scale
             rt.set_fraction(n.id, max(0.0, min(1.0, self.f0 + (self.y0 - y) / span)))

@@ -18,7 +18,7 @@ Item {
     readonly property int rows: Math.max(1, Math.ceil(options.length / columns))
     Rectangle {
         anchors.fill: parent
-        color: "transparent"; radius: s.th.radius
+        color: "transparent"; radius: s.th.frameRadius
         border.color: s.selected ? s.th.frameActive : "transparent"; border.width: 2
     }
     Text {
