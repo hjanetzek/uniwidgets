@@ -8,10 +8,13 @@ One widget definition for zynthian's Tk and Qt UIs, and a shim for the Tk widget
   Qt UI ([try it in a VM](#try-zynthians-qt-ui-in-a-vm)) it is drawn natively in QML with the theme. Binding by symbol, encoder groups
   and the knobs, tabs, navigation, value text, monitors, gestures and layout are written once,
   in the core. API: [docs/api.md](docs/api.md); design: [docs/widget-library-design.md](docs/widget-library-design.md).
-- **Declarations**: KR-106, eDrumSynth and the AMYboard DSP plugins (Biquad EQ, Reverb, Macro Osc) (`declarations/`, installed by `tools/deploy.sh`), Eka
+- **Declarations**: KR-106, eDrumSynth and the AMYboard DSP plugins (Biquad EQ, Reverb, Macro Osc, Modal Res) (`declarations/`, installed by `tools/deploy.sh`), Eka
   Q-4 as an example of the drawing callback (`examples/`).
 - **The shim** (`zynwidgets.shim`): third-party Tk widgets (`zynthian_widget_*.py`) in the Qt UI
   without porting them: a `tkinter` stand-in whose `Canvas` records items, painted by Qt.
+- **The runner** (`python -m zynwidgets.standalone`): a plugin's widget as a desktop app, the
+  plugin in jalv on JACK, without zynthian ([docs/runner.md](docs/runner.md)); its API for other
+  apps and backends: [docs/standalone.md](docs/standalone.md).
 - **Agent skills**: `.claude/skills/zynwidgets-widget` (make a widget for a plugin from its TTL;
   `tools/zw-check`) and `.claude/skills/zynwidgets-migrate` (port a Tk canvas widget). Install by
   linking them into `~/.claude/skills/`.
@@ -148,6 +151,30 @@ Run it where zynthian runs (it needs the plugins installed to know their URIs). 
 `a zyngui:widget`, `ui:binary`, `zyngui:apiVersion 1`) and a copy of the module (`--link`:
 symlinks). The bundles serve Tk zynthian too (in the zynthian Qt image the `zynthian-ui-tomita`
 package's LV2_PATH lacks `lv2-widgets`: use `-o ~/.local/share/zynthian/plugins/lv2` there).
+
+## Developing on the host
+
+Widgets can be written and tried on a desktop before going near a zynthian:
+
+1. **Tools:** `uv` (Python 3.11+, PySide6 on demand), a JACK server (PipeWire with `pw-jack`),
+   the plugin installed on the LV2 path (`~/.lv2` or `LV2_PATH`), and zynthian's jalv for output
+   values (meters, readbacks): `git clone -b nura https://github.com/hjanetzek/jalv && cd jalv &&
+   meson setup build -Dgtk3=disabled -Dqt5=disabled && ninja -C build`, then
+   `export ZW_JALV=$PWD/build/jalv` (stock jalv's console reports wrong output values).
+2. **Write** the declaration in `declarations/<plugin>-zyngui.lv2/` ([docs/api.md](docs/api.md),
+   or let the skill `zynwidgets-widget` start it from the plugin's TTL).
+3. **Check** it: `tools/zw-check declarations/<plugin>-zyngui.lv2 --ttl <bundle>/<plugin>.ttl`.
+4. **Look at it** in the runner, on fake values first, then on the real plugin:
+   ```sh
+   uv run --with PySide6 python -m zynwidgets.standalone <plugin URI> --demo
+   uv run --with PySide6 python -m zynwidgets.standalone <plugin URI> --theme enterprise --connect
+   ```
+   (`--theme tk|classic|enterprise`, `--size WxH`, `--shot file.png --quit 3` for screenshots;
+   connect MIDI to `zw_<name>` in your patchbay.) Details and troubleshooting:
+   [docs/runner.md](docs/runner.md).
+5. **Test**: see [Running the tests](#running-the-tests).
+6. **On zynthian**: `tools/deploy.sh` to a device, or one of the VMs below, for the real UIs with
+   encoders, MIDI learn and the touch screen.
 
 ## Try zynthian's Qt UI in a VM
 
