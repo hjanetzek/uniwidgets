@@ -45,7 +45,7 @@ Tk look, ports and declarations follow the theme.
 
 ![Eka Q-4: shim and port](docs/images/eka_q4-800x480-enterprise-shim-port.png)
 
-State: 0.2 (API `(0, 2)`, 0.x until it is frozen), a separate package; it may move into
+State: API `(0, 4)` (0.x until it is frozen), a separate package; it may move into
 zynthian-ui later. GPL-3.0-or-later.
 
 ## Layout
@@ -57,8 +57,9 @@ zynthian-ui later. GPL-3.0-or-later.
 | `zynwidgets/tk/` | the Tk backend (the only module that imports tkinter) |
 | `zynwidgets/qt/` | the Qt backend: `model.py` (DeclModel, node list model), `canvas.py` (ZwCanvas), `qml/` (DeclView.qml and the themed components, also used by the manual ports), `render.py` (offscreen) |
 | `zynwidgets/hook.py` | what zynthian-ui's hook calls (`register_qml`, `create_view`) |
+| `zynwidgets/standalone/` | declarations outside zynthian: the ParamModel and adapters, `WidgetPage.qml` and theme objects (QML `ZynWidgets.Standalone`), the LV2 backend (jalv), the runner `python -m zynwidgets.standalone` ([docs/standalone.md](docs/standalone.md)) |
 | `zynwidgets/check.py`, `tools/zw-check` | zw-check |
-| `zynwidgets/testing.py` | the headless harness: fakes from a TTL, recording host, the Tk backend on the stand-in |
+| `zynwidgets/testing.py` | the headless harness: fakes from a TTL (`core/ttl.py`), recording host, the Tk backend on the stand-in |
 | `zynwidgets/shim/` | the Tk widget shim: `tk/` (tkinter stand-in), `canvas.py`, `fonts.py`, `colors.py`, `widget_base.py`, `loader.py`, `host.py`, `adapter.py`, `qt/` (view, painter, ChainControl backend), `qml/TkWidgetArea.qml` |
 | `zynwidgets/ports/` | manual QML ports of Eka Press, Q-4 and Echo (until their declarations match them) |
 | `declarations/`, `examples/` | declaration bundles |

@@ -1,10 +1,12 @@
-# zynwidgets API (0.3, `API = (0, 3)`)
+# zynwidgets API (0.4, `API = (0, 4)`)
 
 A declaration is one Python file in a `zyngui:widget` bundle. It runs as a Tk widget in zynthian's
 Tk UI and is drawn natively (QML) by the Qt UI. Until the API is frozen (after the design's phase
 4 review) it stays at 0.x: a declaration states `API = (0, 1)`, the library accepts the same major
 and a minor up to its own. 0.2 added the semantic colour roles (Roles below): a declaration that
-uses them states `API = (0, 2)`. 0.3 added `zw.ModelWidget` (below).
+uses them states `API = (0, 2)`. 0.3 added `zw.ModelWidget` (below), 0.4 the per-instance
+`self.sample_rate()` / `self.plugin_file()`. Outside zynthian a declaration runs on
+`zynwidgets.standalone` against a parameter model: [standalone.md](standalone.md).
 
 ```python
 # zynthian_widget_mysynth.py
@@ -48,10 +50,13 @@ In the class: `self.value(sym, default)`, `self.values(*syms)`, `self.zctrl(sym)
 `self.monitor(sym, default)`, `self.note(note, vel)`, `self.pulse(sym)`, `self.now()`, `self.collapse()`,
 `self.group`, `self.select_group(i)`, `self.processor`.
 
-Data shipped in the plugin's bundle (a model list, tables): `zw.plugin_file(uri, name, bundle=None)` returns
-its path or None, from zynthian's lilv world when the host has loaded it, else `<dir>/<bundle>` on the
-LV2 path (`LV2_PATH`, then the usual directories; `bundle` defaults to the URI's last element + `.lv2`).
-Read it in the declaration and fall back when it is missing (AMYboard Macro Osc: `models.json`).
+Data shipped in the plugin's bundle (a model list, tables): `self.plugin_file(name, bundle=None)` (API 0.4)
+returns its path or None: the instance's own file first (zynwidgets.standalone: the ParamModel's
+`plugin_file`), else `zw.plugin_file(uri, name, bundle)`: a resolver set with `zw.set_file_resolver(f)`
+(`f(uri, name) -> path or None`, process-wide), zynthian's lilv world when the host has loaded it,
+else `<dir>/<bundle>` on the LV2 path (`LV2_PATH`, then the usual directories; `bundle` defaults to the
+URI's last element + `.lv2`). Read it in the declaration and fall back when it is missing (AMYboard
+Macro Osc: `models.json`).
 
 Plugins with selectable models whose macros mean something else per model (API 0.3): derive
 `zw.ModelWidget` instead of `zw.Widget` and set `plugin_uri`, `bundle`, `macros` (symbols), `generic`
@@ -65,8 +70,10 @@ the active-model monitor, description, macro meanings, then `info_lines(model)` 
 Helpers: `zw.load_models(uri, bundle)`, `zw.parse_models(data)`, `zw.short_label`, `zw.wrap_text`.
 AMYboard Macro Osc and Modal Res use it.
 
-The sample rate the plugins run at (for curves computed in the declaration, e.g. filter responses):
-`zw.sample_rate(default=48000.0)`: JACK's, from zynthian, inside zynthian; else the default (tests).
+The sample rate the plugin runs at (for curves computed in the declaration, e.g. filter responses):
+`self.sample_rate(default=48000.0)` (API 0.4): the instance's (zynwidgets.standalone: the
+ParamModel's), else `zw.sample_rate(default)`: a rate set with `zw.set_sample_rate(r)`
+(process-wide), else JACK's from zynthian, inside zynthian, else the default (tests).
 
 Trigger ports (`pprops:trigger`: a plugin acts on a rising edge above 0.5 and needs a 0 before the
 next 1): `self.pulse(sym)` writes 1 now and 0 one hold (60 ms) later, from the UI's tick, so the
