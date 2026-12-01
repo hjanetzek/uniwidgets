@@ -326,3 +326,22 @@ Row {
     assert a.sent and not b.sent
     assert ca.runtime.w.sample_rate() == 48000.0 and cb.runtime.w.sample_rate() == 44100.0
     root.deleteLater()
+
+
+def test_midi_sources_default_and_patterns():
+    from zynwidgets.standalone.lv2 import midi_sources
+    outs = ["Midi-Bridge:Midi Through: Port-0 (capture)",
+            "Midi-Bridge:Virtual Raw MIDI 5-1:VirMIDI 5-1 (capture)",
+            "Midi-Bridge:VMPK Output:out (capture)",
+            "Midi-Bridge:My Kontrol M32: My Kontrol Keys (capture)",
+            "Midi-Bridge:My Kontrol M32: My Kontrol Keys (playback)",
+            "zw_other:midi_out",
+            "zw_me:midi_out",
+            "Firefox:output_FL",
+            "bluez_midi.server:out"]
+    assert midi_sources(outs, "", exclude="zw_me") == [
+        "Midi-Bridge:VMPK Output:out (capture)", "Midi-Bridge:My Kontrol M32: My Kontrol Keys (capture)"]
+    assert midi_sources(outs, "kontrol", exclude="zw_me") == ["Midi-Bridge:My Kontrol M32: My Kontrol Keys (capture)"]
+    # a pattern may pick what the default leaves out
+    assert midi_sources(outs, "virmidi 5-1, vmpk", exclude="zw_me") == [
+        "Midi-Bridge:Virtual Raw MIDI 5-1:VirMIDI 5-1 (capture)", "Midi-Bridge:VMPK Output:out (capture)"]

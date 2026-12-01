@@ -37,14 +37,14 @@ export ZW_JALV=$PWD/build/jalv        # or pass --jalv PATH
 ```sh
 cd zynwidgets
 uv run --with PySide6 python -m zynwidgets.standalone https://github.com/hjanetzek/amyboard/dsp/macro_osc \
-    --theme enterprise --connect
+    --theme enterprise --connect --midi
 ```
 
 - `target`: a plugin URI on the LV2 path, or an LV2 bundle directory.
 - The window shows the declaration found for the plugin (below); the plugin's audio outputs are
   linked to the default output with `--connect`, else connect it in your patchbay (qpwgraph,
-  Helvum, Carla, ...). Its MIDI input is `zw_<name>:...` (e.g. `zw_amyboard_macro_oscillator`):
-  connect a keyboard or a sequencer there.
+  Helvum, Carla, ...). `--midi` links your keyboards and MIDI apps to the plugin's MIDI input
+  (`zw_<name>:midi_in`, e.g. `zw_amyboard_macro_oscillator:midi_in`), or link them yourself.
 - Close the window to stop jalv.
 
 Without audio, on fake values (outputs animate, nothing is started):
@@ -64,6 +64,7 @@ uv run --with PySide6 python -m zynwidgets.standalone https://github.com/hjanetz
 | `--jalv PATH` | the jalv binary (default `$ZW_JALV`, else `jalv`) |
 | `--no-pw-jack` | run jalv directly (a real jackd) instead of under `pw-jack` |
 | `--connect` | link the plugin's audio outputs to the default sink (PipeWire) |
+| `--midi [PATTERNS]` | link MIDI sources to the plugin's MIDI input at start: without a value every MIDI device and app port (PipeWire's `Midi-Bridge:... (capture)` ports: keyboards, interfaces, VMPK) except Midi Through, virtual raw MIDI ports and other runners; with `PATTERNS` (comma-separated, case-insensitive regular expressions on the port names, e.g. `kontrol,vmpk`) only those, which may include virtual ports |
 | `--rate HZ` | the sample rate the widget assumes (default: jalv's, else 48000) |
 | `--shot PNG` | save a screenshot after `--quit` seconds (or 2 s) and quit |
 | `--quit S` | quit after S seconds |
@@ -117,6 +118,8 @@ Third-party Tk widgets (the shim) aren't shown by the runner: it renders declara
 | Meters stay empty | nothing reaches the plugin (connect audio / MIDI), or stock jalv (use zynthian's jalv: `ZW_JALV`) |
 | An active model / readback lags or sticks ("SWITCHING...") | stock jalv's monitors; with zynthian's jalv it follows within a few ms |
 | No sound | outputs not connected: `--connect`, or link `zw_<name>:out_*` in your patchbay |
+| Keys don't play it | MIDI not linked: `--midi`, or link the keyboard's `(capture)` port to `zw_<name>:midi_in`. A keyboard routed *into* a virtual raw MIDI port (VirMIDI) doesn't come out of that port's capture side: link the keyboard itself. Notes sent in the first moment after a new link may be lost |
+| A device plugged in after the start isn't linked | `--midi` links once at start: link it in the patchbay (or keep the links with a qpwgraph patchbay: the runner's name `zw_<name>` stays the same) |
 | "no zynwidgets declaration ... a generic page" | no bundle names the URI in the places above; `--decl` to point at one |
 | Wrong EQ curve at the top | the widget assumes jalv's rate; `--rate` if JACK runs at another one |
 

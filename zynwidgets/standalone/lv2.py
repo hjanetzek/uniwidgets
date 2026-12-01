@@ -69,12 +69,13 @@ class Lv2Model(BaseParamModel):
     it; close() ends it"""
 
     def __init__(self, uri, name=None, ports=(), bundle_dir=None, jalv=None, jack_name=None, monitor_hz=15,
-                 connect=False, pw_jack=None, midi_chan=0):
+                 connect=False, pw_jack=None, midi_chan=0, midi=None):
         super().__init__(uri, name, ports, bundle_dir, midi_chan)
         self.jalv = jalv or os.environ.get("ZW_JALV") or "jalv"
         self.jack_name = jack_name or "zw_" + re.sub(r"\W+", "_", self.name.lower())
         self.monitor_hz = monitor_hz
         self.connect = connect
+        self.midi = midi                    # None: no MIDI links; "" the default sources; "a,b": patterns
         self.pw_jack = shutil.which("pw-jack") is not None if pw_jack is None else pw_jack
         self.proc = None
         self.dialect = None                 # "zynthian" / "stock", from the first value line
@@ -113,6 +114,8 @@ class Lv2Model(BaseParamModel):
         threading.Thread(target=self._poll, name=f"jalv-mon {self.jack_name}", daemon=True).start()
         if self.connect:
             threading.Timer(0.5, self.connect_playback).start()
+        if self.midi is not None:
+            threading.Timer(0.5, self.connect_midi).start()
 
     def close(self):
         self._stop.set()
@@ -199,6 +202,29 @@ class Lv2Model(BaseParamModel):
         super().set(symbol, value)
         self._write(f"set {symbol} {float(value):.6f}")
 
+    def connect_midi(self, patterns=None):
+        """Link MIDI sources to the plugin's MIDI input (PipeWire, pw-link): the sources matching
+        patterns ("a,b": case-insensitive regular expressions), or by default every MIDI device and
+        app port (keyboards, VMPK) but "Midi Through", virtual raw MIDI ports and other runners"""
+        patterns = self.midi if patterns is None else patterns
+        try:
+            ins = subprocess.run(["pw-link", "-i"], capture_output=True, text=True, timeout=3).stdout.split("\n")
+            outs = subprocess.run(["pw-link", "-o"], capture_output=True, text=True, timeout=3).stdout.split("\n")
+        except (OSError, subprocess.SubprocessError) as e:
+            log.warning("can't connect MIDI to %s: %s", self.jack_name, e)
+            return []
+        dst = next((p for p in ins if p.startswith(self.jack_name + ":") and "midi" in p.lower()), None)
+        if dst is None:
+            log.warning("%s has no MIDI input", self.jack_name)
+            return []
+        linked = []
+        for src in midi_sources(outs, patterns or "", exclude=self.jack_name):
+            r = subprocess.run(["pw-link", src, dst], capture_output=True, text=True)
+            if r.returncode == 0 or "exists" in r.stderr.lower():
+                linked.append(src)
+        log.info("%s: MIDI from %s", self.jack_name, ", ".join(linked) or "nothing")
+        return linked
+
     def connect_playback(self):
         """Link the plugin's audio outputs to the default sink's playback ports (PipeWire, pw-link)"""
         try:
@@ -214,3 +240,23 @@ class Lv2Model(BaseParamModel):
         for i, o in enumerate(audio):
             if play:
                 subprocess.run(["pw-link", o, play[min(i, len(play) - 1)]], capture_output=True)
+
+
+_MIDI_SKIP = re.compile(r"Midi Through|Virtual Raw MIDI|VirMIDI", re.I)
+
+
+def midi_sources(outputs, patterns="", exclude=None):
+    """The MIDI source ports among pw-link's output ports: PipeWire's ALSA MIDI bridge ports
+    ("Midi-Bridge:... (capture)") and other ports named MIDI. patterns ("a,b", case-insensitive
+    regular expressions) select by name; without, all but Midi Through, virtual raw MIDI and
+    other runners' (zw_*) ports. exclude: a client name to leave out (the plugin itself)"""
+    cands = []
+    for p in (o.strip() for o in outputs):
+        if not p or (exclude and p.startswith(exclude + ":")):
+            continue
+        if p.startswith("Midi-Bridge:") and p.endswith("(capture)") or "midi" in p.split(":", 1)[-1].lower():
+            cands.append(p)
+    pats = [re.compile(x.strip(), re.I) for x in patterns.split(",") if x.strip()]
+    if pats:
+        return [p for p in cands if any(r.search(p) for r in pats)]
+    return [p for p in cands if not _MIDI_SKIP.search(p) and not p.startswith("zw_")]

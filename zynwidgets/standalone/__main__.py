@@ -22,6 +22,9 @@ def main(argv=None):
     ap.add_argument("--jalv", help="the jalv binary (default $ZW_JALV, else jalv; zynthian's jalv reports monitors)")
     ap.add_argument("--no-pw-jack", action="store_true", help="run jalv without pw-jack")
     ap.add_argument("--connect", action="store_true", help="link the plugin's audio outputs to the default sink")
+    ap.add_argument("--midi", nargs="?", const="", metavar="PATTERNS",
+                    help="link MIDI sources to the plugin: all keyboards / MIDI apps (no value), or those matching "
+                         "PATTERNS (comma-separated, case-insensitive, e.g. 'kontrol,vmpk')")
     ap.add_argument("--rate", type=float, help="the sample rate the widget assumes (default: jalv's, else 48000)")
     ap.add_argument("--shot", help="save a PNG of the window after --quit seconds (or 2 s) and quit")
     ap.add_argument("--quit", type=float, help="quit after this many seconds")
@@ -38,7 +41,7 @@ def main(argv=None):
         uri, name, bdir, ports = lv2.resolve(a.target)
         model = zs.DemoModel(uri, name, ports, bdir, rate=a.rate)
     else:
-        model = lv2.Lv2Model.open(a.target, jalv=a.jalv, connect=a.connect,
+        model = lv2.Lv2Model.open(a.target, jalv=a.jalv, connect=a.connect, midi=a.midi,
                                   pw_jack=False if a.no_pw_jack else None)
         if a.rate:
             model.rate = a.rate
