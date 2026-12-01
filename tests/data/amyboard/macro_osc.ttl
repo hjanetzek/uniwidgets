@@ -14,47 +14,47 @@
 @prefix urid: <http://lv2plug.in/ns/ext/urid#> .
 @prefix work: <http://lv2plug.in/ns/ext/worker#> .
 
-<https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_model>
+<https://github.com/hjanetzek/amyx/dsp/macro_osc#g_model>
     a pg:Group ;
     lv2:symbol "g_model" ;
     rdfs:label "Model" .
 
-<https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_voice>
+<https://github.com/hjanetzek/amyx/dsp/macro_osc#g_voice>
     a pg:Group ;
     lv2:symbol "g_voice" ;
     rdfs:label "Voice" .
 
-<https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_modulation>
+<https://github.com/hjanetzek/amyx/dsp/macro_osc#g_modulation>
     a pg:Group ;
     lv2:symbol "g_modulation" ;
     rdfs:label "Modulation" .
 
-<https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_setup>
+<https://github.com/hjanetzek/amyx/dsp/macro_osc#g_setup>
     a pg:Group ;
     lv2:symbol "g_setup" ;
     rdfs:label "Setup" .
 
-<https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_monitor>
+<https://github.com/hjanetzek/amyx/dsp/macro_osc#g_monitor>
     a pg:Group ;
     lv2:symbol "g_monitor" ;
     rdfs:label "Monitor" .
 
-<https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_out>
+<https://github.com/hjanetzek/amyx/dsp/macro_osc#g_out>
     a pg:StereoGroup, pg:OutputGroup ;
     lv2:symbol "g_out" ;
     rdfs:label "Audio Out" .
 
-<https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_meters>
+<https://github.com/hjanetzek/amyx/dsp/macro_osc#g_meters>
     a pg:Group ;
     lv2:symbol "g_meters" ;
     rdfs:label "Meters" .
 
-<https://github.com/hjanetzek/amyboard/dsp/macro_osc>
+<https://github.com/hjanetzek/amyx/dsp/macro_osc>
     a lv2:Plugin, lv2:InstrumentPlugin ;
     doap:name "AMYboard Macro Oscillator" ;
     rdfs:comment "macro oscillator, 24 models (code by Emilie Gillet, MIT); 48 kHz native, forced_48k at 44.1 kHz; latency 16 frames" ;
     doap:license <http://opensource.org/licenses/mit> ;
-    doap:maintainer [ foaf:name "AMYboard DSP" ; foaf:homepage <https://github.com/hjanetzek/amyboard> ] ;
+    doap:maintainer [ foaf:name "AMYboard DSP" ; foaf:homepage <https://github.com/hjanetzek/amyx> ] ;
     lv2:minorVersion 2 ;
     lv2:microVersion 0 ;
     lv2:requiredFeature urid:map ;
@@ -70,7 +70,7 @@
         lv2:default 8.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 23.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_model> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_model> ;
         lv2:portProperty lv2:integer, lv2:enumeration ;
         lv2:scalePoint [ rdfs:label "VA VCF" ; rdf:value 0 ] ;
         lv2:scalePoint [ rdfs:label "Phase Dist" ; rdf:value 1 ] ;
@@ -105,7 +105,7 @@
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_model> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_model> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 2 ;
@@ -115,7 +115,7 @@
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_model> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_model> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 3 ;
@@ -125,7 +125,7 @@
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_model> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_model> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 4 ;
@@ -135,7 +135,7 @@
         lv2:default 0.0 ;
         lv2:minimum -48.0 ;
         lv2:maximum 48.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_voice> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_voice> ;
         units:unit units:semitone12TET 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
@@ -146,7 +146,7 @@
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_voice> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_voice> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 6 ;
@@ -156,7 +156,7 @@
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_voice> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_voice> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 7 ;
@@ -166,7 +166,7 @@
         lv2:default 0.800000012 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_voice> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_voice> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 8 ;
@@ -176,7 +176,7 @@
         lv2:default 0.0 ;
         lv2:minimum -1.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_modulation> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_modulation> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 9 ;
@@ -186,7 +186,7 @@
         lv2:default 0.0 ;
         lv2:minimum -1.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_modulation> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_modulation> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 10 ;
@@ -196,7 +196,7 @@
         lv2:default 0.0 ;
         lv2:minimum -1.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_modulation> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_modulation> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 11 ;
@@ -206,7 +206,7 @@
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 2.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_setup> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_setup> ;
         lv2:portProperty lv2:integer, lv2:enumeration ;
         lv2:scalePoint [ rdfs:label "Ping" ; rdf:value 0 ] ;
         lv2:scalePoint [ rdfs:label "Gate" ; rdf:value 1 ] ;
@@ -224,14 +224,14 @@
         lv2:index 13 ;
         lv2:symbol "out_l" ;
         lv2:name "Out L" ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_out> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_out> ;
         lv2:designation pg:left
     ], [
         a lv2:OutputPort, lv2:AudioPort ;
         lv2:index 14 ;
         lv2:symbol "out_r" ;
         lv2:name "Out R" ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_out> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_out> ;
         lv2:designation pg:right
     ], [
         a lv2:InputPort, lv2:ControlPort ;
@@ -251,7 +251,7 @@
         lv2:default 8.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 23.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_monitor> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_monitor> ;
         lv2:portProperty lv2:integer, lv2:enumeration ;
         lv2:scalePoint [ rdfs:label "VA VCF" ; rdf:value 0 ] ;
         lv2:scalePoint [ rdfs:label "Phase Dist" ; rdf:value 1 ] ;
@@ -286,7 +286,7 @@
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_meters>
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 18 ;
@@ -296,7 +296,7 @@
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/macro_osc#g_meters>
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 19 ;

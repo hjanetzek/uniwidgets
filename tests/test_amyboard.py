@@ -17,7 +17,7 @@ from zynwidgets.core.gestures import Pointer
 from test_declarations import load
 
 DATA = Path(__file__).resolve().parent / "data" / "amyboard"
-URI = "https://github.com/hjanetzek/amyboard/dsp/"
+URI = "https://github.com/hjanetzek/amyx/dsp/"
 
 
 def proc(name):

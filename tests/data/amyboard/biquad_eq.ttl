@@ -14,52 +14,52 @@
 @prefix urid: <http://lv2plug.in/ns/ext/urid#> .
 @prefix work: <http://lv2plug.in/ns/ext/worker#> .
 
-<https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_1>
+<https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_1>
     a pg:Group ;
     lv2:symbol "g_band_1" ;
     rdfs:label "Band 1" .
 
-<https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_2>
+<https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_2>
     a pg:Group ;
     lv2:symbol "g_band_2" ;
     rdfs:label "Band 2" .
 
-<https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_3>
+<https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_3>
     a pg:Group ;
     lv2:symbol "g_band_3" ;
     rdfs:label "Band 3" .
 
-<https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_4>
+<https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_4>
     a pg:Group ;
     lv2:symbol "g_band_4" ;
     rdfs:label "Band 4" .
 
-<https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_output>
+<https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_output>
     a pg:Group ;
     lv2:symbol "g_output" ;
     rdfs:label "Output" .
 
-<https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_in>
+<https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_in>
     a pg:StereoGroup, pg:InputGroup ;
     lv2:symbol "g_in" ;
     rdfs:label "Audio In" .
 
-<https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_out>
+<https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_out>
     a pg:StereoGroup, pg:OutputGroup ;
     lv2:symbol "g_out" ;
     rdfs:label "Audio Out" .
 
-<https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_meters>
+<https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_meters>
     a pg:Group ;
     lv2:symbol "g_meters" ;
     rdfs:label "Meters" .
 
-<https://github.com/hjanetzek/amyboard/dsp/biquad_eq>
+<https://github.com/hjanetzek/amyx/dsp/biquad_eq>
     a lv2:Plugin, lv2:EQPlugin ;
     doap:name "AMYboard Biquad EQ" ;
     rdfs:comment "4-band parametric EQ (peak/shelf/low-/high-pass per band), smoothed" ;
     doap:license <http://opensource.org/licenses/mit> ;
-    doap:maintainer [ foaf:name "AMYboard DSP" ; foaf:homepage <https://github.com/hjanetzek/amyboard> ] ;
+    doap:maintainer [ foaf:name "AMYboard DSP" ; foaf:homepage <https://github.com/hjanetzek/amyx> ] ;
     lv2:minorVersion 4 ;
     lv2:microVersion 0 ;
     lv2:requiredFeature urid:map ;
@@ -74,7 +74,7 @@
         lv2:default 1.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 4.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_1> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_1> ;
         lv2:portProperty lv2:integer, lv2:enumeration ;
         lv2:scalePoint [ rdfs:label "Peak" ; rdf:value 0 ] ;
         lv2:scalePoint [ rdfs:label "Low Shelf" ; rdf:value 1 ] ;
@@ -90,7 +90,7 @@
         lv2:default 100.0 ;
         lv2:minimum 20.0 ;
         lv2:maximum 20000.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_1> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_1> ;
         units:unit units:hz ;
         lv2:portProperty pprops:logarithmic 
     ], [
@@ -102,7 +102,7 @@
         lv2:default 0.0 ;
         lv2:minimum -18.0 ;
         lv2:maximum 18.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_1> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_1> ;
         units:unit units:db 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
@@ -113,7 +113,7 @@
         lv2:default 0.707099974 ;
         lv2:minimum 0.100000001 ;
         lv2:maximum 10.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_1> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_1> ;
         lv2:portProperty pprops:logarithmic 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
@@ -124,7 +124,7 @@
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 4.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_2> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_2> ;
         lv2:portProperty lv2:integer, lv2:enumeration ;
         lv2:scalePoint [ rdfs:label "Peak" ; rdf:value 0 ] ;
         lv2:scalePoint [ rdfs:label "Low Shelf" ; rdf:value 1 ] ;
@@ -140,7 +140,7 @@
         lv2:default 500.0 ;
         lv2:minimum 20.0 ;
         lv2:maximum 20000.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_2> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_2> ;
         units:unit units:hz ;
         lv2:portProperty pprops:logarithmic 
     ], [
@@ -152,7 +152,7 @@
         lv2:default 0.0 ;
         lv2:minimum -18.0 ;
         lv2:maximum 18.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_2> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_2> ;
         units:unit units:db 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
@@ -163,7 +163,7 @@
         lv2:default 0.699999988 ;
         lv2:minimum 0.100000001 ;
         lv2:maximum 10.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_2> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_2> ;
         lv2:portProperty pprops:logarithmic 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
@@ -174,7 +174,7 @@
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 4.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_3> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_3> ;
         lv2:portProperty lv2:integer, lv2:enumeration ;
         lv2:scalePoint [ rdfs:label "Peak" ; rdf:value 0 ] ;
         lv2:scalePoint [ rdfs:label "Low Shelf" ; rdf:value 1 ] ;
@@ -190,7 +190,7 @@
         lv2:default 3000.0 ;
         lv2:minimum 20.0 ;
         lv2:maximum 20000.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_3> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_3> ;
         units:unit units:hz ;
         lv2:portProperty pprops:logarithmic 
     ], [
@@ -202,7 +202,7 @@
         lv2:default 0.0 ;
         lv2:minimum -18.0 ;
         lv2:maximum 18.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_3> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_3> ;
         units:unit units:db 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
@@ -213,7 +213,7 @@
         lv2:default 0.699999988 ;
         lv2:minimum 0.100000001 ;
         lv2:maximum 10.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_3> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_3> ;
         lv2:portProperty pprops:logarithmic 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
@@ -224,7 +224,7 @@
         lv2:default 2.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 4.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_4> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_4> ;
         lv2:portProperty lv2:integer, lv2:enumeration ;
         lv2:scalePoint [ rdfs:label "Peak" ; rdf:value 0 ] ;
         lv2:scalePoint [ rdfs:label "Low Shelf" ; rdf:value 1 ] ;
@@ -240,7 +240,7 @@
         lv2:default 8000.0 ;
         lv2:minimum 20.0 ;
         lv2:maximum 20000.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_4> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_4> ;
         units:unit units:hz ;
         lv2:portProperty pprops:logarithmic 
     ], [
@@ -252,7 +252,7 @@
         lv2:default 0.0 ;
         lv2:minimum -18.0 ;
         lv2:maximum 18.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_4> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_4> ;
         units:unit units:db 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
@@ -263,7 +263,7 @@
         lv2:default 0.707099974 ;
         lv2:minimum 0.100000001 ;
         lv2:maximum 10.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_band_4> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_band_4> ;
         lv2:portProperty pprops:logarithmic 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
@@ -274,35 +274,35 @@
         lv2:default 0.0 ;
         lv2:minimum -24.0 ;
         lv2:maximum 12.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_output> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_output> ;
         units:unit units:db 
     ], [
         a lv2:InputPort, lv2:AudioPort ;
         lv2:index 17 ;
         lv2:symbol "in_l" ;
         lv2:name "In L" ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_in> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_in> ;
         lv2:designation pg:left
     ], [
         a lv2:InputPort, lv2:AudioPort ;
         lv2:index 18 ;
         lv2:symbol "in_r" ;
         lv2:name "In R" ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_in> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_in> ;
         lv2:designation pg:right
     ], [
         a lv2:OutputPort, lv2:AudioPort ;
         lv2:index 19 ;
         lv2:symbol "out_l" ;
         lv2:name "Out L" ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_out> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_out> ;
         lv2:designation pg:left
     ], [
         a lv2:OutputPort, lv2:AudioPort ;
         lv2:index 20 ;
         lv2:symbol "out_r" ;
         lv2:name "Out R" ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_out> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_out> ;
         lv2:designation pg:right
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
@@ -313,7 +313,7 @@
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_meters>
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 22 ;
@@ -323,7 +323,7 @@
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_meters>
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 23 ;
@@ -333,7 +333,7 @@
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_meters>
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 24 ;
@@ -343,5 +343,5 @@
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/biquad_eq#g_meters>
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_meters>
     ] .

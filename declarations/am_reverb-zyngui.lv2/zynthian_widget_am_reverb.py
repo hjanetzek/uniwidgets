@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """AMYboard Reverb as a zynwidgets declaration (zynthian's Tk and Qt UIs).
 
-The plugin (https://github.com/hjanetzek/amyboard/dsp/am_reverb, MIT) is the Clouds/Rings plate
+The plugin (https://github.com/hjanetzek/amyx/dsp/am_reverb, MIT) is the Clouds/Rings plate
 reverb (Griesinger/Dattorro, after Emilie Gillet's eurorack code): mix, time (the loop gain),
 diffusion, lowpass (the damping in the loop), and the input gain into the tank. The widget shows
 them with the in/out meters and a decay preview: the tail's level over time at low frequencies
@@ -14,7 +14,7 @@ import zynwidgets as zw
 
 API = (0, 2)
 
-PLUGIN_URI = "https://github.com/hjanetzek/amyboard/dsp/am_reverb"
+PLUGIN_URI = "https://github.com/hjanetzek/amyx/dsp/am_reverb"
 RATE = 48000.0
 CLOUDS_SR = 32000.0
 LOOP_S = (1653 + 2038 + 3411 + 1913 + 1663 + 4782) / CLOUDS_SR    # the loop's delays (2 x (2 AP + delay))

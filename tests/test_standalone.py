@@ -16,7 +16,7 @@ from zynwidgets import testing as T
 from zynwidgets.standalone import lv2
 
 DATA = Path(__file__).resolve().parent / "data" / "amyboard"
-URI = "https://github.com/hjanetzek/amyboard/dsp/"
+URI = "https://github.com/hjanetzek/amyx/dsp/"
 
 
 def model(name="macro_osc", cls=zs.BaseParamModel, **kw):

@@ -324,6 +324,6 @@ connections to the patchbay). `--shot`: save a PNG of the window after `--quit` 
 Ctrl-C ends it and its jalv.
 
 ```
-ZW_JALV=~/src/jalv/build/jalv python -m zynwidgets.standalone https://github.com/hjanetzek/amyboard/dsp/macro_osc --theme enterprise
+ZW_JALV=~/src/jalv/build/jalv python -m zynwidgets.standalone https://github.com/hjanetzek/amyx/dsp/macro_osc --theme enterprise
 python -m zynwidgets.standalone /usr/lib/lv2/fil4.lv2 --demo
 ```

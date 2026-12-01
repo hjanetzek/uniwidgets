@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """AMYboard Macro Osc as a zynwidgets declaration (zynthian's Tk and Qt UIs).
 
-The plugin (https://github.com/hjanetzek/amyboard/dsp/macro_osc, MIT, on Emilie Gillet's Plaits
+The plugin (https://github.com/hjanetzek/amyx/dsp/macro_osc, MIT, on Emilie Gillet's Plaits
 code) has 24 synthesis models whose three macros (harmonics, timbre, morph) mean something else
 per model. The widget is a model browser: the banks of models.json as tabs, the models as
 buttons, the selected model's name, description and macro meanings, and whether the plugin has
@@ -15,7 +15,7 @@ import zynwidgets as zw
 
 API = (0, 3)   # 0.3: zw.ModelWidget
 
-PLUGIN_URI = "https://github.com/hjanetzek/amyboard/dsp/macro_osc"
+PLUGIN_URI = "https://github.com/hjanetzek/amyx/dsp/macro_osc"
 # The fallback for models.json without "banks" (or none): Plaits' banks of eight
 BANKS = [("EXTENDED", range(0, 8)), ("CLASSIC", range(8, 16)), ("NOISE & DRUMS", range(16, 24))]
 

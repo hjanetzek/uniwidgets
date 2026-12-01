@@ -3,7 +3,7 @@
 @prefix ui:     <http://lv2plug.in/ns/extensions/ui#> .
 @prefix zyngui: <http://zynthian.org/ns/lv2/zyngui#> .
 
-<https://github.com/hjanetzek/amyboard/dsp/biquad_eq> ui:ui <http://zynthian.org/plugins/zyngui/user/biquad_eq#zw> .
+<https://github.com/hjanetzek/amyx/dsp/biquad_eq> ui:ui <http://zynthian.org/plugins/zyngui/user/biquad_eq#zw> .
 
 <http://zynthian.org/plugins/zyngui/user/biquad_eq#zw>
 	a zyngui:widget ;

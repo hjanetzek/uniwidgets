@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """AMYboard Biquad EQ as a zynwidgets declaration (zynthian's Tk and Qt UIs).
 
-The plugin (https://github.com/hjanetzek/amyboard/dsp/biquad_eq, MIT) is a 4-band RBJ EQ: per
+The plugin (https://github.com/hjanetzek/amyx/dsp/biquad_eq, MIT) is a 4-band RBJ EQ: per
 band a type (peak, low/high shelf, low/high pass), freq, gain and Q, then the output gain. The
 widget draws its response (the sum, and each band faint in its group colour) on a log frequency
 axis, a handle per band (drag: freq sideways, gain up/down; low/high pass: freq only; tap: the
@@ -18,7 +18,7 @@ import zynwidgets as zw
 
 API = (0, 4)   # 0.2: the semantic colour roles (group_1..4); 0.4: self.sample_rate()
 
-PLUGIN_URI = "https://github.com/hjanetzek/amyboard/dsp/biquad_eq"
+PLUGIN_URI = "https://github.com/hjanetzek/amyx/dsp/biquad_eq"
 RATE = 48000.0          # the default rate (tests); the widget uses self.sample_rate() (its instance's): only the top octave depends on it
 PEAK, LOW_SHELF, HIGH_SHELF, LOW_PASS, HIGH_PASS = range(5)
 TYPES = ["PEAK", "LO SHELF", "HI SHELF", "LOW PASS", "HI PASS"]

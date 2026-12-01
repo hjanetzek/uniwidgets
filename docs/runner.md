@@ -36,7 +36,7 @@ export ZW_JALV=$PWD/build/jalv        # or pass --jalv PATH
 
 ```sh
 cd zynwidgets
-uv run --with PySide6 python -m zynwidgets.standalone https://github.com/hjanetzek/amyboard/dsp/macro_osc \
+uv run --with PySide6 python -m zynwidgets.standalone https://github.com/hjanetzek/amyx/dsp/macro_osc \
     --theme enterprise --connect --midi
 ```
 
@@ -59,7 +59,7 @@ uv run --with PySide6 python -m zynwidgets.standalone https://github.com/hjanetz
 Without audio, on fake values (outputs animate, nothing is started):
 
 ```sh
-uv run --with PySide6 python -m zynwidgets.standalone https://github.com/hjanetzek/amyboard/dsp/biquad_eq --demo
+uv run --with PySide6 python -m zynwidgets.standalone https://github.com/hjanetzek/amyx/dsp/biquad_eq --demo
 ```
 
 ## Options

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """AMYboard Modal Res as a zynwidgets declaration (zynthian's Tk and Qt UIs).
 
-The plugin (https://github.com/hjanetzek/amyboard/dsp/modal_res, MIT, on Emilie Gillet's Rings
+The plugin (https://github.com/hjanetzek/amyx/dsp/modal_res, MIT, on Emilie Gillet's Rings
 code) is a modal / string resonator with six models whose four macros (structure, brightness,
 damping, position) mean something else per model. It is an audio effect: it rings from the chain's
 audio, struck by notes (strum: Notes) or by the input's onsets (strum: Onsets, at the coarse pitch
@@ -20,7 +20,7 @@ import zynwidgets as zw
 
 API = (0, 3)   # 0.3: zw.ModelWidget
 
-PLUGIN_URI = "https://github.com/hjanetzek/amyboard/dsp/modal_res"
+PLUGIN_URI = "https://github.com/hjanetzek/amyx/dsp/modal_res"
 # With 4 voices Rings' chord entries are two-note intervals (the TTL's labels name the chords)
 INTERVALS = ["-Oct", "M2", "m3", "M3", "4th", "5th", "M6", "m7", "M7", "Oct", "+-Oct"]
 POLY_4 = 2

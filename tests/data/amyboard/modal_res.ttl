@@ -14,52 +14,52 @@
 @prefix urid: <http://lv2plug.in/ns/ext/urid#> .
 @prefix work: <http://lv2plug.in/ns/ext/worker#> .
 
-<https://github.com/hjanetzek/amyboard/dsp/modal_res#g_resonator>
+<https://github.com/hjanetzek/amyx/dsp/modal_res#g_resonator>
     a pg:Group ;
     lv2:symbol "g_resonator" ;
     rdfs:label "Resonator" .
 
-<https://github.com/hjanetzek/amyboard/dsp/modal_res#g_model>
+<https://github.com/hjanetzek/amyx/dsp/modal_res#g_model>
     a pg:Group ;
     lv2:symbol "g_model" ;
     rdfs:label "Model" .
 
-<https://github.com/hjanetzek/amyboard/dsp/modal_res#g_input>
+<https://github.com/hjanetzek/amyx/dsp/modal_res#g_input>
     a pg:Group ;
     lv2:symbol "g_input" ;
     rdfs:label "Input" .
 
-<https://github.com/hjanetzek/amyboard/dsp/modal_res#g_setup>
+<https://github.com/hjanetzek/amyx/dsp/modal_res#g_setup>
     a pg:Group ;
     lv2:symbol "g_setup" ;
     rdfs:label "Setup" .
 
-<https://github.com/hjanetzek/amyboard/dsp/modal_res#g_monitor>
+<https://github.com/hjanetzek/amyx/dsp/modal_res#g_monitor>
     a pg:Group ;
     lv2:symbol "g_monitor" ;
     rdfs:label "Monitor" .
 
-<https://github.com/hjanetzek/amyboard/dsp/modal_res#g_in>
+<https://github.com/hjanetzek/amyx/dsp/modal_res#g_in>
     a pg:StereoGroup, pg:InputGroup ;
     lv2:symbol "g_in" ;
     rdfs:label "Audio In" .
 
-<https://github.com/hjanetzek/amyboard/dsp/modal_res#g_out>
+<https://github.com/hjanetzek/amyx/dsp/modal_res#g_out>
     a pg:StereoGroup, pg:OutputGroup ;
     lv2:symbol "g_out" ;
     rdfs:label "Audio Out" .
 
-<https://github.com/hjanetzek/amyboard/dsp/modal_res#g_meters>
+<https://github.com/hjanetzek/amyx/dsp/modal_res#g_meters>
     a pg:Group ;
     lv2:symbol "g_meters" ;
     rdfs:label "Meters" .
 
-<https://github.com/hjanetzek/amyboard/dsp/modal_res>
+<https://github.com/hjanetzek/amyx/dsp/modal_res>
     a lv2:Plugin, lv2:SimulatorPlugin ;
     doap:name "AMYboard Modal Resonator" ;
     rdfs:comment "modal/string resonator, 6 models, polyphony 1/2/4 (code by Emilie Gillet, MIT); 48 kHz native, forced_48k at 44.1 kHz; latency 16 frames" ;
     doap:license <http://opensource.org/licenses/mit> ;
-    doap:maintainer [ foaf:name "AMYboard DSP" ; foaf:homepage <https://github.com/hjanetzek/amyboard> ] ;
+    doap:maintainer [ foaf:name "AMYboard DSP" ; foaf:homepage <https://github.com/hjanetzek/amyx> ] ;
     lv2:minorVersion 2 ;
     lv2:microVersion 0 ;
     lv2:requiredFeature urid:map ;
@@ -75,7 +75,7 @@
         lv2:default 0.400000006 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_resonator> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_resonator> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 1 ;
@@ -85,7 +85,7 @@
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_resonator> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_resonator> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 2 ;
@@ -95,7 +95,7 @@
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_resonator> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_resonator> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 3 ;
@@ -105,7 +105,7 @@
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_resonator> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_resonator> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 4 ;
@@ -115,7 +115,7 @@
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 5.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_model> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_model> ;
         lv2:portProperty lv2:integer, lv2:enumeration ;
         lv2:scalePoint [ rdfs:label "Modal" ; rdf:value 0 ] ;
         lv2:scalePoint [ rdfs:label "Sympathet." ; rdf:value 1 ] ;
@@ -132,7 +132,7 @@
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 2.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_model> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_model> ;
         lv2:portProperty lv2:integer, lv2:enumeration ;
         lv2:scalePoint [ rdfs:label "1" ; rdf:value 0 ] ;
         lv2:scalePoint [ rdfs:label "2" ; rdf:value 1 ] ;
@@ -146,7 +146,7 @@
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 10.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_model> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_model> ;
         lv2:portProperty lv2:integer, lv2:enumeration ;
         lv2:scalePoint [ rdfs:label "Oct" ; rdf:value 0 ] ;
         lv2:scalePoint [ rdfs:label "5th" ; rdf:value 1 ] ;
@@ -168,7 +168,7 @@
         lv2:default 0.0 ;
         lv2:minimum -48.0 ;
         lv2:maximum 48.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_model> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_model> ;
         units:unit units:semitone12TET 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
@@ -179,7 +179,7 @@
         lv2:default 1.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 2.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_input> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_input> ;
         lv2:portProperty lv2:integer, lv2:enumeration ;
         lv2:scalePoint [ rdfs:label "In L" ; rdf:value 0 ] ;
         lv2:scalePoint [ rdfs:label "In L+R" ; rdf:value 1 ] ;
@@ -193,7 +193,7 @@
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_input> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_input> ;
         lv2:portProperty lv2:integer, lv2:enumeration ;
         lv2:scalePoint [ rdfs:label "Notes" ; rdf:value 0 ] ;
         lv2:scalePoint [ rdfs:label "Onsets" ; rdf:value 1 ] 
@@ -206,7 +206,7 @@
         lv2:default 1.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 4.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_input> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_input> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 11 ;
@@ -216,7 +216,7 @@
         lv2:default 1.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_input> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_input> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 12 ;
@@ -226,7 +226,7 @@
         lv2:default 2.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 2.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_setup> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_setup> ;
         lv2:portProperty lv2:integer, lv2:enumeration ;
         lv2:scalePoint [ rdfs:label "Odd/Even" ; rdf:value 0 ] ;
         lv2:scalePoint [ rdfs:label "Mono" ; rdf:value 1 ] ;
@@ -244,28 +244,28 @@
         lv2:index 14 ;
         lv2:symbol "in_l" ;
         lv2:name "In L" ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_in> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_in> ;
         lv2:designation pg:left
     ], [
         a lv2:InputPort, lv2:AudioPort ;
         lv2:index 15 ;
         lv2:symbol "in_r" ;
         lv2:name "In R" ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_in> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_in> ;
         lv2:designation pg:right
     ], [
         a lv2:OutputPort, lv2:AudioPort ;
         lv2:index 16 ;
         lv2:symbol "out_l" ;
         lv2:name "Out L" ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_out> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_out> ;
         lv2:designation pg:left
     ], [
         a lv2:OutputPort, lv2:AudioPort ;
         lv2:index 17 ;
         lv2:symbol "out_r" ;
         lv2:name "Out R" ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_out> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_out> ;
         lv2:designation pg:right
     ], [
         a lv2:InputPort, lv2:ControlPort ;
@@ -285,7 +285,7 @@
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 5.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_monitor> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_monitor> ;
         lv2:portProperty lv2:integer, lv2:enumeration ;
         lv2:scalePoint [ rdfs:label "Modal" ; rdf:value 0 ] ;
         lv2:scalePoint [ rdfs:label "Sympathet." ; rdf:value 1 ] ;
@@ -302,7 +302,7 @@
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_meters>
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 21 ;
@@ -312,7 +312,7 @@
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_meters>
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 22 ;
@@ -322,7 +322,7 @@
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_meters>
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 23 ;
@@ -332,7 +332,7 @@
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/modal_res#g_meters>
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 24 ;

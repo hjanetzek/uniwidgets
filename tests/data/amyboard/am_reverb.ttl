@@ -14,37 +14,37 @@
 @prefix urid: <http://lv2plug.in/ns/ext/urid#> .
 @prefix work: <http://lv2plug.in/ns/ext/worker#> .
 
-<https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_reverb>
+<https://github.com/hjanetzek/amyx/dsp/am_reverb#g_reverb>
     a pg:Group ;
     lv2:symbol "g_reverb" ;
     rdfs:label "Reverb" .
 
-<https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_input>
+<https://github.com/hjanetzek/amyx/dsp/am_reverb#g_input>
     a pg:Group ;
     lv2:symbol "g_input" ;
     rdfs:label "Input" .
 
-<https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_in>
+<https://github.com/hjanetzek/amyx/dsp/am_reverb#g_in>
     a pg:StereoGroup, pg:InputGroup ;
     lv2:symbol "g_in" ;
     rdfs:label "Audio In" .
 
-<https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_out>
+<https://github.com/hjanetzek/amyx/dsp/am_reverb#g_out>
     a pg:StereoGroup, pg:OutputGroup ;
     lv2:symbol "g_out" ;
     rdfs:label "Audio Out" .
 
-<https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_meters>
+<https://github.com/hjanetzek/amyx/dsp/am_reverb#g_meters>
     a pg:Group ;
     lv2:symbol "g_meters" ;
     rdfs:label "Meters" .
 
-<https://github.com/hjanetzek/amyboard/dsp/am_reverb>
+<https://github.com/hjanetzek/amyx/dsp/am_reverb>
     a lv2:Plugin, lv2:ReverbPlugin ;
     doap:name "AMYboard Plate Reverb" ;
     rdfs:comment "Griesinger/Dattorro plate reverb (after Emilie Gillet's MIT eurorack reverb), rate-correct, int16 tanks" ;
     doap:license <http://opensource.org/licenses/mit> ;
-    doap:maintainer [ foaf:name "AMYboard DSP" ; foaf:homepage <https://github.com/hjanetzek/amyboard> ] ;
+    doap:maintainer [ foaf:name "AMYboard DSP" ; foaf:homepage <https://github.com/hjanetzek/amyx> ] ;
     lv2:minorVersion 2 ;
     lv2:microVersion 0 ;
     lv2:requiredFeature urid:map ;
@@ -59,7 +59,7 @@
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_reverb> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/am_reverb#g_reverb> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 1 ;
@@ -69,7 +69,7 @@
         lv2:default 0.699999988 ;
         lv2:minimum 0.0 ;
         lv2:maximum 0.980000019 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_reverb> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/am_reverb#g_reverb> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 2 ;
@@ -79,7 +79,7 @@
         lv2:default 0.625 ;
         lv2:minimum 0.0 ;
         lv2:maximum 0.949999988 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_reverb> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/am_reverb#g_reverb> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 3 ;
@@ -89,7 +89,7 @@
         lv2:default 0.699999988 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_reverb> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/am_reverb#g_reverb> 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 4 ;
@@ -99,34 +99,34 @@
         lv2:default 0.200000003 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_input> 
+        pg:group <https://github.com/hjanetzek/amyx/dsp/am_reverb#g_input> 
     ], [
         a lv2:InputPort, lv2:AudioPort ;
         lv2:index 5 ;
         lv2:symbol "in_l" ;
         lv2:name "In L" ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_in> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/am_reverb#g_in> ;
         lv2:designation pg:left
     ], [
         a lv2:InputPort, lv2:AudioPort ;
         lv2:index 6 ;
         lv2:symbol "in_r" ;
         lv2:name "In R" ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_in> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/am_reverb#g_in> ;
         lv2:designation pg:right
     ], [
         a lv2:OutputPort, lv2:AudioPort ;
         lv2:index 7 ;
         lv2:symbol "out_l" ;
         lv2:name "Out L" ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_out> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/am_reverb#g_out> ;
         lv2:designation pg:left
     ], [
         a lv2:OutputPort, lv2:AudioPort ;
         lv2:index 8 ;
         lv2:symbol "out_r" ;
         lv2:name "Out R" ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_out> ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/am_reverb#g_out> ;
         lv2:designation pg:right
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
@@ -137,7 +137,7 @@
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_meters>
+        pg:group <https://github.com/hjanetzek/amyx/dsp/am_reverb#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 10 ;
@@ -147,7 +147,7 @@
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_meters>
+        pg:group <https://github.com/hjanetzek/amyx/dsp/am_reverb#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 11 ;
@@ -157,7 +157,7 @@
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_meters>
+        pg:group <https://github.com/hjanetzek/amyx/dsp/am_reverb#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 12 ;
@@ -167,5 +167,5 @@
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
-        pg:group <https://github.com/hjanetzek/amyboard/dsp/am_reverb#g_meters>
+        pg:group <https://github.com/hjanetzek/amyx/dsp/am_reverb#g_meters>
     ] .

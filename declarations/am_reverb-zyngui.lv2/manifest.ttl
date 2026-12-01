@@ -3,7 +3,7 @@
 @prefix ui:     <http://lv2plug.in/ns/extensions/ui#> .
 @prefix zyngui: <http://zynthian.org/ns/lv2/zyngui#> .
 
-<https://github.com/hjanetzek/amyboard/dsp/am_reverb> ui:ui <http://zynthian.org/plugins/zyngui/user/am_reverb#zw> .
+<https://github.com/hjanetzek/amyx/dsp/am_reverb> ui:ui <http://zynthian.org/plugins/zyngui/user/am_reverb#zw> .
 
 <http://zynthian.org/plugins/zyngui/user/am_reverb#zw>
 	a zyngui:widget ;

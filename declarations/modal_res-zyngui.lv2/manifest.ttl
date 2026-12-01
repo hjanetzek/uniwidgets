@@ -3,7 +3,7 @@
 @prefix ui:     <http://lv2plug.in/ns/extensions/ui#> .
 @prefix zyngui: <http://zynthian.org/ns/lv2/zyngui#> .
 
-<https://github.com/hjanetzek/amyboard/dsp/modal_res> ui:ui <http://zynthian.org/plugins/zyngui/user/modal_res#zw> .
+<https://github.com/hjanetzek/amyx/dsp/modal_res> ui:ui <http://zynthian.org/plugins/zyngui/user/modal_res#zw> .
 
 <http://zynthian.org/plugins/zyngui/user/modal_res#zw>
 	a zyngui:widget ;
