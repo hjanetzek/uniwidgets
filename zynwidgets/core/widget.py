@@ -5,7 +5,7 @@ the host UI's backend creates; the widget's methods below forward to it."""
 
 import sys
 
-API = (0, 3)        # the declaration API this library implements: (major, minor); 0.x until it is frozen
+API = (0, 4)        # the declaration API this library implements: (major, minor); 0.x until it is frozen
 
 
 class state:
@@ -155,6 +155,37 @@ class Widget:
         if not isinstance(routes, dict) or name is None or name not in routes:
             return None
         return bool(routes[name])
+
+    def sample_rate(self, default=48000.0):
+        """The sample rate this instance's plugin runs at (API 0.4): the processor's own
+        (standalone: the ParamModel's), else zw.sample_rate(default)"""
+        f = getattr(self.processor, "sample_rate", None)
+        try:
+            r = float(f()) if callable(f) else 0.0
+        except (TypeError, ValueError):
+            r = 0.0
+        if r > 0:
+            return r
+        from zynwidgets.core.bundle import sample_rate
+        return sample_rate(default)
+
+    def plugin_uri_of(self):
+        """The URI of this instance's plugin (the processor's engine), else the class' plugin_uri"""
+        return getattr(getattr(self.processor, "engine", None), "plugin_url", None) or getattr(self, "plugin_uri", None)
+
+    def plugin_file(self, name, bundle=None):
+        """A file of this instance's plugin bundle, or None (API 0.4): the processor's own resolver
+        (standalone: the ParamModel's), else zw.plugin_file(uri, name, bundle)"""
+        f = getattr(self.processor, "plugin_file", None)
+        if callable(f):
+            try:
+                r = f(name)
+            except Exception:
+                r = None
+            if r:
+                return r
+        from zynwidgets.core.bundle import plugin_file
+        return plugin_file(self.plugin_uri_of(), name, bundle)
 
     def zctrl(self, sym):
         return self._rt.zctrl(sym)

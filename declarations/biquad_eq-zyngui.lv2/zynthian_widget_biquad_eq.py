@@ -16,10 +16,10 @@ import math
 
 import zynwidgets as zw
 
-API = (0, 2)   # 0.2: the semantic colour roles (group_1..4)
+API = (0, 4)   # 0.2: the semantic colour roles (group_1..4); 0.4: self.sample_rate()
 
 PLUGIN_URI = "https://github.com/hjanetzek/amyboard/dsp/biquad_eq"
-RATE = 48000.0          # the default rate (tests); the widget uses zw.sample_rate(): only the top octave depends on it
+RATE = 48000.0          # the default rate (tests); the widget uses self.sample_rate() (its instance's): only the top octave depends on it
 PEAK, LOW_SHELF, HIGH_SHELF, LOW_PASS, HIGH_PASS = range(5)
 TYPES = ["PEAK", "LO SHELF", "HI SHELF", "LOW PASS", "HI PASS"]
 NO_GAIN = (LOW_PASS, HIGH_PASS)
@@ -129,7 +129,7 @@ class BiquadEQ(zw.Widget):
         for db in (-12, -6, 6, 12):
             g.text(3, plot.px(20, db)[1] - 1, "%+d" % db, role="text_off", size=0.65, anchor="sw")
         fs = plot.x.samples(96)
-        per, total = response(bands, self.value("out_gain", 0.0), fs, zw.sample_rate())
+        per, total = response(bands, self.value("out_gain", 0.0), fs, self.sample_rate(RATE))
         g.polygon(plot.map_fill(fs, total, base=0), role="fill")
         for b, db in enumerate(per):        # over the fill: themes whose fill is opaque keep them visible
             g.polyline(plot.map(fs, db), role=COLORS[b], width=1)

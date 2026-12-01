@@ -37,10 +37,28 @@ def lv2_dirs():
     return out
 
 
+_resolver = None
+
+
+def set_file_resolver(f):
+    """A process-wide resolver tried first by plugin_file: f(uri, name) -> path or None (e.g. a
+    board app's own models.json for a plugin without an LV2 path). None removes it. A widget asks
+    its instance first (Widget.plugin_file: the standalone ParamModel), then this"""
+    global _resolver
+    _resolver = f
+
+
 def plugin_file(uri, name, bundle=None):
-    """The path of file name in the bundle of the plugin with this URI, or None. bundle: the
-    bundle's directory name to look for on the LV2 path when zynthian's lilv world isn't loaded
-    (default: the URI's last path element + ".lv2")"""
+    """The path of file name in the bundle of the plugin with this URI, or None: the resolver set
+    with set_file_resolver, else zynthian's lilv world, else <dir>/<bundle> on the LV2 path (bundle:
+    the bundle's directory name, default the URI's last path element + ".lv2")"""
+    if _resolver is not None:
+        try:
+            r = _resolver(uri, name)
+        except Exception:
+            r = None
+        if r and os.path.isfile(r):
+            return r
     dirs = [lilv_bundle(uri)]
     bundle = bundle or (uri.rstrip("/").rsplit("/", 1)[-1].split("#")[0] + ".lv2" if uri else None)
     if bundle:
@@ -52,12 +70,23 @@ def plugin_file(uri, name, bundle=None):
 
 
 _rate = None
+_set_rate = None
+
+
+def set_sample_rate(rate):
+    """A process-wide sample rate (a standalone app's default; None removes it). A widget asks its
+    instance first (Widget.sample_rate: the standalone ParamModel), then this, then zynthian's JACK"""
+    global _set_rate
+    _set_rate = float(rate) if rate else None
 
 
 def sample_rate(default=48000.0):
-    """The audio sample rate the plugins run at: JACK's, from zynthian (zynautoconnect) when the
-    widget runs inside zynthian, else default (tests, headless). Cached once known"""
+    """The audio sample rate the plugins run at: the one set with set_sample_rate, else JACK's from
+    zynthian (zynautoconnect) when the widget runs inside zynthian (cached once known), else
+    default (tests, headless)"""
     global _rate
+    if _set_rate:
+        return _set_rate
     if _rate:
         return _rate
     ac = sys.modules.get("zynautoconnect")

@@ -11,6 +11,7 @@ an info panel for a Canvas (draw_info: name, ACTIVE / SWITCHING... from the acti
 description, the macros' meanings, info_lines() of the subclass)."""
 
 import json
+import os
 
 from zynwidgets.core import nodes as N
 from zynwidgets.core.binding import percent
@@ -34,19 +35,26 @@ def parse_models(data, port="model"):
     return models, banks
 
 
-def load_models(uri, bundle=None, port="model"):
-    """parse_models() of the bundle's models.json, or ({}, []) (cached per URI once found: zynthian's
-    lilv world may come later)"""
-    if uri in _cache:
-        return _cache[uri]
+def load_models(uri, bundle=None, port="model", path=None):
+    """parse_models() of a models.json (path, else the bundle's found by zw.plugin_file), or
+    ({}, []). Cached per file (path, mtime, port), so instances that resolve different files
+    (a host plugin and a board) keep their own catalogues; not found is not cached (zynthian's lilv
+    world may come later)"""
+    path = path or plugin_file(uri, "models.json", bundle=bundle)
+    try:
+        key = (path, os.stat(path).st_mtime_ns, port)
+    except (TypeError, OSError):
+        return ({}, [])
+    if key in _cache:
+        return _cache[key]
     res = ({}, [])
     try:
-        with open(plugin_file(uri, "models.json", bundle=bundle), encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             res = parse_models(json.load(f), port)
     except (TypeError, OSError, ValueError, KeyError, AttributeError):
         pass
     if res[0]:
-        _cache[uri] = res
+        _cache[key] = res
     return res
 
 
@@ -92,8 +100,8 @@ class ModelWidget(Widget):
     bank = state(0)
 
     def catalog(self):
-        uri = getattr(getattr(self.processor, "engine", None), "plugin_url", None) or self.plugin_uri
-        models, banks = load_models(uri, self.bundle, self.model_sym)
+        models, banks = load_models(self.plugin_uri_of(), self.bundle, self.model_sym,
+                                    path=self.plugin_file("models.json", self.bundle))
         return models, banks or self.fallback_banks or [("MODELS", range(len(self.models_from_enum())))]
 
     def banks(self):
