@@ -463,5 +463,6 @@ class StandaloneControl:
     def get_current_processor(self):
         return self.proc
 
-    def send_note(self, chan, note, vel):
+    def zw_send_note(self, chan, note, vel):
+        """The runtime's notes (DeclModel's host takes this): to the ParamModel's note()"""
         self.proc.note(chan, note, vel)

@@ -117,8 +117,8 @@ class _QtHost(Host):
     def __init__(self, model):
         self.model = model
         self.control = model.control
-        # a control may bring its own note path (zynwidgets.standalone: the ParamModel's note())
-        send = getattr(model.control, "send_note", None)
+        # a control may bring its own note path (zw_send_note; zynwidgets.standalone: the ParamModel's note())
+        send = getattr(model.control, "zw_send_note", None)
         if callable(send):
             self.send_note = send
 

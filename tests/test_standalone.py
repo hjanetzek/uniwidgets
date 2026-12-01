@@ -101,7 +101,7 @@ def test_monitors_and_notes_through_the_runtime():
     p = zs.ParamProcessor(m)
     rt, host = T.instance(W, p)
     host.control = zs.StandaloneControl(p)
-    host.send_note = host.control.send_note
+    host.send_note = host.control.zw_send_note
     m.mons["mon_model_active"] = 4.0
     host.clock.advance(1)
     rt.tick()
