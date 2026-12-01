@@ -355,3 +355,10 @@ def test_midi_report_marks_and_values():
     assert lines[0].lstrip().startswith("- Midi Through: Port-0") and "--midi 'Midi Through: Port-0'" in lines[0]
     assert lines[1].lstrip().startswith("* VMPK Output:out") and "--midi 'VMPK Output:out'" in lines[1]
     assert lines[2].split()[0] == "My" and "--midi 'My Kontrol M32: My Kontrol Keys'" in lines[2]
+
+
+def test_free_jack_name():
+    from zynwidgets.standalone.lv2 import free_name
+    assert free_name("zw_eq", {"system"}) == "zw_eq"
+    assert free_name("zw_eq", {"zw_eq"}) == "zw_eq_2"
+    assert free_name("zw_eq", {"zw_eq", "zw_eq_2"}) == "zw_eq_3"

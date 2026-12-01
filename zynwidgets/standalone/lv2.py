@@ -73,6 +73,7 @@ class Lv2Model(BaseParamModel):
         super().__init__(uri, name, ports, bundle_dir, midi_chan)
         self.jalv = jalv or os.environ.get("ZW_JALV") or "jalv"
         self.jack_name = jack_name or "zw_" + re.sub(r"\W+", "_", self.name.lower())
+        self._auto_name = jack_name is None     # a free name is picked at start (zw_x, zw_x_2, ...)
         self.monitor_hz = monitor_hz
         self.connect = connect
         self.midi = midi                    # None: no MIDI links; "" the default sources; "a,b": patterns
@@ -99,6 +100,8 @@ class Lv2Model(BaseParamModel):
             parent = os.path.dirname(os.path.abspath(self.bundle_dir))
             env["LV2_PATH"] = os.pathsep.join([parent] + [p for p in env.get("LV2_PATH", "").split(os.pathsep) if p])
         env.setdefault("QT_QPA_PLATFORM", "offscreen")     # plugins that make a QApplication
+        if self._auto_name:
+            self.jack_name = free_name(self.jack_name, jack_clients())
         cmd = (["pw-jack"] if self.pw_jack else []) + [self.jalv, "-n", self.jack_name, "-x", self.uri]
         log.info("starting %s", " ".join(cmd))
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -278,3 +281,22 @@ def midi_report(outputs, linked=(), exclude=None):
         mark = "*" if p in linked else ("-" if p not in default else " ")
         lines.append(f"  {mark} {midi_name(p):<44} --midi '{midi_name(p)}'")
     return lines
+
+
+def jack_clients():
+    """The names of the JACK / PipeWire clients that have ports now (pw-link), or an empty set"""
+    try:
+        out = subprocess.run(["pw-link", "-i", "-o"], capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return {line.split(":", 1)[0].strip() for line in out.split("\n") if ":" in line}
+
+
+def free_name(name, taken):
+    """name, or name_2, name_3 ... whichever isn't taken (a second instance of a plugin)"""
+    if name not in taken:
+        return name
+    i = 2
+    while f"{name}_{i}" in taken:
+        i += 1
+    return f"{name}_{i}"

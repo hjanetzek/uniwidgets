@@ -134,7 +134,7 @@ Third-party Tk widgets (the shim) aren't shown by the runner: it renders declara
 
 ## Several plugins, other backends
 
-One runner shows one plugin. An app with several instances (side by side, tabs), or with another
+One runner shows one plugin. Several runners can run side by side, also of the same plugin: the second gets the JACK name `zw_<name>_2`, the next `_3` (only the first keeps the plain name a qpwgraph patchbay remembers). An app with several instances (side by side, tabs), or with another
 backend than jalv (e.g. a hardware board over SysEx), uses the API directly: a `ParamModel` per
 instance and a `WidgetPage` per instance in its own QML scene ([standalone.md](standalone.md),
 with a backend skeleton).
