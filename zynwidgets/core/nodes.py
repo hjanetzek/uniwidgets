@@ -225,6 +225,26 @@ class OptionsButton(Node):
         super().__init__(label=str(label), **kw)
 
 
+HOST_TOOLS = ("native", "learn", "options")
+
+
+def drop_host_tools(node):
+    """The tree without zynthian's host buttons (Z, LEARN, OPT) and the spacer next to them, for
+    hosts without zynthian's pages, MIDI learn and options (zynwidgets.standalone): the other
+    children of their row take the width. Changes the tree in place, returns it"""
+    kids, drop = node.children, [c.kind in HOST_TOOLS for c in node.children]
+    if any(drop):
+        for i, c in enumerate(kids):
+            # a spacer that separates a run of host buttons from the rest
+            if c.kind == "spacer" and not drop[i] and ((i > 0 and drop[i - 1]) or (i + 1 < len(kids) and drop[i + 1])):
+                drop[i] = True
+                break
+        node.children = [c for c, d in zip(kids, drop) if not d]
+    for c in node.children:
+        drop_host_tools(c)
+    return node
+
+
 def Header(*children, z="Z", learn="LEARN", options="OPT", weight=1, **kw):
     """A header row: the children, then (after a gap) Z, the MIDI learn and the options toggles"""
     tools = [Spacer(weight=2), NativeButton(z, weight=5), LearnButton(learn, weight=8), OptionsButton(options, weight=6)]

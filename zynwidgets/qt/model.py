@@ -117,6 +117,10 @@ class _QtHost(Host):
     def __init__(self, model):
         self.model = model
         self.control = model.control
+        # a control may bring its own note path (zynwidgets.standalone: the ParamModel's note())
+        send = getattr(model.control, "send_note", None)
+        if callable(send):
+            self.send_note = send
 
     def collapse(self):
         if callable(self.model.collapse):
@@ -139,7 +143,7 @@ class DeclModel(QObject):
     drawn = Signal(int)
     toolChanged = Signal()
 
-    def __init__(self, decl, control, parent=None):
+    def __init__(self, decl, control, parent=None, host_tools=True):
         super().__init__(parent)
         self.decl = decl
         self.control = control
@@ -148,7 +152,7 @@ class DeclModel(QObject):
         self._nodes = NodeModel(self)
         self.stores = {}                # node id -> the shim canvas its display list is diffed onto
         self.diffs = {}
-        self.rt = Instance(decl, _QtHost(self))
+        self.rt = Instance(decl, _QtHost(self), host_tools=host_tools)
         self.stats = self.rt.stats
 
     @property

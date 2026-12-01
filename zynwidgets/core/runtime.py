@@ -86,10 +86,11 @@ _MISSING = object()
 
 class Instance:
 
-    def __init__(self, cls, host):
+    def __init__(self, cls, host, host_tools=True):
         check_api(cls)
         self.cls = cls
         self.host = host
+        self.host_tools = host_tools  # False: no Z / LEARN / OPT (nodes.drop_host_tools)
         self.w = cls()
         self.w._rt = self
         self.events = {"set": {}, "change": {}, "state": {}, "monitor": {}}
@@ -239,7 +240,8 @@ class Instance:
             root = N.Column(*root)
         if not isinstance(root, N.Node):
             raise TypeError(f"{self.cls.__name__}.build() returned {type(root).__name__}, not a zw node")
-        return self._resolve(root), rec
+        root = self._resolve(root)
+        return (root if self.host_tools else N.drop_host_tools(root)), rec
 
     def _resolve(self, node):
         """zw.auto -> the component for the controller's kind"""
