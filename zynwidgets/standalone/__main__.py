@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The runner: a plugin's zynwidgets declaration in a window, on the LV2 backend (jalv on JACK) or
+on fake values (--demo).
+
+    python -m zynwidgets.standalone <plugin URI | bundle dir> [--theme enterprise] [--size 800x480] [--demo]
+"""
+
+import argparse
+import logging
+import os
+import signal
+import sys
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="python -m zynwidgets.standalone", description=__doc__.split("\n\n")[0])
+    ap.add_argument("target", help="a plugin URI (on the LV2 path) or an LV2 bundle directory")
+    ap.add_argument("--theme", default="tk", choices=("tk", "classic", "enterprise"))
+    ap.add_argument("--size", default="800x480", help="window size WxH (default 800x480)")
+    ap.add_argument("--demo", action="store_true", help="fake values, no audio (outputs animate)")
+    ap.add_argument("--decl", help="the declaration module (default: found for the URI)")
+    ap.add_argument("--jalv", help="the jalv binary (default $ZW_JALV, else jalv; zynthian's jalv reports monitors)")
+    ap.add_argument("--no-pw-jack", action="store_true", help="run jalv without pw-jack")
+    ap.add_argument("--connect", action="store_true", help="link the plugin's audio outputs to the default sink")
+    ap.add_argument("--rate", type=float, help="the sample rate the widget assumes (default: jalv's, else 48000)")
+    ap.add_argument("--shot", help="save a PNG of the window after --quit seconds (or 2 s) and quit")
+    ap.add_argument("--quit", type=float, help="quit after this many seconds")
+    ap.add_argument("-v", "--verbose", action="store_true")
+    a = ap.parse_args(argv)
+    logging.basicConfig(level=logging.INFO if a.verbose else logging.WARNING, format="%(name)s: %(message)s")
+    w, h = (int(x) for x in a.size.lower().split("x"))
+
+    from zynwidgets import standalone as zs
+    from zynwidgets.standalone import lv2
+    from zynwidgets.standalone.generic import generic_widget
+
+    if a.demo:
+        uri, name, bdir, ports = lv2.resolve(a.target)
+        model = zs.DemoModel(uri, name, ports, bdir, rate=a.rate)
+    else:
+        model = lv2.Lv2Model.open(a.target, jalv=a.jalv, connect=a.connect,
+                                  pw_jack=False if a.no_pw_jack else None)
+        if a.rate:
+            model.rate = a.rate
+    try:
+        path = a.decl or zs.find_declaration(model.uri)
+        decl = zs.load_declaration(path) if path else None
+        if decl is None:
+            print(f"no zynwidgets declaration for {model.uri}: a generic page", file=sys.stderr)
+            decl = generic_widget(model.name, [p.symbol for p in model.ports() if not p.output])
+        return run(zs, model, decl, a.theme, (w, h), a.shot, a.quit)
+    finally:
+        model.close()
+
+
+def run(zs, model, decl, theme, size, shot=None, quit_after=None):
+    from PySide6.QtCore import QTimer, QUrl
+    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtQuick import QQuickView
+    app = QGuiApplication.instance() or QGuiApplication(sys.argv[:1])
+    ctl = zs.WidgetController(decl, model)
+    v = QQuickView()
+    zs.register_qml(v.engine())
+    v.setTitle(f"{model.name} - zynwidgets")
+    v.setResizeMode(QQuickView.SizeRootObjectToView)
+    v.resize(*size)
+    v.setInitialProperties({"controller": ctl, "theme": theme})
+    v.setSource(QUrl.fromLocalFile(str(zs.WIDGET_PAGE)))
+    if v.errors():
+        for e in v.errors():
+            print(e.toString(), file=sys.stderr)
+        return 1
+    v.show()
+    signal.signal(signal.SIGINT, lambda *_: app.quit())
+    keep = QTimer()             # lets Python see SIGINT
+    keep.start(200)
+    keep.timeout.connect(lambda: None)
+    if shot or quit_after:
+        def done():
+            if shot:
+                v.grabWindow().save(shot)
+            app.quit()
+        QTimer.singleShot(int(1000 * (quit_after or 2.0)), done)
+    r = app.exec()
+    ctl.close()
+    return r
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
+    sys.exit(main())
