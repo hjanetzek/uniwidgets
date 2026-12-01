@@ -260,3 +260,21 @@ def midi_sources(outputs, patterns="", exclude=None):
     if pats:
         return [p for p in cands if any(r.search(p) for r in pats)]
     return [p for p in cands if not _MIDI_SKIP.search(p) and not p.startswith("zw_")]
+
+
+def midi_name(port):
+    """A MIDI source port's readable name: without PipeWire's 'Midi-Bridge:' and ' (capture)'"""
+    n = port[len("Midi-Bridge:"):] if port.startswith("Midi-Bridge:") else port
+    return n[:-len(" (capture)")] if n.endswith(" (capture)") else n
+
+
+def midi_report(outputs, linked=(), exclude=None):
+    """Lines listing the MIDI sources for the runner's start: each with a --midi value that picks
+    it, marked linked (*) or left out by the default selection (-)"""
+    every = midi_sources(outputs, ".", exclude=exclude)
+    default = set(midi_sources(outputs, "", exclude=exclude))
+    lines = []
+    for p in every:
+        mark = "*" if p in linked else ("-" if p not in default else " ")
+        lines.append(f"  {mark} {midi_name(p):<44} --midi '{midi_name(p)}'")
+    return lines

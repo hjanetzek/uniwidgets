@@ -41,10 +41,11 @@ def main(argv=None):
         uri, name, bdir, ports = lv2.resolve(a.target)
         model = zs.DemoModel(uri, name, ports, bdir, rate=a.rate)
     else:
-        model = lv2.Lv2Model.open(a.target, jalv=a.jalv, connect=a.connect, midi=a.midi,
+        model = lv2.Lv2Model.open(a.target, jalv=a.jalv, connect=a.connect,
                                   pw_jack=False if a.no_pw_jack else None)
         if a.rate:
             model.rate = a.rate
+        report_midi(lv2, model, a.midi)
     try:
         path = a.decl or zs.find_declaration(model.uri)
         decl = zs.load_declaration(path) if path else None
@@ -54,6 +55,29 @@ def main(argv=None):
         return run(zs, model, decl, a.theme, (w, h), a.shot, a.quit)
     finally:
         model.close()
+
+
+def report_midi(lv2, model, midi):
+    """Link MIDI (--midi) and print the MIDI sources, each with the --midi value that picks it"""
+    import subprocess
+    import time
+    linked = []
+    if midi is not None:
+        time.sleep(0.5)                 # (jalv's ports appear)
+        linked = model.connect_midi(midi)
+    try:
+        outs = subprocess.run(["pw-link", "-o"], capture_output=True, text=True, timeout=3).stdout.split("\n")
+    except (OSError, subprocess.SubprocessError):
+        return
+    lines = lv2.midi_report(outs, linked, exclude=model.jack_name)
+    if not lines:
+        print("MIDI: no sources found (pw-link -o)", file=sys.stderr)
+        return
+    if midi is None:
+        head = "MIDI sources (none linked: --midi links the unmarked ones, --midi 'A,B' picks by name):"
+    else:
+        head = f"MIDI sources (* linked to {model.jack_name}:midi_in; - left out without a pattern):"
+    print(head, *lines, sep="\n", file=sys.stderr)
 
 
 def run(zs, model, decl, theme, size, shot=None, quit_after=None):

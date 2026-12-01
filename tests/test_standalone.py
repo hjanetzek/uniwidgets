@@ -345,3 +345,13 @@ def test_midi_sources_default_and_patterns():
     # a pattern may pick what the default leaves out
     assert midi_sources(outs, "virmidi 5-1, vmpk", exclude="zw_me") == [
         "Midi-Bridge:Virtual Raw MIDI 5-1:VirMIDI 5-1 (capture)", "Midi-Bridge:VMPK Output:out (capture)"]
+
+
+def test_midi_report_marks_and_values():
+    from zynwidgets.standalone.lv2 import midi_report
+    outs = ["Midi-Bridge:Midi Through: Port-0 (capture)", "Midi-Bridge:VMPK Output:out (capture)",
+            "Midi-Bridge:My Kontrol M32: My Kontrol Keys (capture)"]
+    lines = midi_report(outs, linked=["Midi-Bridge:VMPK Output:out (capture)"], exclude="zw_me")
+    assert lines[0].lstrip().startswith("- Midi Through: Port-0") and "--midi 'Midi Through: Port-0'" in lines[0]
+    assert lines[1].lstrip().startswith("* VMPK Output:out") and "--midi 'VMPK Output:out'" in lines[1]
+    assert lines[2].split()[0] == "My" and "--midi 'My Kontrol M32: My Kontrol Keys'" in lines[2]
