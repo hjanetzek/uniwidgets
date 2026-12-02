@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Files in a plugin's own bundle (zw.plugin_file): data a widget reads at runtime, such as the
-models.json of AMYboard's macro_osc. The bundle comes from zynthian's lilv world when the host has
+models.json of AMYX's macro_osc. The bundle comes from zynthian's lilv world when the host has
 loaded it (never built here: that takes seconds), else <dir>/<bundle> on the LV2 path."""
 
 import os

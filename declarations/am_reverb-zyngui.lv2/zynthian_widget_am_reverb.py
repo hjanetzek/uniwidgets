@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""AMYboard Reverb as a zynwidgets declaration (zynthian's Tk and Qt UIs).
+"""AMYX Reverb as a zynwidgets declaration (zynthian's Tk and Qt UIs).
 
 The plugin (https://github.com/hjanetzek/amyx/dsp/am_reverb, MIT) is the Clouds/Rings plate
 reverb (Griesinger/Dattorro, after Emilie Gillet's eurorack code): mix, time (the loop gain),

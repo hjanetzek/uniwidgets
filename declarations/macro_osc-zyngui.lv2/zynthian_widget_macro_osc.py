@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""AMYboard Macro Osc as a zynwidgets declaration (zynthian's Tk and Qt UIs).
+"""AMYX Macro Osc as a zynwidgets declaration (zynthian's Tk and Qt UIs).
 
 The plugin (https://github.com/hjanetzek/amyx/dsp/macro_osc, MIT, on Emilie Gillet's Plaits
 code) has 24 synthesis models whose three macros (harmonics, timbre, morph) mean something else
@@ -32,6 +32,7 @@ class MacroOsc(zw.ModelWidget):
     bank = zw.state(1)
     nav = zw.Nav(updown="page", leftright="group", keep_group=("bank",))
     monitor_hz = 20
+    optional = ("cv1_dest", "cv2_dest")     # only in builds with CV params (AMYX_LV2_CV_PARAMS=ON)
 
     def build(self):
         tabs = zw.TabBar(["1 MODEL", "2 MOD"], bind="page", weight=14)
@@ -46,6 +47,8 @@ class MacroOsc(zw.ModelWidget):
                            zw.Fader("morph_mod", label="MORPH MOD", fmt=zw.fixed(2, signed=True)), weight=6),
                 zw.Section("SETUP", zw.Selector("env_mode", label="ENVELOPE", cols=3),
                            zw.Stepper("bend_range", label="BEND RANGE", fmt=lambda v, z: "%d st" % v),
+                           *(zw.Selector(s, label=f"CV {i} TO", cols=3)
+                             for i, s in ((1, "cv1_dest"), (2, "cv2_dest")) if self.zctrl(s) is not None),
                            cols=1, weight=4),
                 *meters, weight=9))
         return zw.Column(

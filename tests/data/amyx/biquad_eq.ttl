@@ -54,12 +54,17 @@
     lv2:symbol "g_meters" ;
     rdfs:label "Meters" .
 
+<https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_cv>
+    a pg:Group ;
+    lv2:symbol "g_cv" ;
+    rdfs:label "CV" .
+
 <https://github.com/hjanetzek/amyx/dsp/biquad_eq>
     a lv2:Plugin, lv2:EQPlugin ;
-    doap:name "AMYboard Biquad EQ" ;
+    doap:name "AMYX Biquad EQ" ;
     rdfs:comment "4-band parametric EQ (peak/shelf/low-/high-pass per band), smoothed" ;
     doap:license <http://opensource.org/licenses/mit> ;
-    doap:maintainer [ foaf:name "AMYboard DSP" ; foaf:homepage <https://github.com/hjanetzek/amyx> ] ;
+    doap:maintainer [ foaf:name "AMYX" ; foaf:homepage <https://github.com/hjanetzek/amyx> ] ;
     lv2:minorVersion 4 ;
     lv2:microVersion 0 ;
     lv2:requiredFeature urid:map ;
@@ -309,7 +314,6 @@
         lv2:index 21 ;
         lv2:symbol "mon_in_l" ;
         lv2:name "In L" ;
-        lv2:default -60.0 ;
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
@@ -319,7 +323,6 @@
         lv2:index 22 ;
         lv2:symbol "mon_in_r" ;
         lv2:name "In R" ;
-        lv2:default -60.0 ;
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
@@ -329,7 +332,6 @@
         lv2:index 23 ;
         lv2:symbol "mon_out_l" ;
         lv2:name "Out L" ;
-        lv2:default -60.0 ;
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
@@ -339,9 +341,44 @@
         lv2:index 24 ;
         lv2:symbol "mon_out_r" ;
         lv2:name "Out R" ;
-        lv2:default -60.0 ;
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
         pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_meters>
+    ], [
+        a lv2:InputPort, lv2:CVPort ;
+        lv2:index 25 ;
+        lv2:symbol "cv_in_1" ;
+        lv2:name "CV In 1" ;
+        rdfs:comment "Volts; the plugin sees the mean over each 32-frame block, one block later (the board's CV in 1)" ;
+        lv2:minimum -10.0 ;
+        lv2:maximum 10.0 ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_cv>
+    ], [
+        a lv2:InputPort, lv2:CVPort ;
+        lv2:index 26 ;
+        lv2:symbol "cv_in_2" ;
+        lv2:name "CV In 2" ;
+        rdfs:comment "Volts; the plugin sees the mean over each 32-frame block, one block later (the board's CV in 2)" ;
+        lv2:minimum -10.0 ;
+        lv2:maximum 10.0 ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_cv>
+    ], [
+        a lv2:OutputPort, lv2:CVPort ;
+        lv2:index 27 ;
+        lv2:symbol "cv_out_1" ;
+        lv2:name "CV Out 1" ;
+        rdfs:comment "Volts, held per 32-frame block (the board's CV out 1)" ;
+        lv2:minimum -10.0 ;
+        lv2:maximum 10.0 ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_cv>
+    ], [
+        a lv2:OutputPort, lv2:CVPort ;
+        lv2:index 28 ;
+        lv2:symbol "cv_out_2" ;
+        lv2:name "CV Out 2" ;
+        rdfs:comment "Volts, held per 32-frame block (the board's CV out 2)" ;
+        lv2:minimum -10.0 ;
+        lv2:maximum 10.0 ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/biquad_eq#g_cv>
     ] .

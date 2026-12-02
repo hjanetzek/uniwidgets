@@ -39,6 +39,11 @@
     lv2:symbol "g_monitor" ;
     rdfs:label "Monitor" .
 
+<https://github.com/hjanetzek/amyx/dsp/modal_res#g_notes>
+    a pg:Group ;
+    lv2:symbol "g_notes" ;
+    rdfs:label "Notes" .
+
 <https://github.com/hjanetzek/amyx/dsp/modal_res#g_in>
     a pg:StereoGroup, pg:InputGroup ;
     lv2:symbol "g_in" ;
@@ -54,14 +59,19 @@
     lv2:symbol "g_meters" ;
     rdfs:label "Meters" .
 
+<https://github.com/hjanetzek/amyx/dsp/modal_res#g_cv>
+    a pg:Group ;
+    lv2:symbol "g_cv" ;
+    rdfs:label "CV" .
+
 <https://github.com/hjanetzek/amyx/dsp/modal_res>
     a lv2:Plugin, lv2:SimulatorPlugin ;
-    doap:name "AMYboard Modal Resonator" ;
-    rdfs:comment "modal/string resonator, 6 models, polyphony 1/2/4 (code by Emilie Gillet, MIT); 48 kHz native, forced_48k at 44.1 kHz; latency 16 frames" ;
+    doap:name "AMYX Modal Resonator" ;
+    rdfs:comment "modal/string resonator, 6 models, polyphony 1/2/4 (code by Emilie Gillet, MIT); runs at the host's rate (48 or 44.1 kHz); latency 16 frames" ;
     doap:license <http://opensource.org/licenses/mit> ;
-    doap:maintainer [ foaf:name "AMYboard DSP" ; foaf:homepage <https://github.com/hjanetzek/amyx> ] ;
+    doap:maintainer [ foaf:name "AMYX" ; foaf:homepage <https://github.com/hjanetzek/amyx> ] ;
     lv2:minorVersion 2 ;
-    lv2:microVersion 0 ;
+    lv2:microVersion 200 ;
     lv2:requiredFeature urid:map ;
     lv2:optionalFeature lv2:hardRTCapable, opts:options, work:schedule ;
     opts:supportedOption bufsz:maxBlockLength ;
@@ -282,7 +292,6 @@
         lv2:index 19 ;
         lv2:symbol "mon_model_active" ;
         lv2:name "Act. Model" ;
-        lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 5.0 ;
         pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_monitor> ;
@@ -298,7 +307,6 @@
         lv2:index 20 ;
         lv2:symbol "mon_in_l" ;
         lv2:name "In L" ;
-        lv2:default -60.0 ;
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
@@ -308,7 +316,6 @@
         lv2:index 21 ;
         lv2:symbol "mon_in_r" ;
         lv2:name "In R" ;
-        lv2:default -60.0 ;
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
@@ -318,7 +325,6 @@
         lv2:index 22 ;
         lv2:symbol "mon_out_l" ;
         lv2:name "Out L" ;
-        lv2:default -60.0 ;
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
@@ -328,7 +334,6 @@
         lv2:index 23 ;
         lv2:symbol "mon_out_r" ;
         lv2:name "Out R" ;
-        lv2:default -60.0 ;
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
@@ -343,4 +348,53 @@
         lv2:minimum 0.0 ;
         lv2:maximum 4096.0 ;
         units:unit units:frame
+    ], [
+        a lv2:InputPort, lv2:CVPort ;
+        lv2:index 25 ;
+        lv2:symbol "cv_in_1" ;
+        lv2:name "CV In 1" ;
+        rdfs:comment "Volts; the plugin sees the mean over each 32-frame block, one block later (the board's CV in 1)" ;
+        lv2:minimum -10.0 ;
+        lv2:maximum 10.0 ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_cv>
+    ], [
+        a lv2:InputPort, lv2:CVPort ;
+        lv2:index 26 ;
+        lv2:symbol "cv_in_2" ;
+        lv2:name "CV In 2" ;
+        rdfs:comment "Volts; the plugin sees the mean over each 32-frame block, one block later (the board's CV in 2)" ;
+        lv2:minimum -10.0 ;
+        lv2:maximum 10.0 ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_cv>
+    ], [
+        a lv2:OutputPort, lv2:CVPort ;
+        lv2:index 27 ;
+        lv2:symbol "cv_out_1" ;
+        lv2:name "CV Out 1" ;
+        rdfs:comment "Volts, held per 32-frame block (the board's CV out 1)" ;
+        lv2:minimum -10.0 ;
+        lv2:maximum 10.0 ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_cv>
+    ], [
+        a lv2:OutputPort, lv2:CVPort ;
+        lv2:index 28 ;
+        lv2:symbol "cv_out_2" ;
+        lv2:name "CV Out 2" ;
+        rdfs:comment "Volts, held per 32-frame block (the board's CV out 2)" ;
+        lv2:minimum -10.0 ;
+        lv2:maximum 10.0 ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_cv>
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 29 ;
+        lv2:symbol "note_mode" ;
+        lv2:name "Note Mode" ;
+        rdfs:comment "Mono: the newest held note sets the pitch (the module). Poly: every note-on strums a voice of its own (with polyphony 2/4), its velocity setting the internal exciter's level." ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_notes> ;
+        lv2:portProperty lv2:integer, lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "Mono" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "Poly" ; rdf:value 1 ] 
     ] .

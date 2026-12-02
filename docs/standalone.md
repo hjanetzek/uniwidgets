@@ -44,7 +44,7 @@ class PortInfo:
 
 class ParamModel(Protocol):
     uri: str                        # the plugin URI (declaration lookup, zw.ModelWidget's catalogue)
-    name: str                       # a display name ("AMYboard Macro Osc")
+    name: str                       # a display name ("AMYX Macro Osc")
     bundle_dir: str | None          # the plugin's bundle directory, or None (no files)
     midi_chan: int                  # 0..15, the channel declarations' note() uses by default
 
@@ -224,7 +224,7 @@ Declarations ask their own instance:
   `zw.set_file_resolver(f)` (`f(uri, name) -> path | None`, process-wide fallback), else zynthian's
   lilv world, else the LV2 path.
 - `zw.sample_rate()` and `zw.plugin_file(uri, name)` stay for older declarations (the fallbacks
-  above, without the instance). The AMYboard declarations use the per-instance methods;
+  above, without the instance). The AMYX declarations use the per-instance methods;
   `zw.ModelWidget` reads `models.json` through `self.plugin_file()` (cached per file path, so a
   host and a board instance of the same plugin may have different catalogues).
 

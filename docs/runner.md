@@ -44,12 +44,12 @@ uv run --with PySide6 python -m zynwidgets.standalone https://github.com/hjanetz
 - The window shows the declaration found for the plugin (below); the plugin's audio outputs are
   linked to the default output with `--connect`, else connect it in your patchbay (qpwgraph,
   Helvum, Carla, ...). `--midi` links your keyboards and MIDI apps to the plugin's MIDI input
-  (`zw_<name>:midi_in`, e.g. `zw_amyboard_macro_oscillator:midi_in`), or link them yourself.
+  (`zw_<name>:midi_in`, e.g. `zw_amyx_macro_oscillator:midi_in`), or link them yourself.
 - At start the runner prints the MIDI sources it found, each with the `--midi` value that picks
   it (`*` linked, `-` left out by `--midi` without a value), so you can copy the option:
 
   ```
-  MIDI sources (* linked to zw_amyboard_modal_resonator:midi_in; - left out without a pattern):
+  MIDI sources (* linked to zw_amyx_modal_resonator:midi_in; - left out without a pattern):
     - Virtual Raw MIDI 5-1:VirMIDI 5-1             --midi 'Virtual Raw MIDI 5-1:VirMIDI 5-1'
     * My Kontrol M32: My Kontrol Keys              --midi 'My Kontrol M32: My Kontrol Keys'
     * VMPK Output:out                              --midi 'VMPK Output:out'

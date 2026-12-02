@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""AMYboard Biquad EQ as a zynwidgets declaration (zynthian's Tk and Qt UIs).
+"""AMYX Biquad EQ as a zynwidgets declaration (zynthian's Tk and Qt UIs).
 
 The plugin (https://github.com/hjanetzek/amyx/dsp/biquad_eq, MIT) is a 4-band RBJ EQ: per
 band a type (peak, low/high shelf, low/high pass), freq, gain and Q, then the output gain. The

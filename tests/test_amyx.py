@@ -1,4 +1,4 @@
-"""The AMYboard declarations (biquad_eq, macro_osc, modal_res, am_reverb) on fake processors from the plugins'
+"""The AMYX declarations (biquad_eq, macro_osc, modal_res, am_reverb) on fake processors from the plugins'
 TTLs: the EQ response against a direct RBJ computation, handles, the model browser (models.json
 found on the LV2 path, relabelling, the switching state), the reverb's decay, zw.plugin_file."""
 
@@ -16,7 +16,7 @@ from zynwidgets.core.gestures import Pointer
 
 from test_declarations import load
 
-DATA = Path(__file__).resolve().parent / "data" / "amyboard"
+DATA = Path(__file__).resolve().parent / "data" / "amyx"
 URI = "https://github.com/hjanetzek/amyx/dsp/"
 
 
@@ -165,7 +165,8 @@ def test_macro_osc_browser_relabel_switching(mo):
     rt.w.page = 1
     rt.tick()
     assert {n.props.get("sym") for n in rt.nodes if n.props.get("sym")} == {"fm_amount", "timbre_mod", "morph_mod",
-                                                                           "env_mode", "bend_range"}
+                                                                           "env_mode", "bend_range",
+                                                                           "cv1_dest", "cv2_dest"}   # (a CV build)
 
 
 def test_macro_osc_old_models_json(mo, monkeypatch):
@@ -280,7 +281,7 @@ def test_modal_res_page2(mr):
     rt.w.page = 1
     rt.tick()
     assert {n.props.get("sym") for n in rt.nodes if n.props.get("sym") and n.kind != "meter"} == {
-        "polyphony", "stereo", "chord", "coarse", "bend_range", "input_gain", "level", "exciter", "strum"}
+        "polyphony", "note_mode", "stereo", "chord", "coarse", "bend_range", "input_gain", "level", "exciter", "strum"}
     chord = next(n for n in rt.nodes if n.props.get("sym") == "chord")
     assert chord.props["options"] == ["Oct", "5th", "sus4", "min", "min7", "min9", "min11", "6/9", "maj9", "maj7",
                                       "maj"]          # the TTL's labels, apart when upper-cased
@@ -325,7 +326,7 @@ def test_modal_res_strum_hint_follows_the_midi_routing(mr):
     """The Notes hint warns only when the chain routes no MIDI to the effect (Widget.midi_fed)"""
     decl, mod = mr
     p = proc("modal_res")
-    p.engine.jackname = "AMYboard_Modal_Resonator-01"
+    p.engine.jackname = "AMYX_Modal_Resonator-01"
     rt, host = T.instance(decl, p, size=(800, 480))
     z = p.controllers_dict
 

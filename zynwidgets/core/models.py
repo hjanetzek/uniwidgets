@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """zw.ModelWidget: a base for widgets of plugins with selectable models whose macros mean something
-else per model (AMYboard's macro_osc and modal_res). The models come from models.json in the
+else per model (AMYX's macro_osc and modal_res). The models come from models.json in the
 plugin's bundle (zw.plugin_file): models with their bank, name, short name, description and per
 macro {"short", "text"} (older files: a plain string), and the banks ({"id", "name", "first",
 "count"}). Without it: the model enum's labels, the generic macro names, fallback_banks.

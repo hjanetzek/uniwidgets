@@ -15,7 +15,7 @@ from zynwidgets import standalone as zs
 from zynwidgets import testing as T
 from zynwidgets.standalone import lv2
 
-DATA = Path(__file__).resolve().parent / "data" / "amyboard"
+DATA = Path(__file__).resolve().parent / "data" / "amyx"
 URI = "https://github.com/hjanetzek/amyx/dsp/"
 
 

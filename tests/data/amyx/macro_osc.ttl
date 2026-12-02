@@ -49,14 +49,19 @@
     lv2:symbol "g_meters" ;
     rdfs:label "Meters" .
 
+<https://github.com/hjanetzek/amyx/dsp/macro_osc#g_cv>
+    a pg:Group ;
+    lv2:symbol "g_cv" ;
+    rdfs:label "CV" .
+
 <https://github.com/hjanetzek/amyx/dsp/macro_osc>
     a lv2:Plugin, lv2:InstrumentPlugin ;
-    doap:name "AMYboard Macro Oscillator" ;
+    doap:name "AMYX Macro Oscillator" ;
     rdfs:comment "macro oscillator, 24 models (code by Emilie Gillet, MIT); 48 kHz native, forced_48k at 44.1 kHz; latency 16 frames" ;
     doap:license <http://opensource.org/licenses/mit> ;
-    doap:maintainer [ foaf:name "AMYboard DSP" ; foaf:homepage <https://github.com/hjanetzek/amyx> ] ;
+    doap:maintainer [ foaf:name "AMYX" ; foaf:homepage <https://github.com/hjanetzek/amyx> ] ;
     lv2:minorVersion 2 ;
-    lv2:microVersion 0 ;
+    lv2:microVersion 1 ;
     lv2:requiredFeature urid:map ;
     lv2:optionalFeature lv2:hardRTCapable, opts:options, work:schedule ;
     opts:supportedOption bufsz:maxBlockLength ;
@@ -248,7 +253,6 @@
         lv2:index 16 ;
         lv2:symbol "mon_model_active" ;
         lv2:name "Act. Model" ;
-        lv2:default 8.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 23.0 ;
         pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_monitor> ;
@@ -282,7 +286,6 @@
         lv2:index 17 ;
         lv2:symbol "mon_out_l" ;
         lv2:name "Out L" ;
-        lv2:default -60.0 ;
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
@@ -292,7 +295,6 @@
         lv2:index 18 ;
         lv2:symbol "mon_out_r" ;
         lv2:name "Out R" ;
-        lv2:default -60.0 ;
         lv2:minimum -60.0 ;
         lv2:maximum 6.0 ;
         units:unit units:db ;
@@ -307,4 +309,74 @@
         lv2:minimum 0.0 ;
         lv2:maximum 4096.0 ;
         units:unit units:frame
+    ], [
+        a lv2:InputPort, lv2:CVPort ;
+        lv2:index 20 ;
+        lv2:symbol "cv_in_1" ;
+        lv2:name "CV In 1" ;
+        rdfs:comment "Volts; the plugin sees the mean over each 32-frame block, one block later (the board's CV in 1)" ;
+        lv2:minimum -10.0 ;
+        lv2:maximum 10.0 ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_cv>
+    ], [
+        a lv2:InputPort, lv2:CVPort ;
+        lv2:index 21 ;
+        lv2:symbol "cv_in_2" ;
+        lv2:name "CV In 2" ;
+        rdfs:comment "Volts; the plugin sees the mean over each 32-frame block, one block later (the board's CV in 2)" ;
+        lv2:minimum -10.0 ;
+        lv2:maximum 10.0 ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_cv>
+    ], [
+        a lv2:OutputPort, lv2:CVPort ;
+        lv2:index 22 ;
+        lv2:symbol "cv_out_1" ;
+        lv2:name "CV Out 1" ;
+        rdfs:comment "Volts, held per 32-frame block (the board's CV out 1)" ;
+        lv2:minimum -10.0 ;
+        lv2:maximum 10.0 ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_cv>
+    ], [
+        a lv2:OutputPort, lv2:CVPort ;
+        lv2:index 23 ;
+        lv2:symbol "cv_out_2" ;
+        lv2:name "CV Out 2" ;
+        rdfs:comment "Volts, held per 32-frame block (the board's CV out 2)" ;
+        lv2:minimum -10.0 ;
+        lv2:maximum 10.0 ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_cv>
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 24 ;
+        lv2:symbol "cv1_dest" ;
+        lv2:name "CV1 Dest" ;
+        rdfs:comment "Destination of cv_in_1: off, timbre, morph, FM (1 V/oct), harmonics or level; +-5 V = the full range. Timbre/morph/FM CV replaces the envelope modulation, scaled by timbre_mod/morph_mod/fm_amount." ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 5.0 ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_setup> ;
+        lv2:portProperty lv2:integer, lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "Off" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "Timbre" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "Morph" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "FM" ; rdf:value 3 ] ;
+        lv2:scalePoint [ rdfs:label "Harmonics" ; rdf:value 4 ] ;
+        lv2:scalePoint [ rdfs:label "Level" ; rdf:value 5 ] 
+    ], [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 25 ;
+        lv2:symbol "cv2_dest" ;
+        lv2:name "CV2 Dest" ;
+        rdfs:comment "Destination of cv_in_2, as cv1_dest." ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 5.0 ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_setup> ;
+        lv2:portProperty lv2:integer, lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "Off" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "Timbre" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "Morph" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "FM" ; rdf:value 3 ] ;
+        lv2:scalePoint [ rdfs:label "Harmonics" ; rdf:value 4 ] ;
+        lv2:scalePoint [ rdfs:label "Level" ; rdf:value 5 ] 
     ] .

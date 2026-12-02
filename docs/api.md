@@ -55,7 +55,7 @@ returns its path or None: the instance's own file first (zynwidgets.standalone: 
 `plugin_file`), else `zw.plugin_file(uri, name, bundle)`: a resolver set with `zw.set_file_resolver(f)`
 (`f(uri, name) -> path or None`, process-wide), zynthian's lilv world when the host has loaded it,
 else `<dir>/<bundle>` on the LV2 path (`LV2_PATH`, then the usual directories; `bundle` defaults to the
-URI's last element + `.lv2`). Read it in the declaration and fall back when it is missing (AMYboard
+URI's last element + `.lv2`). Read it in the declaration and fall back when it is missing (AMYX
 Macro Osc: `models.json`).
 
 Plugins with selectable models whose macros mean something else per model (API 0.3): derive
@@ -68,7 +68,7 @@ buttons, or with `tabs=False` every bank under its name), `macro_faders()` (labe
 `model_stepper()` (vertical, wrapping), `draw_info` for a `Canvas` (name, ACTIVE / SWITCHING... from
 the active-model monitor, description, macro meanings, then `info_lines(model)` -> [(text, role)]).
 Helpers: `zw.load_models(uri, bundle)`, `zw.parse_models(data)`, `zw.short_label`, `zw.wrap_text`.
-AMYboard Macro Osc and Modal Res use it.
+AMYX Macro Osc and Modal Res use it.
 
 The sample rate the plugin runs at (for curves computed in the declaration, e.g. filter responses):
 `self.sample_rate(default=48000.0)` (API 0.4): the instance's (zynwidgets.standalone: the

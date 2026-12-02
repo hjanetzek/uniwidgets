@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""AMYboard Modal Res as a zynwidgets declaration (zynthian's Tk and Qt UIs).
+"""AMYX Modal Res as a zynwidgets declaration (zynthian's Tk and Qt UIs).
 
 The plugin (https://github.com/hjanetzek/amyx/dsp/modal_res, MIT, on Emilie Gillet's Rings
 code) is a modal / string resonator with six models whose four macros (structure, brightness,
@@ -42,6 +42,7 @@ def caseless(labels):
 
 
 class ModalRes(zw.ModelWidget):
+    optional = ("note_mode",)               # (plugin builds since 2026-12)
     title = "MODAL RES"
     plugin_uri = PLUGIN_URI
     bundle = "modal_res.lv2"
@@ -91,6 +92,8 @@ class ModalRes(zw.ModelWidget):
         if self.page == 1:
             return zw.Column(head, zw.Row(
                 zw.Column(zw.Section("VOICES", zw.Selector("polyphony", label="POLYPHONY", cols=3),
+                                     *([zw.Selector("note_mode", label="NOTES", cols=2)]
+                                       if self.zctrl("note_mode") is not None else []),
                                      zw.Selector("stereo", label="STEREO", cols=3), cols=1, weight=2),
                           zw.Section("CHORD", zw.Selector("chord", options=caseless(self.chords()), values=list(range(11)),
                                                           label="SYMP. Q ONLY", cols=4),
