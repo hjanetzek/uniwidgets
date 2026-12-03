@@ -66,9 +66,21 @@ def nearest(values, v):
     return min(range(len(values)), key=lambda n: abs(values[n] - v)) if values else -1
 
 
-def fraction(z):
+def is_log(z):
+    return bool(getattr(z, "is_logarithmic", False))
+
+
+def to_fraction(z, v):
+    """A value's position 0..1 on the controller's travel: linear, or for a logarithmic
+    controller zynthian's own taper (its control screen, XY pad, nudge, MIDI CC):
+    f = log10(1 + 9 (v - lo) / (hi - lo))"""
     lo, hi = limits(z)
-    return clamp((value(z, lo) - lo) / (hi - lo), 0.0, 1.0)
+    x = clamp((float(v) - lo) / (hi - lo), 0.0, 1.0)
+    return math.log10(1.0 + 9.0 * x) if is_log(z) else x
+
+
+def fraction(z):
+    return to_fraction(z, value(z, limits(z)[0]))
 
 
 def text(z, fmt=None):
@@ -97,7 +109,10 @@ def text(z, fmt=None):
 
 def from_fraction(z, f, steps=None):
     lo, hi = limits(z)
-    v = lo + clamp(float(f), 0.0, 1.0) * (hi - lo)
+    f = clamp(float(f), 0.0, 1.0)
+    if is_log(z):
+        f = (10.0 ** f - 1.0) / 9.0
+    v = lo + f * (hi - lo)
     if steps:
         v = steps[nearest(steps, v)]
     elif getattr(z, "is_integer", False):
