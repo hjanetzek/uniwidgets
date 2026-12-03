@@ -7,7 +7,8 @@ at SLIDE); a velocity above 100 is an accent.</p>
 <li><b>1 FILTER:</b> the cutoff over time after a note (C3, where key tracking adds nothing; without the
 modulator): the plain note filled, an accented one as a thin line (louder envelope, the 303's short decay of at
 most 0.2 s, and the accent sweep). The dashed line and the CUT handle are the cutoff: drag the handle up/down,
-double tap for the default. PEAK: the plain note's highest cutoff (the plugin stops at 16 kHz).
+double tap for the default. PEAK: the plain note's highest cutoff (the plugin stops at 16 kHz). NOW (0.3+): the
+cutoff the filter has right now, with the envelopes, accent, key tracking and modulator.
 <b>FILTER:</b> CUTOFF, RESO, the model (POLIVOKS 12 dB SVF or DIODE ladder) and BP / LP.
 <b>FILTER ENV:</b> ENV (the amount in octaves), ATTACK, DECAY, KEYTRK. <b>ACCENT:</b> AMOUNT, SWEEP, SLIDE (the
 glide time).</li>
@@ -16,10 +17,12 @@ triangle) shows in VCO mode, WAVE POS in WAVE mode. FM LEVEL and FM RATIO modula
 <b>MIX:</b> SUB (one octave down, square), NOISE. <b>SWARM:</b> DETUNE (0: off), RATE, MIX and BBD / UNISON.
 <b>DRIVE:</b> DRIVE, TONE, PRE / POST (before or after the filter) and the curve (SOFT, HARD, FOLD).</li>
 <li><b>3 AMP/MOD:</b> <b>AMP:</b> ATTACK, DECAY (GATE at the bottom: the level holds while a key is down), LEVEL,
-PAN. <b>PITCH ENV:</b> ENV (depth in semitones), DECAY, BEND (the pitch bend range). <b>MOD:</b> DEPTH, WAVE,
+PAN (LEVEL: dB, OFF at the bottom). <b>PITCH ENV:</b> ENV (depth in semitones), DECAY, BEND (the pitch bend range). <b>MOD:</b> DEPTH, WAVE,
 TO (pitch, cutoff, drive, or the wave position in WAVE mode / the FM level otherwise) and SYNC. <b>MOD RATE:</b>
 RATE in Hz when SYNC is FREE, DIV (a note length at the host's tempo) when TEMPO.</li>
-<li><b>OUT:</b> the peak levels (L, R), -60 to +6 dBFS.</li>
+<li><b>Right:</b> ACCENT, SLIDE and GATE light while the playing note is accented, slides or is held (0.3+);
+OUT: the peak levels (L, R), -60 to +6 dBFS; ENV: the amp envelope (0.3+). With bazz_voice 0.2 only the OUT
+meters show.</li>
 <li>A section is an encoder group: touch a control to select it, the four knobs drive it.
 <b>Up/down:</b> page. <b>Left/right:</b> group. <b>Z:</b> zynthian's own controller pages.</li>
 <li><b>LEARN:</b> while lit, touch a control to MIDI learn it. <b>OPT:</b> while lit, touch a control for its options. Tap again (or BACK) to leave.</li>

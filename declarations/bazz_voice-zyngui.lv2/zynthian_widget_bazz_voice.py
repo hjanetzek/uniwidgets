@@ -9,7 +9,12 @@ plugin is under its own (LXR02 Open, non-commercial) licence.
 
 Pages: 1 FILTER (the cutoff's envelope over time, for a plain and an accented note, with the
 filter, its envelope and the accent), 2 OSC (oscillator: the mode's own control, FM, mix, swarm,
-drive), 3 AMP/MOD (amp, pitch envelope, modulator; its rate follows Free / Tempo).
+drive), 3 AMP/MOD (amp, pitch envelope, modulator; its rate follows Free / Tempo). On the right:
+the ACCENT / SLIDE / GATE lamps, the out meters and the amp envelope; on the plot the cutoff now.
+
+bazz_voice 0.3 has level in dB, env_cv in semitones and the mon_* outputs (lamps, amp env, live
+cutoff); with a 0.2 build (level and env_cv in %, no such outputs, told by level's range) the
+widget converts the % as the plugin did and shows only the out meters.
 
 The envelope view follows the plugin's control-rate maths (bazz_dsp.c: the filter envelope rises
 towards 1.25 and stops at 1, then decays exponentially, 0.2 s at most when accented; the accent
@@ -29,7 +34,11 @@ FC_MIN, FC_MAX = 2.0 ** 4.3, 16000.0     # the plugin clamps the filter's cutoff
 SWEEP_TAU = 0.6                           # s: the accent sweep's decay
 ACC_DEC_MAX = 0.2                         # s: the accented filter decay ("the 303's short decay")
 SPANS = (0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0)
-GATE_MAX = 0.015 * 330.0 ** 0.02          # vca_env up to here (the knob's bottom 2 %): the VCA follows the gate
+GATE_MAX = 0.0168446                      # s: vca_env up to here (the bottom 2 % of its log travel): the VCA follows the gate
+LEVEL_OFF = -60.0                         # dB: level at its bottom (0.3+) is off
+# 0.3+ outputs: the note's state lamps (label, monitor, role) and the live values
+LAMPS = (("ACCENT", "mon_accent_on", "warning"), ("SLIDE", "mon_slide_on", "play"), ("GATE", "mon_gate_on", "active"))
+MON_AMP, MON_CUTOFF = "mon_amp_env", "mon_cutoff_now"
 PAGES = ["1 FILTER", "2 OSC", "3 AMP/MOD"]
 
 
@@ -55,8 +64,26 @@ def fmt_pan(v, z=None):
     return "C" if abs(v) < 0.5 else f"{'L' if v < 0 else 'R'}{abs(v):.0f}"
 
 
+def in_db(z):
+    """bazz_voice 0.3+ has level in dB (-60..+1.94), 0.2 in % (0..100)"""
+    try:
+        return float(z.value_min) < 0
+    except (AttributeError, TypeError, ValueError):
+        return False
+
+
+def in_st(z):
+    """bazz_voice 0.3+ has env_cv in semitones (0..48), 0.2 in % (0..100)"""
+    try:
+        return float(z.value_max) <= 48.0
+    except (AttributeError, TypeError, ValueError):
+        return False
+
+
 def fmt_level(v, z=None):
-    """level % -> dB (the plugin's gain: 1.25 x (v/100)^2)"""
+    """0.3+: dB (-60: OFF); 0.2: % -> dB (the plugin's gain 1.25 x (v/100)^2)"""
+    if in_db(z):
+        return "OFF" if v <= LEVEL_OFF else f"{v:+.1f} dB"
     return "-inf" if v <= 0 else f"{20 * math.log10(1.25 * v * v * 1e-4):+.1f} dB"
 
 
@@ -65,8 +92,8 @@ def fmt_vca_env(v, z=None):
 
 
 def fmt_env_cv(v, z=None):
-    """pitch env depth % -> semitones (square taper, 0..48 st)"""
-    return f"{48 * v * v * 1e-4:.1f} st"
+    """the pitch env depth: 0.3+ in semitones; 0.2: % -> semitones (square taper, 0..48 st)"""
+    return f"{v:.1f} st" if in_st(z) else f"{48 * v * v * 1e-4:.1f} st"
 
 
 def fmt_bend(v, z=None):
@@ -113,19 +140,46 @@ class BazzVoice(zw.Widget):
     page = zw.state(0)
     nav = zw.Nav(updown="page", leftright="group")
     monitor_hz = 15
+    optional = tuple(m for _, m, _ in LAMPS) + (MON_AMP, MON_CUTOFF)     # bazz_voice 0.3+
+
+    def live(self):
+        """The plugin has the 0.3 outputs (lamps, amp env, live cutoff): told by level in dB"""
+        return in_db(self.zctrl("level"))
+
+    def side(self):
+        """Right: the note's lamps (0.3+) over the out meters and the amp envelope (0.3+)"""
+        meters = [zw.Meter("mon_out_l", lo=-60, hi=6, label="OUT", weight=1),
+                  zw.Meter("mon_out_r", lo=-60, hi=6, label=" ", weight=1)]
+        if not self.live():
+            return zw.Row(*meters, gap=2, weight=0.9)
+        meters.append(zw.Meter(MON_AMP, lo=0, hi=1, label="ENV", weight=1))
+        return zw.Column(zw.Canvas(self.draw_lamps, fps=20, weight=1.1), zw.Row(*meters, gap=2, weight=3), weight=1.4)
+
+    def draw_lamps(self, g, node):
+        _, _, w, h = node.rect
+        n, gap = len(LAMPS), 3 * g.scale
+        lh = (h - gap * (n - 1)) / n
+        for i, (label, mon, role) in enumerate(LAMPS):
+            on = self.monitor(mon, 0.0) >= 0.5
+            y = i * (lh + gap)
+            if on:
+                g.rect(1, y, w - 2, lh, role=role, radius=4 * g.scale)
+            else:       # off: a neutral outline (panel is the background in some themes)
+                g.rect(1, y, w - 2, lh, role="panel", radius=4 * g.scale)
+                g.polyline([1, y, w - 1, y, w - 1, y + lh, 1, y + lh, 1, y], role="text_off", width=1)
+            g.text(w / 2, y + lh / 2, label, role="background" if on else "text_off", size=0.7, anchor="center",
+                   bold=on)
 
     def build(self):
         head = zw.Header(zw.Label(["BAZZ ", ("VOICE", "select")], weight=12),
                          zw.TabBar(PAGES, bind="page", weight=30))
-        meters = [zw.Meter("mon_out_l", lo=-60, hi=6, label="OUT", weight=0.45),
-                  zw.Meter("mon_out_r", lo=-60, hi=6, label=" ", weight=0.45)]
         if self.page == 1:
             body = self.osc_page()
         elif self.page == 2:
             body = self.amp_mod_page()
         else:
             body = self.filter_page()
-        return zw.Column(head, zw.Row(body, *meters, weight=10))
+        return zw.Column(head, zw.Row(body, self.side(), weight=10))
 
     # 1 FILTER
 
@@ -173,6 +227,12 @@ class BazzVoice(zw.Widget):
             ya = [cutoff_at(x * T, cutoff, env, atk, dec, acc, sweep, accent=True) for x in xs]
             g.polyline(plot.map(xs, ya), role="group_4", width=1)
         g.polyline(plot.map(xs, ys), role="line", width=2)
+        if self.live():         # 0.3+: the cutoff now (envelopes, accent, key tracking, modulator)
+            now = min(max(self.monitor(MON_CUTOFF, cutoff), 20.0), 20000.0)
+            yn = plot.px(0, now)[1]
+            g.line(0, yn, w, yn, role="warning", width=1)
+            g.ellipse(w - 8 * g.scale, yn, 5 * g.scale, 5 * g.scale, role="warning")
+            g.text(w - 16 * g.scale, yn - 2, f"NOW {fmt_hz(now)}", role="warning", size=0.65, anchor="se")
         line = 14 * g.scale
         g.text(w - 6, 4, f"PEAK {fmt_hz(peak(cutoff, env))}", role="line", size=0.8, anchor="ne", bold=True)
         if acc > 0:

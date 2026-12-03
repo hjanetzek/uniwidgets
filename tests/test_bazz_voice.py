@@ -22,8 +22,9 @@ def bz():
     return decl, mod
 
 
-def proc():
-    return T.processor_from_ports("bazz_voice", T.ttl_ports(DATA / "bazz_voice.ttl"), uri=URI)
+def proc(ttl="bazz_voice.ttl"):
+    """bazz_voice.ttl: 0.3 (level dB, env_cv semitones, the mon_* outputs); bazz_voice_0.2.ttl: 0.2"""
+    return T.processor_from_ports("bazz_voice", T.ttl_ports(DATA / ttl), uri=URI)
 
 
 def rebuild(rt, host):
@@ -121,10 +122,16 @@ def test_pages_and_groups(bz):
 
 def test_formatters(bz):
     _, mod = bz
-    assert mod.fmt_vca_env(0.015) == "GATE" and mod.fmt_vca_env(0.0168) == "GATE"
-    assert mod.fmt_vca_env(0.02) == "20 ms" and mod.fmt_vca_env(2.5) == "2.50 s"
-    assert mod.fmt_level(80) == "-1.9 dB" and mod.fmt_level(0) == "-inf"
-    assert mod.fmt_env_cv(100) == "48.0 st" and mod.fmt_env_cv(50) == "12.0 st"
+    assert mod.fmt_vca_env(0.015) == "GATE" and mod.fmt_vca_env(0.0168446) == "GATE"
+    assert mod.fmt_vca_env(0.0169) == "17 ms" and mod.fmt_vca_env(2.5) == "2.50 s"
+    new, old = proc().controllers_dict, proc("bazz_voice_0.2.ttl").controllers_dict
+    # 0.3: the plugin's own units
+    assert mod.fmt_level(-1.9382, new["level"]) == "-1.9 dB" and mod.fmt_level(-60, new["level"]) == "OFF"
+    assert mod.fmt_level(0, new["level"]) == "+0.0 dB"
+    assert mod.fmt_env_cv(12, new["env_cv"]) == "12.0 st" and mod.fmt_env_cv(48, new["env_cv"]) == "48.0 st"
+    # 0.2: % converted as the plugin did
+    assert mod.fmt_level(80, old["level"]) == "-1.9 dB" and mod.fmt_level(0, old["level"]) == "-inf"
+    assert mod.fmt_env_cv(100, old["env_cv"]) == "48.0 st" and mod.fmt_env_cv(50, old["env_cv"]) == "12.0 st"
     assert mod.fmt_pan(0.2) == "C" and mod.fmt_pan(-40) == "L40" and mod.fmt_pan(100) == "R100"
     assert mod.fmt_hz(279.5) == "280" and mod.fmt_hz(17644) == "17.64k" and mod.fmt_hz(0.21) == "0.21"
     assert mod.fmt_s(0.0005) == "0.5 ms" and mod.fmt_s(0.098) == "98 ms"
@@ -149,8 +156,46 @@ def test_cutoff_handle_and_curve(bz):
     assert any(t and t.startswith("PEAK 8.") for t in texts)               # 1 kHz + 3 oct
 
 
-def test_zw_check():
+def test_live_outputs(bz):
+    """0.3: the lamps, the amp env meter and the live cutoff follow the plugin's outputs"""
+    decl, mod = bz
+    p = proc()
+    rt, host = T.instance(decl, p, size=(800, 480))
+    meters = [n.props["monitor"] for n in rt.nodes if n.kind == "meter"]
+    assert meters == ["mon_out_l", "mon_out_r", "mon_amp_env"]
+    lamps = next(n for n in rt.nodes if n.kind == "canvas")
+    plot = next(n for n in rt.nodes if n.kind == "plot")
+
+    def texts(n):
+        return [dict(st).get("text") for op, _, st in rt.drawings[n.id] if op == "text"]
+
+    def roles(n):
+        return [dict(st).get("color") for op, _, st in rt.drawings[n.id] if op == "rect"]
+
+    assert texts(lamps) == ["ACCENT", "SLIDE", "GATE"] and roles(lamps) == ["panel"] * 3
+    mons = p.engine.monitors
+    mons.update(mon_accent_on=1, mon_gate_on=1, mon_slide_on=0, mon_amp_env=0.7, mon_cutoff_now=2500.0)
+    rebuild(rt, host)
+    assert roles(lamps) == ["warning", "panel", "active"]
+    assert any(t == "NOW 2.50k" for t in texts(plot))
+    mons.update(mon_accent_on=0, mon_gate_on=0, mon_slide_on=1, mon_cutoff_now=300.0)
+    rebuild(rt, host)
+    assert roles(lamps) == ["panel", "play", "panel"] and "NOW 300" in texts(plot)
+
+
+def test_bazz_voice_0_2(bz):
+    """A 0.2 build: no lamps, no amp env meter, no live cutoff (and its % units formatted)"""
+    decl, mod = bz
+    rt, host = T.instance(decl, proc("bazz_voice_0.2.ttl"), size=(800, 480))
+    assert [n.props["monitor"] for n in rt.nodes if n.kind == "meter"] == ["mon_out_l", "mon_out_r"]
+    assert not any(n.kind == "canvas" for n in rt.nodes)
+    plot = next(n for n in rt.nodes if n.kind == "plot")
+    assert not any(str(dict(st).get("text", "")).startswith("NOW") for op, _, st in rt.drawings[plot.id])
+
+
+@pytest.mark.parametrize("ttl", ["bazz_voice.ttl", "bazz_voice_0.2.ttl"])
+def test_zw_check(ttl):
     from zynwidgets import check
     rep = check.run(Path(__file__).resolve().parent.parent / "declarations" / "bazz_voice-zyngui.lv2",
-                    str(DATA / "bazz_voice.ttl"), quiet=True)
+                    str(DATA / ttl), quiet=True)
     assert rep.errors == [] and rep.warnings == []

@@ -69,6 +69,16 @@
     lv2:symbol "g_mod_rate" ;
     rdfs:label "Mod Rate" .
 
+<https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_monitor>
+    a pg:Group ;
+    lv2:symbol "g_monitor" ;
+    rdfs:label "Monitor" .
+
+<https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_mon_filter>
+    a pg:Group ;
+    lv2:symbol "g_mon_filter" ;
+    rdfs:label "Mon Filter" .
+
 <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_out>
     a pg:StereoGroup, pg:OutputGroup ;
     lv2:symbol "g_out" ;
@@ -91,7 +101,7 @@
     doap:license <https://github.com/hjanetzek/amyx-bazzline/blob/main/LICENSE> ;
     doap:maintainer [ foaf:name "amyx-bazzline" ; foaf:homepage <https://github.com/hjanetzek/amyx-bazzline> ] ;
     lv2:minorVersion 0 ;
-    lv2:microVersion 200 ;
+    lv2:microVersion 300 ;
     lv2:requiredFeature urid:map ;
     lv2:optionalFeature lv2:hardRTCapable, opts:options ;
     opts:supportedOption bufsz:maxBlockLength ;
@@ -388,11 +398,11 @@
         lv2:index 25 ;
         lv2:symbol "level" ;
         lv2:name "Level" ;
-        lv2:default 80.0 ;
-        lv2:minimum 0.0 ;
-        lv2:maximum 100.0 ;
+        lv2:default -1.9382 ;
+        lv2:minimum -60.0 ;
+        lv2:maximum 1.9382 ;
         pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_amp> ;
-        units:unit units:pc 
+        units:unit units:db 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 26 ;
@@ -441,9 +451,9 @@
         lv2:name "Env Cv" ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
-        lv2:maximum 100.0 ;
+        lv2:maximum 48.0 ;
         pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_pitch> ;
-        units:unit units:pc 
+        units:unit units:semitone12TET 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 31 ;
@@ -572,6 +582,57 @@
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 42 ;
+        lv2:symbol "mon_accent_on" ;
+        lv2:name "Accent On" ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_monitor> ;
+        lv2:portProperty lv2:integer, lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "Off" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "On" ; rdf:value 1 ] 
+    ], [
+        a lv2:OutputPort, lv2:ControlPort ;
+        lv2:index 43 ;
+        lv2:symbol "mon_slide_on" ;
+        lv2:name "Slide On" ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_monitor> ;
+        lv2:portProperty lv2:integer, lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "Off" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "On" ; rdf:value 1 ] 
+    ], [
+        a lv2:OutputPort, lv2:ControlPort ;
+        lv2:index 44 ;
+        lv2:symbol "mon_gate_on" ;
+        lv2:name "Gate On" ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_monitor> ;
+        lv2:portProperty lv2:integer, lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "Off" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "On" ; rdf:value 1 ] 
+    ], [
+        a lv2:OutputPort, lv2:ControlPort ;
+        lv2:index 45 ;
+        lv2:symbol "mon_amp_env" ;
+        lv2:name "Amp Env" ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_monitor> 
+    ], [
+        a lv2:OutputPort, lv2:ControlPort ;
+        lv2:index 46 ;
+        lv2:symbol "mon_cutoff_now" ;
+        lv2:name "Cutoff Now" ;
+        lv2:minimum 30.0 ;
+        lv2:maximum 16000.0 ;
+        pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_mon_filter> ;
+        units:unit units:hz ;
+        lv2:portProperty pprops:logarithmic 
+    ], [
+        a lv2:OutputPort, lv2:ControlPort ;
+        lv2:index 47 ;
         lv2:symbol "mon_out_l" ;
         lv2:name "Out L" ;
         lv2:minimum -60.0 ;
@@ -580,7 +641,7 @@
         pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_meters>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
-        lv2:index 43 ;
+        lv2:index 48 ;
         lv2:symbol "mon_out_r" ;
         lv2:name "Out R" ;
         lv2:minimum -60.0 ;
@@ -589,7 +650,7 @@
         pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_meters>
     ], [
         a lv2:InputPort, lv2:CVPort ;
-        lv2:index 44 ;
+        lv2:index 49 ;
         lv2:symbol "cv_in_1" ;
         lv2:name "CV In 1" ;
         rdfs:comment "Volts; the plugin sees the mean over each 32-frame block, one block later (the board's CV in 1)" ;
@@ -598,7 +659,7 @@
         pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_cv>
     ], [
         a lv2:InputPort, lv2:CVPort ;
-        lv2:index 45 ;
+        lv2:index 50 ;
         lv2:symbol "cv_in_2" ;
         lv2:name "CV In 2" ;
         rdfs:comment "Volts; the plugin sees the mean over each 32-frame block, one block later (the board's CV in 2)" ;
@@ -607,7 +668,7 @@
         pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_cv>
     ], [
         a lv2:OutputPort, lv2:CVPort ;
-        lv2:index 46 ;
+        lv2:index 51 ;
         lv2:symbol "cv_out_1" ;
         lv2:name "CV Out 1" ;
         rdfs:comment "Volts, held per 32-frame block (the board's CV out 1)" ;
@@ -616,7 +677,7 @@
         pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_cv>
     ], [
         a lv2:OutputPort, lv2:CVPort ;
-        lv2:index 47 ;
+        lv2:index 52 ;
         lv2:symbol "cv_out_2" ;
         lv2:name "CV Out 2" ;
         rdfs:comment "Volts, held per 32-frame block (the board's CV out 2)" ;
