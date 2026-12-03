@@ -95,12 +95,13 @@ def test_pages_and_groups(bz):
     rt.w.page = 1
     rt.tick()
     assert titles() == ["OSC", "MIX", "SWARM", "DRIVE"]
-    assert rt.groups[0] == ["osc_mode", "wave", "fm_lvl", "fm_ratio"]       # VCO: the wave
+    # the knobs follow the columns, left to right: FM LEVEL | MODE | WAVE | FM RATIO (VCO: the wave)
+    assert rt.groups[0] == ["fm_lvl", "osc_mode", "wave", "fm_ratio"]
     seen |= set(syms(rt))
     for mode, extra in ((1, None), (2, "wave_pos")):
         p.controllers_dict["osc_mode"].set_value(mode)
         rebuild(rt, host)
-        assert rt.groups[0] == ["osc_mode"] + ([extra] if extra else []) + ["fm_lvl", "fm_ratio"]
+        assert rt.groups[0] == ["fm_lvl", "osc_mode"] + ([extra] if extra else []) + ["fm_ratio"]
         seen |= set(syms(rt))
     rt.w.page = 2
     rt.tick()

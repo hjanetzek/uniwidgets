@@ -252,8 +252,11 @@ BAND_COLORS = {
     "VCA": "red", "ENVELOPE": "red", "VOICE ENGINE": "red", "MASTER": "white", "PLAY": "white",
     "PORTAMENTO": "white", "BENDER": "white", "HOST / MIDI": "blue",
 }
-# Relative section widths per page (the original's 800 px layout)
-PAGE_WIDTHS = {0: [130, 314, 76, 280], 2: [375, 175, 250], 3: [305, 305, 190]}
+# Relative section widths per page (the original's 800 px layout, widened where a section's switch
+# column sits beside its faders)
+PAGE_WIDTHS = {0: [150, 300, 76, 274], 2: [320, 170, 310], 3: [305, 305, 190]}
+# The faders' share of a section's width where the default leaves the switch column too narrow
+SPLITS = {"BENDER": 0.62}
 
 BAND = {"red": zw.Color("#c8342a"), "blue": zw.Color("#2f6fb0"), "white": "text_off"}
 TABS = ["1 SYNTH", "2 ENV", "3 PLAY", "4 SET"]
@@ -302,7 +305,7 @@ class KR106(zw.Widget):
                    zw.NativeButton("Z", weight=4), zw.LearnButton(weight=7), zw.OptionsButton(weight=5),
                    zw.Spacer(weight=3), zw.TabBar(TABS, bind="tab", weight=41), weight=1),
             zw.Row(*(zw.Section(title, *(self.control(i) for i in ids), accent=BAND[BAND_COLORS.get(title, "white")],
-                                weight=w)
+                                split=SPLITS.get(title), weight=w)
                      for (title, ids), w in zip(sections, widths)), gap=2, weight=11))
 
     # CHORUS: OFF is exclusive, I and II are independent (the original's rule); OFF can't be

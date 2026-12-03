@@ -111,13 +111,14 @@ class BiquadEQ(zw.Widget):
             if self._type(b) not in NO_GAIN:
                 ctl.append(zw.Knob(f"band{b}_gain", label="GAIN", fmt=zw.fixed(1, signed=True)))
             ctl.append(zw.Knob(f"band{b}_q", label="Q", fmt=zw.fixed(2)))
-            ctl.append(zw.Stepper(f"band{b}_type", label="", fmt=fmt_type, wrap=True))
-            bands.append(zw.Section(f"BAND {b}", *ctl, accent=COLORS[b - 1], split=0.62, weight=4))
+            ctl.append(zw.Stepper(f"band{b}_type", label="TYPE", fmt=fmt_type, wrap=True, orientation="vertical",
+                                  weight=1.3))
+            bands.append(zw.Section(f"BAND {b}", *ctl, accent=COLORS[b - 1], weight=4))
         return zw.Column(
             zw.Header(zw.Label(["AMY ", ("BIQUAD EQ", "select")], weight=20)),
             zw.Row(plot, *meters, weight=5.6),
             zw.Row(*bands, zw.Section("OUT", zw.Fader("out_gain", label="GAIN", fmt=zw.fixed(1, signed=True)),
-                                      weight=1.6), weight=3.8))
+                                      weight=1.3), weight=3.8))
 
     def curve(self, g, plot):
         bands = [(self._type(b), self.value(f"band{b}_freq", DEFAULTS[b][1]),

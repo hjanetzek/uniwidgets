@@ -340,7 +340,9 @@ class EDrumSynth(zw.Widget):
             return zw.Column(self.header(), *self.seq_view())
         engines = [engine_of(self.value(p + "_mix_engine", e)) for p, _, e, _ in SLOTS]
         present = {s for s in self.processor.controllers_dict} if self.processor is not None else None
-        page = [zw.Section(title, *(zw.auto(sym, label=lb, cols=2) for sym, lb in items), split=0.66, cols="row")
+        # (MIX: wider for the ENGINE column beside its faders)
+        page = [zw.Section(title, *(zw.auto(sym, label=lb) for sym, lb in items),
+                           weight=1.2 if title == "MIX" else 1)
                 for title, items in sections(self.tab, self.voice, engines[self.voice], present)]
         return zw.Column(
             self.header(),

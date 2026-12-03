@@ -192,8 +192,8 @@ class BazzVoice(zw.Widget):
             zw.Row(zw.Section("FILTER", zw.Fader("cutoff", label="CUTOFF", fmt=fmt_hz),
                               zw.Fader("resonance", label="RESO", fmt=fmt_pc),
                               zw.Selector("fmodel", options=["POLIVOKS", "DIODE"], label="", cols=1),
-                              zw.Selector("fmode", options=["BP", "LP"], label="", cols=2),
-                              accent="group_1", split=0.62, weight=3.2),
+                              zw.Selector("fmode", options=["BP", "LP"], label="", cols=1),
+                              accent="group_1", weight=3.2),
                    zw.Section("FILTER ENV", zw.Fader("vcf_env", label="ENV", fmt=fmt_oct),
                               zw.Fader("vcf_atk", label="ATTACK", fmt=fmt_s),
                               zw.Fader("vcf_dec", label="DECAY", fmt=fmt_s),
@@ -243,14 +243,16 @@ class BazzVoice(zw.Widget):
 
     def osc_page(self):
         mode = int(round(self.value("osc_mode", VCO)))
-        osc = [zw.Selector("osc_mode", options=["VCO", "FM", "WAVE"], label="MODE", cols=3)]
+        # FM LEVEL | MODE | WAVE (WAVE POS) | FM RATIO: a slider after the switches, so a Row
+        osc = [zw.Fader("fm_lvl", label="FM LEVEL", fmt=fmt_pc),
+               zw.Selector("osc_mode", options=["VCO", "FM", "WAVE"], label="MODE", cols=1, weight=1.3)]
         if mode == VCO:
-            osc.append(zw.Selector("wave", options=["SQR", "SAW", "TRI"], label="WAVE", cols=3))
+            osc.append(zw.Selector("wave", options=["SQR", "SAW", "TRI"], label="WAVE", cols=1, weight=1.3))
         elif mode == WAVE:
             osc.append(zw.Fader("wave_pos", label="WAVE POS", fmt=fmt_pc))
-        osc += [zw.Fader("fm_lvl", label="FM LEVEL", fmt=fmt_pc), zw.Stepper("fm_ratio", label="FM RATIO")]
+        osc.append(zw.Stepper("fm_ratio", label="FM RATIO", orientation="vertical"))
         return zw.Column(
-            zw.Row(zw.Section("OSC", *osc, accent="group_1", cols="row", split=0.55, weight=5),
+            zw.Row(zw.Section("OSC", zw.Row(*osc, gap=6), accent="group_1", weight=5),
                    zw.Section("MIX", zw.Fader("sub_lvl", label="SUB", fmt=fmt_pc),
                               zw.Fader("noise_lvl", label="NOISE", fmt=fmt_pc), accent="group_1", weight=2.6),
                    weight=1),
@@ -258,12 +260,12 @@ class BazzVoice(zw.Widget):
                               zw.Fader("sw_rate", label="RATE", fmt=fmt_hz),
                               zw.Fader("sw_mix", label="MIX", fmt=fmt_pc),
                               zw.Selector("sw_mode", options=["BBD", "UNISON"], label="", cols=1),
-                              accent="group_3", split=0.72, weight=4),
+                              accent="group_3", split=0.75, weight=4),
                    zw.Section("DRIVE", zw.Fader("drive", label="DRIVE", fmt=fmt_pc),
                               zw.Fader("tone", label="TONE", fmt=fmt_hz),
-                              zw.Selector("drive_pos", options=["PRE", "POST"], label="", cols=2),
-                              zw.Selector("curve", options=["SOFT", "HARD", "FOLD"], label="", cols=3),
-                              accent="group_5", split=0.5, weight=3.6),
+                              zw.Selector("drive_pos", options=["PRE", "POST"], label="", cols=1),
+                              zw.Selector("curve", options=["SOFT", "HARD", "FOLD"], label="", cols=1),
+                              accent="group_5", cols=1, weight=3.6),
                    weight=1),
             weight=10)
 
@@ -283,12 +285,10 @@ class BazzVoice(zw.Widget):
                               zw.Fader("level", label="LEVEL", fmt=fmt_level),
                               zw.Fader("pan", label="PAN", fmt=fmt_pan), accent="group_2", weight=4),
                    zw.Section("PITCH ENV", *pitch, accent="group_6", weight=3), weight=1),
-            zw.Row(zw.Section("MOD", zw.Row(zw.Fader("lfo_lvl", label="DEPTH", fmt=fmt_pc),
-                                            zw.Stepper("mod_wave", label="WAVE", wrap=True, orientation="vertical"),
-                                            zw.Selector("mod_dest", options=["PITCH", "CUTOFF", "DRIVE", wave_dest],
-                                                        label="TO", cols=1),
-                                            zw.Selector("mod_sync", options=["FREE", "TEMPO"], label="SYNC", cols=1),
-                                            gap=6),
+            zw.Row(zw.Section("MOD", zw.Fader("lfo_lvl", label="DEPTH", fmt=fmt_pc),
+                              zw.Stepper("mod_wave", label="WAVE", wrap=True, orientation="vertical"),
+                              zw.Selector("mod_dest", options=["PITCH", "CUTOFF", "DRIVE", wave_dest], label="TO", cols=1),
+                              zw.Selector("mod_sync", options=["FREE", "TEMPO"], label="SYNC", cols=1),
                               accent="group_3", weight=5.4),
                    zw.Section("MOD RATE", rate, accent="group_3", weight=1.6), weight=1),
             weight=10)

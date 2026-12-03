@@ -230,14 +230,14 @@ class EkaQ4(zw.Widget):
             zw.Row(zw.Section(f"BAND {b}", zw.Knob(f"b{b}_freq", label="FREQ", fmt=fmt_freq),
                               zw.Knob(f"b{b}_gain", label="GAIN", fmt=zw.fixed(1, signed=True)),
                               zw.Knob(f"b{b}_q", label="Q", fmt=zw.fixed(2)), zw.auto(f"b{b}_type", label="TYPE"),
-                              accent=COLORS[b - 1], split=0.55, weight=4),
+                              accent=COLORS[b - 1], weight=4),
                    zw.Section("CUTS", zw.Knob("hpf_freq", label="HPF", fmt=fmt_freq),
                               zw.Knob("lpf_freq", label="LPF", fmt=fmt_freq),
                               zw.Knob("tilt_db", label="TILT", fmt=zw.fixed(1, signed=True)),
-                              zw.auto("slope", label="24 dB"), split=0.55, weight=4),
+                              zw.auto("slope", label="24 dB"), weight=4),
                    zw.Section("OUT", zw.Knob("output_db", label="LEVEL", fmt=zw.fixed(1, signed=True)),
                               zw.Knob("scale_pct", label="SCALE", fmt=lambda v, z: "%d%%" % v),
-                              zw.auto("auto_gain", label="AUTO"), split=0.55, weight=3), weight=4))
+                              zw.auto("auto_gain", label="AUTO"), weight=3), weight=4))
 
     def curve(self, g, plot):
         st = {k: self.value(k, d) for k, d in DEFAULTS.items()}
