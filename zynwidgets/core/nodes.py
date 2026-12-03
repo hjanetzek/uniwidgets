@@ -97,15 +97,16 @@ class Spacer(Node):
 
 class Section(Node):
     """A titled frame with an accent band, and an encoder group (or several: the controls'
-    group= keys, else chunks of four). Its controls: the sliders side by side at full height, the
-    switches and selectors in columns beside them, never below (split: the sliders' share of the
-    width, cols: the switch columns, "row": one per switch; switches="left": the columns first)."""
+    group= keys, else chunks of four). Its controls: the sliders side by side; the switches and
+    selectors below them while the sliders keep about half the widget's height, else in columns
+    beside them at full height (switches="below"|"right"|"left" picks; split: the sliders' share of
+    the height below, of the width beside; cols: the switch columns, "row": one per switch)."""
     kind = "section"
 
-    def __init__(self, title, *children, accent=None, title_role=None, split=None, cols=None, switches="right",
+    def __init__(self, title, *children, accent=None, title_role=None, split=None, cols=None, switches=None,
                  **kw):
-        if switches not in ("left", "right"):
-            raise ValueError(f"Section {title!r}: switches={switches!r} (left or right)")
+        if switches not in (None, "below", "left", "right"):
+            raise ValueError(f"Section {title!r}: switches={switches!r} (below, left or right)")
         super().__init__(*children, title=str(title), accent=theme.check(accent, "accent"),
                          title_role=theme.check(title_role, "title_role"), split=split, cols=cols,
                          switches=switches, **kw)

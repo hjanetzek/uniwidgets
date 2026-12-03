@@ -500,14 +500,19 @@ Implementation notes (where the result differs from sections 2-9):
   cell) and `zw.pulse` (trigger ports' 1/0 edges from the tick) are in, with `@zw.on_monitor`;
   eDrumSynth's SEQ page uses them. Qt: static cells whose colours bind to the state, one moving
   playhead item per row; Tk: items created once, only changed cells reconfigured.
-- A section's layout (2026-12-03): sliders always get the body's full height, switches go in
-  columns beside them, never in a band below ("don't cramp the sliders to a 1/4 screen height").
-  `split` is the sliders' share of the width (it was their share of the height); a switch column
-  is about 1.4 slider widths (`layout.SWITCH_COL`), one column up to four switches, more while a
-  cell would get shorter than `SWITCH_MIN_H` (34 reference pixels); a selector takes one cell per
-  segment row (the runtime gives the solver each selector's segment count). Selectors in a column
-  are vertical unless the declaration sets `cols`. `switches="left"` puts the columns first; for
-  any other order (a slider after the switches) the section takes a `Row` of its controls.
+- A section's layout (2026-12-03): the sliders get about half the widget's height, and never
+  less because of switches below them ("don't cramp the sliders to a 1/4 screen height"). Where
+  the switches fit in a band below with the sliders keeping `SLIDER_MIN_FRACTION` (0.4) of the
+  widget area's height (sections over most of the height, KR-106), they go below as before
+  (`BELOW_SPLIT` 0.62 of the body, 0.5 with more than four switches); otherwise (half-height
+  sections: bazz_voice, eDrumSynth, the EQs) the sliders take the body's full height and the
+  switches stand in columns beside them: about 1.4 slider widths each (`layout.SWITCH_COL`), one
+  column up to four switches, more while a cell would get shorter than `SWITCH_MIN_H` (34
+  reference pixels); a selector takes one cell per segment row (the runtime gives the solver each
+  selector's segment count), vertical unless the declaration sets `cols`. The solver passes the
+  widget area's height down to the sections. `switches="below"|"right"|"left"` overrides the
+  choice; `split` is the sliders' share of the height (below) or of the width (beside). For any
+  other order (a slider after the switches) the section takes a `Row` of its controls.
 - Not done yet: a `zyngui:declaration` ontology property, measurements on
   the Duet and the Pi 4 (budget in section 6), a Shape path for Qt display lists, and the Eka Q-4
   declaration in a VM (the Eka plugins aren't packaged for the Qt image).
