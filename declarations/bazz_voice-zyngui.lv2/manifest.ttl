@@ -1,0 +1,12 @@
+# AMYX bazz_voice (LXRXXL BAZZLINE bass voice) as a zynwidgets declaration (zynthian's Tk and Qt
+# UIs; needs zynwidgets). It adds a widget to the installed bazz_voice plugin; it doesn't declare the plugin.
+@prefix ui:     <http://lv2plug.in/ns/extensions/ui#> .
+@prefix zyngui: <http://zynthian.org/ns/lv2/zyngui#> .
+
+<https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice> ui:ui <http://zynthian.org/plugins/zyngui/user/bazz_voice#zw> .
+
+<http://zynthian.org/plugins/zyngui/user/bazz_voice#zw>
+	a zyngui:widget ;
+	ui:binary <zynthian_widget_bazz_voice.py> ;
+	zyngui:apiVersion 1 ;
+	zyngui:help <zynthian_widget_bazz_voice.html> .
