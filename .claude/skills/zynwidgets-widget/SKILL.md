@@ -47,6 +47,13 @@ Paths are relative to the zynwidgets repository's root.
   the semantic roles for switches and groups: `accent="mute"`, `"solo"`, `"play"`, `"record"`,
   `"active"`, `"warning"`, `"alert"` (neutral while off, filled when on), `"group_1"`..`"group_6"`
   for voice / band families (docs/api.md, Roles; needs `API = (0, 2)`).
+- Layout: sliders (faders, knobs, vertical steppers) always get the section's full height; buttons,
+  toggles and selectors go in columns beside them, never in a band below (the section does this
+  by default; never cramp the sliders to a quarter of the screen). Leave selectors in a column
+  vertical (no `cols=`); `split=` (the sliders' share of the width) or `cols=` (switch columns)
+  only where the default leaves a column too narrow or too crowded. Size sections by their
+  columns (a switch column ~1.4 faders). For an order the default doesn't give (a slider after
+  the switches) put the controls in a `zw.Row` inside the section. Check at 800x480.
 - `build()` is cheap and has no side effects; it is called again when a `zw.state` field or a
   value it read with `self.value()` changes. Live values never pass through `build()`.
 - Bind by symbol; a missing symbol shows "N/A" (list version-dependent ones in `optional`).

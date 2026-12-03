@@ -97,7 +97,49 @@ def section_body(node):
     return x, y + b + 4, w, max(1.0, h - b - 8)
 
 
+# A section's switch columns: a switch column is about SWITCH_COL slider widths wide; a switch cell
+# (one segment, toggle or button) at least SWITCH_MIN_H reference pixels high where it can be
+SWITCH_COL = 1.4
+SWITCH_MIN_H = 34.0
+
+
+def switch_units(c):
+    """A switch's height in cells: a selector one per segment row (+ its label), a horizontal
+    stepper its row + label, a toggle or button one"""
+    if c.kind == "selector":
+        n = getattr(c, "n_opts", None) or len(c.props.get("options") or c.props.get("values") or ()) or 2
+        cols = c.props.get("cols")
+        rows = math.ceil(n / max(1, min(int(cols), n))) if cols else (math.ceil(n / math.ceil(n / 3)) if n > 4 else n)
+        labelled = getattr(c, "labelled", c.props.get("label") != "")
+        return rows + (0.6 if labelled else 0.0)
+    if c.kind == "stepper":
+        return 1.6
+    return 1.0
+
+
+def _switch_columns(switches, cols):
+    """The switches split into cols columns in order, balanced by their units"""
+    units = [switch_units(c) for c in switches]
+    out, i, rest = [], 0, sum(units)
+    for k in range(cols, 0, -1):
+        if k == 1:
+            out.append(switches[i:])
+            break
+        target, group, acc = rest / k, [], 0.0
+        while i < len(switches) and len(switches) - i > k - 1 and (not group or acc + units[i] / 2 <= target):
+            group.append(switches[i])
+            acc += units[i]
+            i += 1
+        out.append(group)
+        rest -= acc
+    return out
+
+
 def _place_section(node, s):
+    """Sliders (faders, knobs, meters, vertical steppers) side by side at the body's full height;
+    switches (selectors, toggles, buttons, horizontal steppers) in columns beside them, also full
+    height (never in a band below the sliders). split: the sliders' share of the width; cols: the
+    switch columns ("row": one per switch); switches="left" puts them before the sliders."""
     bx, by, bw, bh = section_body(node)
     ch = node.children
     if any(c.kind in ("row", "column", "grid", "stack", "section") for c in ch):
@@ -109,39 +151,57 @@ def _place_section(node, s):
         return
     sliders = [c for c in ch if is_column(c)]
     switches = [c for c in ch if not is_column(c)]
-    split = node.props.get("split")
-    if split is None:
-        split = 1.0 if not switches else (0.5 if len(switches) > 4 else 0.62)
+    x0, gw = bx + 4, bw - 8
+    gap = 4
     if not switches:
-        split = 1.0
+        for c, cw in zip(sliders, _split(gw, sliders, s, 0)):
+            _place(c, x0, by, cw, bh, s)
+            x0 += cw
+        return
+    n = len(switches)
+    cols = node.props.get("cols")
+    if cols == "row":
+        cols = n
+    elif not cols:
+        if sliders:
+            # one column up to four switches, more while a cell would be too short
+            cols = 1 if n <= 4 else 2
+            units = sum(switch_units(c) for c in switches)
+            while cols < n and units / cols * SWITCH_MIN_H * s > bh:
+                cols += 1
+        else:
+            cols = min(3, n) if bw > 260 * s else (min(2, n) if bw > 145 * s else 1)
+    cols = max(1, min(int(cols), n))
     if not sliders:
-        split = 0.0
-    sh = bh * split
-    if sliders:
-        x = bx + 4
-        for c, cw in zip(sliders, _split(bw - 8, sliders, s, 0)):
-            _place(c, x, by, cw, sh, s)
-            x += cw
-    if switches:
-        n = len(switches)
-        cols = node.props.get("cols")
-        if cols == "row":
-            cols = n
-        elif not cols:
-            if sliders:
-                cols = math.ceil(n / 2) if n > 4 else max(1, n)
-            else:
-                cols = min(3, n) if bw > 260 * s else (min(2, n) if bw > 145 * s else 1)
-        cols = max(1, min(int(cols), n))
+        # switches only: a grid, row by row (unchanged)
         rows = math.ceil(n / cols)
-        sy = by + sh + (4 if sliders else 0)
-        gw, gh = bw - 8, max(1.0, bh - sh - (4 if sliders else 0))
-        gap = 4
         cw = (gw - (cols - 1) * gap) / cols
-        chh = min(gh, (gh - (rows - 1) * gap) / rows)
+        chh = min(bh, (bh - (rows - 1) * gap) / rows)
         for i, c in enumerate(switches):
             r, col = divmod(i, cols)
-            _place(c, bx + 4 + col * (cw + gap), sy + r * (chh + gap), cw, chh, s)
+            _place(c, x0 + col * (cw + gap), by + r * (chh + gap), cw, chh, s)
+        return
+    split = node.props.get("split")
+    if split is None:
+        nsl = sum(max(0.0, c.weight) for c in sliders)
+        split = nsl / (nsl + cols * SWITCH_COL)
+    split = max(0.05, min(0.95, float(split)))
+    sw = (gw - gap) * split
+    tw = gw - gap - sw
+    left = node.props.get("switches") == "left"
+    sx = x0 + tw + gap if left else x0
+    tx = x0 if left else x0 + sw + gap
+    for c, cw in zip(sliders, _split(sw, sliders, s, 0)):
+        _place(c, sx, by, cw, bh, s)
+        sx += cw
+    cw = (tw - (cols - 1) * gap) / cols
+    for col, group in enumerate(_switch_columns(switches, cols)):
+        units = [switch_units(c) for c in group]
+        avail = max(1.0, bh - gap * (len(group) - 1))
+        cy = by
+        for c, chh in zip(group, (avail * u / sum(units) for u in units)):
+            _place(c, tx + col * (cw + gap), cy, cw, chh, s)
+            cy += chh + gap
 
 
 # The components' inner geometry (the QML components follow the same proportions)

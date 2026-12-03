@@ -97,14 +97,18 @@ class Spacer(Node):
 
 class Section(Node):
     """A titled frame with an accent band, and an encoder group (or several: the controls'
-    group= keys, else chunks of four). Its controls: faders and knobs in a row on top, switches
-    and selectors in a grid below (split: the faders' share of the height, cols: the switch
-    columns, "row": all in one row)."""
+    group= keys, else chunks of four). Its controls: the sliders side by side at full height, the
+    switches and selectors in columns beside them, never below (split: the sliders' share of the
+    width, cols: the switch columns, "row": one per switch; switches="left": the columns first)."""
     kind = "section"
 
-    def __init__(self, title, *children, accent=None, title_role=None, split=None, cols=None, **kw):
+    def __init__(self, title, *children, accent=None, title_role=None, split=None, cols=None, switches="right",
+                 **kw):
+        if switches not in ("left", "right"):
+            raise ValueError(f"Section {title!r}: switches={switches!r} (left or right)")
         super().__init__(*children, title=str(title), accent=theme.check(accent, "accent"),
-                         title_role=theme.check(title_role, "title_role"), split=split, cols=cols, **kw)
+                         title_role=theme.check(title_role, "title_role"), split=split, cols=cols,
+                         switches=switches, **kw)
 
 
 # Components

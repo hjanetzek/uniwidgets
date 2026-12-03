@@ -309,6 +309,9 @@ class Instance:
         self._draw = {n.id: {"deps": {}, "mons": {}, "t": 0.0, "force": True}
                       for n in self.nodes if n.kind in ("canvas", "plot")}
         self.drawings = {}
+        for n in self.nodes:        # (a section's switch columns size a selector by its segments)
+            if n.kind == "selector":
+                n.n_opts, n.labelled = len(self.options(n)), bool(self.label(n))
         self._layout()
         self.states = {n.id: self._state(n) for n in self.nodes}
         self.stats.add("build", time.perf_counter() - t0)

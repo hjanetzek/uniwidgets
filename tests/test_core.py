@@ -68,6 +68,28 @@ def test_layout_fills_the_area():
     assert secs[0].rect[2] > 0 and abs(secs[0].rect[2] - secs[1].rect[2]) < 1
 
 
+def test_section_switches_beside_sliders():
+    """Sliders at the section body's full height; switches in columns beside them (never below)"""
+    rt, _ = T.instance(Synth, proc(), size=(800, 480))
+    sec = next(n for n in rt.nodes if n.kind == "section" and n.props["title"] == "AMP")
+    bx, by, bw, bh = L.section_body(sec)
+    amp, missing, on, mode = (next(n for n in rt.nodes if n.props.get("sym") == s)
+                              for s in ("amp", "missing", "on", "mode"))
+    for f in (amp, missing):
+        assert abs(f.rect[1] - by) < 1 and abs(f.rect[3] - bh) < 1
+    # one switch column on the right, the selector (3 segments) taller than the toggle
+    assert abs(on.rect[0] - mode.rect[0]) < 1 and on.rect[0] >= max(amp.rect[0], missing.rect[0]) + amp.rect[2] - 1
+    assert mode.rect[3] > 2 * on.rect[3] and mode.rect[1] + mode.rect[3] <= by + bh + 1
+    # the column is about SWITCH_COL slider widths wide; split= sets the sliders' share of the width
+    assert abs(on.rect[2] / amp.rect[2] - L.SWITCH_COL) < 0.2
+    sec.props["split"] = 0.5
+    rt._layout()
+    assert abs((amp.rect[2] + missing.rect[2]) - on.rect[2]) < 8
+    sec.props["switches"] = "left"
+    rt._layout()
+    assert on.rect[0] < amp.rect[0]
+
+
 def test_touch_selects_group_and_sets_value():
     p = proc()
     rt, host = T.instance(Synth, p)
