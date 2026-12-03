@@ -35,6 +35,7 @@ class PortInfo:
     points: list = field(default_factory=list)      # [(value, label)] sorted by value
     group: str | None = None
     group_name: str | None = None
+    enumeration: bool = False
 
     def __post_init__(self):
         self.name = self.name or self.symbol
@@ -47,13 +48,15 @@ class PortInfo:
     def from_ttl(cls, p):
         """From a zynwidgets.core.ttl.ttl_ports() dict"""
         return cls(p["symbol"], p["name"], p["out"], p["min"], p["max"], p["default"], p["toggled"], p["integer"],
-                   p.get("log", False), p.get("trigger", False), list(p["points"]), p.get("group"))
+                   p.get("log", False), p.get("trigger", False), list(p["points"]), p.get("group"),
+                   enumeration=p.get("enum", False))
 
     def as_ttl(self):
         """As a ttl_ports() dict (what the test fakes take)"""
         return {"symbol": self.symbol, "name": self.name, "out": self.output, "min": self.min, "max": self.max,
                 "default": self.default, "toggled": self.toggled, "integer": self.integer,
-                "log": self.logarithmic, "trigger": self.trigger, "points": list(self.points), "group": self.group}
+                "log": self.logarithmic, "trigger": self.trigger, "points": list(self.points), "group": self.group,
+                "enum": self.enumeration}
 
 
 def ports_from_ttl(path):
@@ -140,7 +143,8 @@ def ports_from_lilv(uri):
                                 num(dflt, num(lo, 0.0)), p.has_property(toggled),
                                 p.has_property(integer) or p.has_property(enum), p.has_property(log),
                                 p.has_property(trig), points,
-                                str(g).rstrip("/").rsplit("#", 1)[-1].rsplit("/", 1)[-1] if g else None))
+                                str(g).rstrip("/").rsplit("#", 1)[-1].rsplit("/", 1)[-1] if g else None,
+                                enumeration=p.has_property(enum)))
         return res
     except Exception:
         return None
@@ -232,6 +236,10 @@ class Zctrl:
         self.is_toggle = port["toggled"]
         self.is_integer = port["integer"] or port["toggled"]
         self.is_logarithmic = bool(port.get("log"))
+        # the port's LV2 scale points and enumeration flag as zynthian's port info has them (fader
+        # marks: zynwidgets.core.marks); zynthian's own zctrls don't carry them
+        self.scale_points = list(port.get("points") or [])
+        self.is_enumeration = bool(port.get("enum"))
         self.is_path = False
         self.path_file_types = None
         self.group_symbol = group

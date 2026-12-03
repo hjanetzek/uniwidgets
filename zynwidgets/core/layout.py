@@ -172,6 +172,24 @@ def fader_geom(rect, s=1.0):
             "cap_w": cap_w}
 
 
+def fader_mark_px(g, minimum=7.0):
+    """The marks' label size on a fader (fader_geom g): small (0.8 of the fader's text), at most what
+    fits between the travel's end and the value text, at least the theme's minimum"""
+    return max(minimum, min(g["fs"] * 0.8, (g["value"][1] - g["bottom"] - 1) / 1.3))
+
+
+def fader_mark(g, f, px):
+    """A scale-point mark at fraction f on a fader (fader_geom g) with its label px high: the tick
+    across the slot (x0..x1 at y) and the label's box top and height (ly, lh). The label is centred
+    on the slot just below the tick, where the cap rarely is (a mark at the bottom: in the gap
+    above the value text), or above the tick where it would reach the value text"""
+    y = g["bottom"] - max(0.0, min(1.0, f)) * (g["bottom"] - g["top"])
+    half = g["slot"] * 1.6
+    lh = px * 1.3
+    below = y + 1 + lh <= g["value"][1]
+    return {"y": y, "x0": g["cx"] - half, "x1": g["cx"] + half, "ly": y + 1 if below else y - 1 - lh, "lh": lh}
+
+
 def fader_fraction(rect, py, s=1.0):
     g = fader_geom(rect, s)
     return max(0.0, min(1.0, (g["bottom"] - py) / (g["bottom"] - g["top"])))

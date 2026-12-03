@@ -14,6 +14,7 @@ import time
 
 from zynwidgets.core import binding as B
 from zynwidgets.core import layout as L
+from zynwidgets.core import marks as M
 from zynwidgets.core import nodes as N
 from zynwidgets.core.draw import Graphics
 from zynwidgets.core.widget import Pulse, check_api, reset as RESET
@@ -136,6 +137,7 @@ class Instance:
         self._learn = None          # (mode, zctrl) last seen while in learn mode
         self._pulses = {}           # sym -> [(due time, value)]: a trigger's pending writes (pulse)
         self._mon_last = {}         # sym -> the value on_monitor handlers last saw
+        self._ports = None          # the processor's port info (scale points), read once (marks)
 
     # Processor, size, visibility
 
@@ -152,6 +154,7 @@ class Instance:
             logging.exception(f"zynwidgets {self.cls.__name__}: resolve: {e}")
             self.zctrls = {}
         self._id_sym = {id(z): s for s, z in self.zctrls.items()}
+        self._ports = None
         self.monitors = {}
         self._monitor_t = 0.0
         self._pulses = {}
@@ -1225,6 +1228,15 @@ class Instance:
             z = self.zctrls.get(n.props["sym"])
             lb = getattr(z, "short_name", None) or getattr(z, "name", None) or n.props["sym"]
         return str(lb) if lb is not None else ""
+
+    def marks(self, n):
+        """A fader's scale-point marks: [(fraction, label)] (zynwidgets.core.marks)"""
+        if n.kind != "fader":
+            return []
+        sym = n.props.get("sym")
+        if self._ports is None:
+            self._ports = M.port_info(self.processor, self.zctrls)
+        return M.fader_marks(n, self.zctrls.get(sym), self._ports.get(sym))
 
     def accent(self, n):
         """A control's accent: its own, else its section's, else the theme's select"""

@@ -1,7 +1,9 @@
 // A vertical fader for a controller (0..1): the cap follows the finger at once (a local value
 // while dragging, the model's value otherwise); moved(fraction) on press, then at most every
 // moveMs while dragging and on release (no Python call per pointer move). Label above, value
-// text below; a frame when selected (e.g. the encoder group). GPL-3.0-or-later.
+// text below; a frame when selected (e.g. the encoder group). marks: [[fraction, label]] scale
+// points (the core's fader_mark: a tick across the slot, the label centred on it below the tick,
+// above where it would reach the value text; over the fill, under the cap). GPL-3.0-or-later.
 import QtQuick
 
 Item {
@@ -13,6 +15,8 @@ Item {
     property color accent: th.text
     property bool selected: false
     property bool available: true
+    property var marks: []
+    property color markBg: th.panel
     property real uiScale: 1      // the layout scale (WidgetModel.layoutScale)
     property real fontSize: Math.max(9, th.minLabelPx, Math.min(width * 0.22, height * 0.045))
     property int moveMs: 40
@@ -77,6 +81,42 @@ Item {
             y: parent.height * (1 - f.shown); height: parent.height * f.shown
             color: f.available ? f.accent : f.th.label
             opacity: 0.8
+        }
+        Repeater {    // scale-point marks
+            model: f.marks
+            Item {
+                id: mk
+                required property var modelData
+                readonly property real my: travel.height * (1 - Math.max(0, Math.min(1, modelData[0])))
+                // (the core's fader_mark_px)
+                readonly property real px: Math.max(f.th.minLabelPx, Math.min(f.fontSize * 0.8,
+                                                                            (val.y - travel.y - travel.height - 1) / 1.3))
+                readonly property real lh: px * 1.3
+                readonly property bool below: travel.y + my + 1 + lh <= val.y
+                Rectangle {
+                    readonly property real half: Math.max(4, f.width * 0.1) * 1.6
+                    x: f.width / 2 - half; width: 2 * half; height: 2
+                    y: mk.my - 1
+                    color: f.th.textOff
+                }
+                Rectangle {
+                    visible: mk.modelData[1] !== ""
+                    width: Math.min(f.width - 4, mtxt.implicitWidth + 6); height: mk.lh
+                    x: (f.width - width) / 2
+                    y: mk.below ? mk.my + 1 : mk.my - 1 - mk.lh
+                    color: f.markBg
+                    Text {
+                        id: mtxt
+                        anchors.fill: parent
+                        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                        fontSizeMode: Text.HorizontalFit; minimumPixelSize: f.th.minLabelPx
+                        font.pixelSize: mk.px; font.family: f.th.textFamily
+                        font.capitalization: f.th.caps ? Font.AllUppercase : Font.MixedCase
+                        color: f.th.textOff
+                        text: mk.modelData[1]
+                    }
+                }
+            }
         }
         Rectangle {   // the cap: outlined; pill themes: filled in the accent, rounded, a black line
             anchors.horizontalCenter: parent.horizontalCenter

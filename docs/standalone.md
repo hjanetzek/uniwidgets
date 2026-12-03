@@ -14,7 +14,7 @@ desktop (the bundled jalv backend, `zynwidgets.standalone.lv2`), a board over Sy
               QML:  WidgetPage { controller: ...; theme: "enterprise" }
 ```
 
-State: API 0.4 (with the rest of zynwidgets, `zw.API`). Values are always **plugin units**: what an
+State: API 0.5 (with the rest of zynwidgets, `zw.API`). Values are always **plugin units**: what an
 LV2 control port holds (an enum's `rdf:value`, a toggle's 0/1). Parameter names are **LV2 port
 symbols**.
 

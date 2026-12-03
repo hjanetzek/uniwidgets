@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 def ttl_ports(path, uri=None):
-    """[{symbol, name, out, min, max, default, toggled, integer, log, trigger, points [(value, label)],
+    """[{symbol, name, out, min, max, default, toggled, integer, enum, log, trigger, points [(value, label)],
     group}] in file order (control ports, then lv2:Parameter properties). uri: only that plugin's
     ports (a TTL with several plugins)"""
     text = Path(path).read_text(errors="replace")
@@ -50,7 +50,7 @@ def _port(block, symbol, name, out):
         "group": (grp.group(1) or grp.group(2)) if grp else None,
         "symbol": symbol, "name": name, "out": out, "min": lo, "max": hi if hi > lo else lo + 1.0,
         "default": num("default", lo), "toggled": "lv2:toggled" in block,
-        "integer": "lv2:integer" in block or "enumeration" in block,
+        "integer": "lv2:integer" in block or "enumeration" in block, "enum": "enumeration" in block,
         "log": "logarithmic" in block, "trigger": "pprops:trigger" in block,
         "points": sorted(points)}
 

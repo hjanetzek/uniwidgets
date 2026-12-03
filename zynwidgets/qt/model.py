@@ -32,6 +32,9 @@ def static_props(rt, n):
     if k in ("fader", "knob", "toggle", "selector", "xy", "value", "stepper"):
         p["label"] = rt.label(n)
         p["accent"] = _c(rt.accent(n))
+    if k == "fader":
+        p["marks"] = [[f, lb] for f, lb in rt.marks(n)]
+        p["markBg"] = "panel" if rt._section_of(n) is not None else "background"
     if k == "selector":
         p["options"] = rt.options(n)
         p["cols"] = L.selector_cols(len(p["options"]), n.props.get("cols"), n.rect)

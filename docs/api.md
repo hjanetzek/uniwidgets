@@ -1,12 +1,13 @@
-# zynwidgets API (0.4, `API = (0, 4)`)
+# zynwidgets API (0.5, `API = (0, 5)`)
 
 A declaration is one Python file in a `zyngui:widget` bundle. It runs as a Tk widget in zynthian's
 Tk UI and is drawn natively (QML) by the Qt UI. Until the API is frozen (after the design's phase
 4 review) it stays at 0.x: a declaration states `API = (0, 1)`, the library accepts the same major
 and a minor up to its own. 0.2 added the semantic colour roles (Roles below): a declaration that
 uses them states `API = (0, 2)`. 0.3 added `zw.ModelWidget` (below), 0.4 the per-instance
-`self.sample_rate()` / `self.plugin_file()`. Outside zynthian a declaration runs on
-`zynwidgets.standalone` against a parameter model: [standalone.md](standalone.md).
+`self.sample_rate()` / `self.plugin_file()`, 0.5 `zw.Fader(..., marks=)` (scale-point marks, below).
+Outside zynthian a declaration runs on `zynwidgets.standalone` against a parameter model:
+[standalone.md](standalone.md).
 
 ```python
 # zynthian_widget_mysynth.py
@@ -108,7 +109,7 @@ are reference pixels. The core solves the rectangles; both backends draw at the 
 | Node | |
 |---|---|
 | `auto(sym, label=None, group=None, **kw)` | the component the controller's kind asks for: toggle -> `Toggle`, enum of 2-4 named options -> `Selector`, a larger enum -> stepped `Fader`, else `Fader` |
-| `Fader(sym, label=None, fmt=None, steps=None)` | label above, value text below; `fmt(value, zctrl) -> str` (`zw.percent`, `zw.fixed(digits, signed=False)`) |
+| `Fader(sym, label=None, fmt=None, steps=None, marks=None)` | label above, value text below; `fmt(value, zctrl) -> str` (`zw.percent`, `zw.fixed(digits, signed=False)`); `marks`: labelled marks on the travel (below) |
 | `Knob(sym, label=None, fmt=None)` | a rotary control (vertical drag) |
 | `Selector(sym, options=None, values=None, label=None, cols=None)` | all options as segments |
 | `Stepper(sym, label=None, fmt=None, step=None, wrap=False, repeat_ms=400, repeat_every=80, orientation="horizontal")` | a value to fine-tune (which pattern, a track, a length): − and + buttons around its text, label above. A tap steps once, holding a button repeats (after `repeat_ms`, every `repeat_every` ms); a tap on the text selects its group, whose knob steps it too. `step`: the increment (default: the enum's next value, 1 for an integer controller, 1/100 of the range otherwise); at the ends it clamps (the button dims), `wrap=True` wraps around. In a section it sits in the switch grid (or put steppers in a `Row`). `orientation="vertical"`: + on top, the value in the middle, − below (the label above); in a section it sits in the fader row, as tall as the faders |
@@ -127,6 +128,30 @@ are reference pixels. The core solves the rectangles; both backends draw at the 
 | `Plot(x=Axis, y=Axis, draw=None, handles=[], fps=15)` | a curve area: axes in plugin units (`zw.Axis(lo, hi, grid=n or [values])`, `zw.LogAxis(lo, hi)`), grid lines, `zw.Handle(x=sym, y=sym, color, label, on_tap, on_double)` |
 | `Canvas(draw, fps=15)` | a free drawing area |
 | `Steps(rows, cols=16, ...)` | a step grid (below) |
+
+### Scale-point marks on faders
+
+A fader shows labelled marks on its travel: a short tick across the slot and the label centred on
+it below the tick (above it where it would reach the value text), in `text_off` at the theme's
+small label size, on a patch of the section's background; over the fill, under the cap (a cap on
+the mark hides it; the value text then says what it is). A mark at the end of the travel stays
+visible: the label sits between the travel's end and the value text.
+
+- `zw.Fader(sym, marks=[(value, label), ...])` (API 0.5): these marks; `marks=False`: none.
+- Default (`marks=None`): the plugin's LV2 scale point, **only on a continuous control** with a
+  **single** point: not a toggle, not an enumeration, not a stepped fader (`steps=`, an enum), and
+  not a port with two or more points, which zynthian makes a selector of just those points (its
+  options already show them). bazz_voice: "Gate" on `vca_env`, "Off" on `level`.
+- Marks outside the controller's range are not drawn (zw-check warns about explicit ones). The
+  position is the fader's own mapping: linear, or for a logarithmic controller (`is_logarithmic`,
+  `pprops:logarithmic`) zynthian's taper `f = log10(1 + 9 (v - min) / (max - min))`, which faders,
+  knobs and XY pads use since 0.5 (as zynthian's control screen and nudges).
+- Where the points come from: inside zynthian its zctrls don't carry a single scale point (the
+  jalv engine drops it), so they come from zynthian's LV2 port description of the processor's
+  plugin (`zyngine.zynthian_lv2.plugin_ports_cache` / `get_plugin_ports(engine.plugin_url)`: its
+  `scale_points`, `is_toggled`, `is_enumeration`), read through `sys.modules` without importing
+  zynthian. In `zynwidgets.standalone` and the test harness the zctrl carries them
+  (`scale_points`, `is_enumeration`, from the PortInfo / TTL). `zynwidgets.core.marks` has the rule.
 
 ### Steps
 

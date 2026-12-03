@@ -275,10 +275,33 @@ class View:
                        for i in range(9)]
         it["fill"] = self._new("rectangle", cx - sw / 2, g["bottom"], cx + sw / 2, g["bottom"], outline="",
                                fill=self.c(self.accent(rt, n)))
+        it["marks"] = self._fader_marks(rt, n, g)
         it["cap"] = self._new("rectangle", 0, 0, 1, 1, fill=self.c("button"), outline=self.c(self.accent(rt, n)), width=2)
         it["capline"] = self._new("line", 0, 0, 1, 1, fill=self.c(self.accent(rt, n)), width=2)
         it["g"] = g
         return it
+
+    def _fader_marks(self, rt, n, g):
+        """Scale-point marks (zynwidgets.core.marks): a tick across the slot, the label on a box of
+        the background centred on the slot next to it; under the cap, over the fill"""
+        items = []
+        px = L.fader_mark_px(g, 7.0)
+        bg = self.c("panel" if n.section is not None or rt._section_of(n) is not None else "background")
+        for f, label in rt.marks(n):
+            m = L.fader_mark(g, f, px)
+            items.append(self._new("line", m["x0"], m["y"], m["x1"], m["y"], fill=self.c("text_off"), width=2))
+            if label:
+                x, w = n.rect[0], n.rect[2]
+                font = self.fit(label, px, w - 8)
+                try:
+                    tw = min(w - 4, font.measure(label) + 6)
+                except Exception:
+                    tw = w * 0.6
+                cx, ly, lh = g["cx"], m["ly"], m["lh"]
+                items.append(self._new("rectangle", cx - tw / 2, ly, cx + tw / 2, ly + lh, fill=bg, outline=""))
+                items.append(self._new("text", cx, ly + lh / 2, text=label, fill=self.c("text_off"), font=font,
+                                       anchor="center"))
+        return items
 
     def _up_fader(self, rt, n, st, it):
         g = it["g"]

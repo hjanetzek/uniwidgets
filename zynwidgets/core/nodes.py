@@ -122,10 +122,17 @@ def _bound(cls_kind):
 
 class Fader(_bound("fader")):
     """A fader on a controller: label above, value text below (fmt(value, zctrl) -> str),
-    steps= snaps (default: the zctrl's enum values for an enum)"""
+    steps= snaps (default: the zctrl's enum values for an enum). marks=[(value, label), ...]:
+    labelled marks on the travel; None (default): the port's single LV2 scale point on a
+    continuous control (zynwidgets.core.marks); False: none"""
 
-    def __init__(self, sym, label=None, fmt=None, steps=None, horizontal=False, **kw):
-        super().__init__(sym, label=label, fmt=fmt, steps=steps, horizontal=horizontal, **kw)
+    def __init__(self, sym, label=None, fmt=None, steps=None, horizontal=False, marks=None, **kw):
+        if marks not in (None, False, True):
+            try:
+                marks = [(float(v), str(lb)) for v, lb in marks]
+            except (TypeError, ValueError):
+                raise ValueError(f"Fader {sym!r}: marks= is a list of (value, label), None or False") from None
+        super().__init__(sym, label=label, fmt=fmt, steps=steps, horizontal=horizontal, marks=marks, **kw)
 
 
 class Knob(_bound("knob")):

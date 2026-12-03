@@ -142,6 +142,7 @@ def run(bundle, ttl=None, shots=None, sizes=((800, 480), (1280, 800)), quiet=Fal
     from zynwidgets.core import nodes as N
     from zynwidgets.core.gestures import Pointer
     from zynwidgets.core import layout as L
+    from zynwidgets.core import marks as M
     from zynwidgets.core.widget import Pulse
     rep = Report(quiet)
     bundle = Path(bundle)
@@ -174,7 +175,7 @@ def run(bundle, ttl=None, shots=None, sizes=((800, 480), (1280, 800)), quiet=Fal
         rep.warn("no TTL (--ttl, or the plugin on LV2_PATH): symbols aren't checked")
     proc = T.processor_from_ports(decl.__name__, ports, uri=uri)
     rt, host = T.instance(decl, proc, size=sizes[0])
-    used, mons = set(), set()
+    used, mons, marks_out = set(), set(), set()
     if rt.error:
         rep.error(f"build(): {rt.error}")
         return rep
@@ -191,6 +192,9 @@ def run(bundle, ttl=None, shots=None, sizes=((800, 480), (1280, 800)), quiet=Fal
         for n in rt.nodes:
             for s in rt._syms(n):
                 used.add(s)
+            if n.kind == "fader" and n.props.get("marks"):
+                for v, lb in M.out_of_range(n, rt.zctrls.get(n.props.get("sym"))):
+                    marks_out.add((n.props.get("sym"), v, lb))
             if n.kind == "meter":
                 mons.add(n.props["monitor"])
             elif n.kind == "steps":
@@ -261,6 +265,10 @@ def run(bundle, ttl=None, shots=None, sizes=((800, 480), (1280, 800)), quiet=Fal
                      + ", ".join(left))
         for m in sorted(mons - outputs):
             rep.error(f"monitor {m!r} isn't an output port")
+    for sym, v, lb in sorted(marks_out):
+        z = rt.zctrls.get(sym)
+        rep.warn(f"Fader {sym!r}: mark {lb!r} at {v:g} is outside the range "
+                 f"{getattr(z, 'value_min', '?')}..{getattr(z, 'value_max', '?')} (not drawn)")
     for e in errors:
         rep.error(f"logged: {e}")
     st = rt.stats.summary()

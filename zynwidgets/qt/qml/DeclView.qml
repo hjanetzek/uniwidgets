@@ -101,6 +101,8 @@ Rectangle {
             text: d ? (d.st.text || "") : ""
             accent: pal.c(d ? d.props.accent : "")
             selected: d ? d.st.sel === true : false
+            marks: d && d.props.marks ? d.props.marks : []
+            markBg: pal.c(d && d.props.markBg ? d.props.markBg : "panel")
             uiScale: root.model ? root.model.layoutScale : 1
             onPressedDown: root.model.press(d.nid)
             onMoved: (fr) => root.model.setFraction(d.nid, fr)
