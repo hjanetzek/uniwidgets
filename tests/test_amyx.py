@@ -164,9 +164,9 @@ def test_macro_osc_browser_relabel_switching(mo):
     assert rt.w.bank == 2
     rt.w.page = 1
     rt.tick()
+    cv = {s for s in ("cv1_dest", "cv2_dest") if s in p.controllers_dict}     # (only in CV builds)
     assert {n.props.get("sym") for n in rt.nodes if n.props.get("sym")} == {"fm_amount", "timbre_mod", "morph_mod",
-                                                                           "env_mode", "bend_range",
-                                                                           "cv1_dest", "cv2_dest"}   # (a CV build)
+                                                                           "env_mode", "bend_range"} | cv
 
 
 def test_macro_osc_old_models_json(mo, monkeypatch):

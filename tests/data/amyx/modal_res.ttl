@@ -54,6 +54,11 @@
     lv2:symbol "g_out" ;
     rdfs:label "Audio Out" .
 
+<https://github.com/hjanetzek/amyx/dsp/modal_res#g_host_setup>
+    a pg:Group ;
+    lv2:symbol "g_host_setup" ;
+    rdfs:label "Host Setup" .
+
 <https://github.com/hjanetzek/amyx/dsp/modal_res#g_meters>
     a pg:Group ;
     lv2:symbol "g_meters" ;
@@ -81,6 +86,7 @@
         lv2:index 0 ;
         lv2:symbol "structure" ;
         lv2:name "Structure" ;
+        lv2:shortName "Structure" ;
         rdfs:comment "Model-dependent: material and inharmonicity (modal), chord spread (sympathetic), stiffness (string), frequency ratio (FM voice); see models.json." ;
         lv2:default 0.400000006 ;
         lv2:minimum 0.0 ;
@@ -91,6 +97,7 @@
         lv2:index 1 ;
         lv2:symbol "brightness" ;
         lv2:name "Brightness" ;
+        lv2:shortName "Brightness" ;
         rdfs:comment "Brightness of the resonance: more high partials." ;
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
@@ -101,6 +108,7 @@
         lv2:index 2 ;
         lv2:symbol "damping" ;
         lv2:name "Damping" ;
+        lv2:shortName "Damping" ;
         rdfs:comment "Damping: how long the resonance rings (0 = short, 1 = long)." ;
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
@@ -111,6 +119,7 @@
         lv2:index 3 ;
         lv2:symbol "position" ;
         lv2:name "Position" ;
+        lv2:shortName "Position" ;
         rdfs:comment "Excitation position along the string/object: changes the spectrum (comb filter)." ;
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
@@ -121,6 +130,7 @@
         lv2:index 4 ;
         lv2:symbol "model" ;
         lv2:name "Model" ;
+        lv2:shortName "Model" ;
         rdfs:comment "Resonator model; structure/brightness/damping change meaning per model (models.json). A change is prepared in the background and crossfades in ~64 ms later." ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
@@ -138,6 +148,7 @@
         lv2:index 5 ;
         lv2:symbol "polyphony" ;
         lv2:name "Polyphony" ;
+        lv2:shortName "Polyphony" ;
         rdfs:comment "Voices: 1, 2 or 4. More voices let notes ring on, each with fewer modes. Changes like model (background, ~64 ms)." ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
@@ -152,6 +163,7 @@
         lv2:index 6 ;
         lv2:symbol "chord" ;
         lv2:name "Chord" ;
+        lv2:shortName "Chord" ;
         rdfs:comment "Chord of the quantized sympathetic strings (model Symp. Q; no effect on the others). With 4 voices the entries are two-note intervals (-Oct, M2, m3, M3, 4th, 5th, M6, m7, M7, Oct, +-Oct) instead of these chords." ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
@@ -173,7 +185,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 7 ;
         lv2:symbol "coarse" ;
-        lv2:name "Coarse" ;
+        lv2:name "Coarse Tune" ;
+        lv2:shortName "Coarse" ;
         rdfs:comment "Transposition in semitones; without notes, the pitch." ;
         lv2:default 0.0 ;
         lv2:minimum -48.0 ;
@@ -185,6 +198,7 @@
         lv2:index 8 ;
         lv2:symbol "exciter" ;
         lv2:name "Exciter" ;
+        lv2:shortName "Exciter" ;
         rdfs:comment "What excites the resonator: In L, the mean of In L and R, or the internal exciter (plays from notes alone)." ;
         lv2:default 1.0 ;
         lv2:minimum 0.0 ;
@@ -199,6 +213,7 @@
         lv2:index 9 ;
         lv2:symbol "strum" ;
         lv2:name "Strum" ;
+        lv2:shortName "Strum" ;
         rdfs:comment "What strikes the resonator: note-ons, or onsets detected in the input (no MIDI needed)." ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
@@ -212,6 +227,7 @@
         lv2:index 10 ;
         lv2:symbol "input_gain" ;
         lv2:name "Input Gain" ;
+        lv2:shortName "Input Gain" ;
         rdfs:comment "Gain of the exciter input (clipped at full scale)." ;
         lv2:default 1.0 ;
         lv2:minimum 0.0 ;
@@ -222,6 +238,7 @@
         lv2:index 11 ;
         lv2:symbol "level" ;
         lv2:name "Level" ;
+        lv2:shortName "Level" ;
         rdfs:comment "Output level." ;
         lv2:default 1.0 ;
         lv2:minimum 0.0 ;
@@ -232,6 +249,7 @@
         lv2:index 12 ;
         lv2:symbol "stereo" ;
         lv2:name "Stereo" ;
+        lv2:shortName "Stereo" ;
         rdfs:comment "The module's two outputs are odd/even partials (one voice) or odd/even voices. Odd/Even: odd -> L, even -> R; Mono: their sum on both; Auto: mono for one voice of Modal and FM Voice (whose even partials vanish at position 0.5), else odd/even." ;
         lv2:default 2.0 ;
         lv2:minimum 0.0 ;
@@ -286,12 +304,14 @@
         lv2:minimum 0.0 ;
         lv2:maximum 24.0 ;
         units:unit units:semitone12TET ;
-        lv2:portProperty lv2:integer
+        lv2:portProperty lv2:integer ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_host_setup>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 19 ;
         lv2:symbol "mon_model_active" ;
-        lv2:name "Act. Model" ;
+        lv2:name "Active Model" ;
+        lv2:shortName "Act. Model" ;
         lv2:minimum 0.0 ;
         lv2:maximum 5.0 ;
         pg:group <https://github.com/hjanetzek/amyx/dsp/modal_res#g_monitor> ;
@@ -389,6 +409,7 @@
         lv2:index 29 ;
         lv2:symbol "note_mode" ;
         lv2:name "Note Mode" ;
+        lv2:shortName "Note Mode" ;
         rdfs:comment "Mono: the newest held note sets the pitch (the module). Poly: every note-on strums a voice of its own (with polyphony 2/4), its velocity setting the internal exciter's level." ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;

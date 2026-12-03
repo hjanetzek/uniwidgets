@@ -84,6 +84,11 @@
     lv2:symbol "g_out" ;
     rdfs:label "Audio Out" .
 
+<https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_setup>
+    a pg:Group ;
+    lv2:symbol "g_setup" ;
+    rdfs:label "Setup" .
+
 <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_meters>
     a pg:Group ;
     lv2:symbol "g_meters" ;
@@ -96,7 +101,7 @@
 
 <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice>
     a lv2:Plugin, lv2:InstrumentPlugin ;
-    doap:name "BAZZ Bazz Voice" ;
+    doap:name "AMYX Bazz Voice" ;
     rdfs:comment "LXRXXL BAZZLINE bass voice (DB-01 style: VCO/FM/wave osc, sub, noise, BBD/unison swarm, Polivoks/diode filter, accent sweep, slide); LXR02 Open licence (non-commercial)" ;
     doap:license <https://github.com/hjanetzek/amyx-bazzline/blob/main/LICENSE> ;
     doap:maintainer [ foaf:name "amyx-bazzline" ; foaf:homepage <https://github.com/hjanetzek/amyx-bazzline> ] ;
@@ -110,6 +115,7 @@
         lv2:index 0 ;
         lv2:symbol "osc_mode" ;
         lv2:name "Osc Mode" ;
+        lv2:shortName "Osc" ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 2.0 ;
@@ -122,7 +128,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 1 ;
         lv2:symbol "wave" ;
-        lv2:name "Wave" ;
+        lv2:name "Waveform" ;
+        lv2:shortName "Wave" ;
         lv2:default 1.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 2.0 ;
@@ -135,7 +142,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 2 ;
         lv2:symbol "wave_pos" ;
-        lv2:name "Wave Pos" ;
+        lv2:name "Wave Morph" ;
+        lv2:shortName "Morph" ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 100.0 ;
@@ -145,7 +153,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 3 ;
         lv2:symbol "fm_ratio" ;
-        lv2:name "Fm Ratio" ;
+        lv2:name "FM Ratio" ;
+        lv2:shortName "FM Ratio" ;
         lv2:default 3.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 13.0 ;
@@ -169,7 +178,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 4 ;
         lv2:symbol "fm_lvl" ;
-        lv2:name "Fm Lvl" ;
+        lv2:name "FM Level" ;
+        lv2:shortName "FM" ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 100.0 ;
@@ -179,7 +189,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 5 ;
         lv2:symbol "sub_lvl" ;
-        lv2:name "Sub Lvl" ;
+        lv2:name "Sub Level" ;
+        lv2:shortName "Sub" ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 100.0 ;
@@ -189,7 +200,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 6 ;
         lv2:symbol "noise_lvl" ;
-        lv2:name "Noise Lvl" ;
+        lv2:name "Noise Level" ;
+        lv2:shortName "Noise" ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 100.0 ;
@@ -199,7 +211,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 7 ;
         lv2:symbol "sw_mode" ;
-        lv2:name "Sw Mode" ;
+        lv2:name "Swarm Mode" ;
+        lv2:shortName "Swarm" ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -212,6 +225,7 @@
         lv2:index 8 ;
         lv2:symbol "detune" ;
         lv2:name "Detune" ;
+        lv2:shortName "Detune" ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 100.0 ;
@@ -221,7 +235,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 9 ;
         lv2:symbol "sw_rate" ;
-        lv2:name "Sw Rate" ;
+        lv2:name "Swarm Rate" ;
+        lv2:shortName "Sw Rate" ;
         lv2:default 0.210244372 ;
         lv2:minimum 0.0500000007 ;
         lv2:maximum 6.0 ;
@@ -232,7 +247,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 10 ;
         lv2:symbol "sw_mix" ;
-        lv2:name "Sw Mix" ;
+        lv2:name "Swarm Mix" ;
+        lv2:shortName "Sw Mix" ;
         lv2:default 60.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 100.0 ;
@@ -242,7 +258,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 11 ;
         lv2:symbol "fmodel" ;
-        lv2:name "Fmodel" ;
+        lv2:name "Filter Model" ;
+        lv2:shortName "Model" ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -254,7 +271,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 12 ;
         lv2:symbol "fmode" ;
-        lv2:name "Fmode" ;
+        lv2:name "Filter Mode" ;
+        lv2:shortName "Mode" ;
         lv2:default 1.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -267,6 +285,7 @@
         lv2:index 13 ;
         lv2:symbol "cutoff" ;
         lv2:name "Cutoff" ;
+        lv2:shortName "Cutoff" ;
         lv2:default 279.536072 ;
         lv2:minimum 30.0 ;
         lv2:maximum 17644.0078 ;
@@ -278,6 +297,7 @@
         lv2:index 14 ;
         lv2:symbol "resonance" ;
         lv2:name "Resonance" ;
+        lv2:shortName "Reso" ;
         lv2:default 55.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 100.0 ;
@@ -287,7 +307,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 15 ;
         lv2:symbol "vcf_env" ;
-        lv2:name "Vcf Env" ;
+        lv2:name "VCF Env Amount" ;
+        lv2:shortName "VCF Env" ;
         lv2:default 3.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 6.0 ;
@@ -297,7 +318,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 16 ;
         lv2:symbol "vcf_atk" ;
-        lv2:name "Vcf Atk" ;
+        lv2:name "VCF Attack" ;
+        lv2:shortName "VCF Atk" ;
         lv2:default 0.000500000024 ;
         lv2:minimum 0.000500000024 ;
         lv2:maximum 1.0 ;
@@ -308,7 +330,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 17 ;
         lv2:symbol "vcf_dec" ;
-        lv2:name "Vcf Dec" ;
+        lv2:name "VCF Decay" ;
+        lv2:shortName "VCF Dec" ;
         lv2:default 0.0979148373 ;
         lv2:minimum 0.00999999978 ;
         lv2:maximum 3.0 ;
@@ -319,7 +342,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 18 ;
         lv2:symbol "keytrack" ;
-        lv2:name "Keytrack" ;
+        lv2:name "Key Tracking" ;
+        lv2:shortName "Keytrack" ;
         lv2:default 50.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 100.0 ;
@@ -330,6 +354,7 @@
         lv2:index 19 ;
         lv2:symbol "drive" ;
         lv2:name "Drive" ;
+        lv2:shortName "Drive" ;
         lv2:default 15.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 100.0 ;
@@ -339,7 +364,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 20 ;
         lv2:symbol "drive_pos" ;
-        lv2:name "Drive Pos" ;
+        lv2:name "Drive Position" ;
+        lv2:shortName "Drive Pos" ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -351,7 +377,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 21 ;
         lv2:symbol "curve" ;
-        lv2:name "Curve" ;
+        lv2:name "Drive Curve" ;
+        lv2:shortName "Curve" ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 2.0 ;
@@ -365,6 +392,7 @@
         lv2:index 22 ;
         lv2:symbol "tone" ;
         lv2:name "Tone" ;
+        lv2:shortName "Tone" ;
         lv2:default 7952.70752 ;
         lv2:minimum 500.0 ;
         lv2:maximum 20000.0 ;
@@ -375,7 +403,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 23 ;
         lv2:symbol "vca_atk" ;
-        lv2:name "Vca Atk" ;
+        lv2:name "VCA Attack" ;
+        lv2:shortName "VCA Atk" ;
         lv2:default 0.000500000024 ;
         lv2:minimum 0.000500000024 ;
         lv2:maximum 1.0 ;
@@ -386,28 +415,33 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 24 ;
         lv2:symbol "vca_env" ;
-        lv2:name "Vca Env" ;
+        lv2:name "VCA Decay" ;
+        lv2:shortName "VCA Dec" ;
         lv2:default 0.203902483 ;
         lv2:minimum 0.0149999997 ;
         lv2:maximum 4.94999981 ;
         pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_amp> ;
         units:unit units:s ;
-        lv2:portProperty pprops:logarithmic 
+        lv2:portProperty pprops:logarithmic ;
+        lv2:scalePoint [ rdfs:label "Gate" ; rdf:value 0.0149999997 ] 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 25 ;
         lv2:symbol "level" ;
         lv2:name "Level" ;
+        lv2:shortName "Level" ;
         lv2:default -1.9382 ;
         lv2:minimum -60.0 ;
         lv2:maximum 1.9382 ;
         pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_amp> ;
-        units:unit units:db 
+        units:unit units:db ;
+        lv2:scalePoint [ rdfs:label "Off" ; rdf:value -60.0 ] 
     ], [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 26 ;
         lv2:symbol "pan" ;
         lv2:name "Pan" ;
+        lv2:shortName "Pan" ;
         lv2:default 0.0 ;
         lv2:minimum -100.0 ;
         lv2:maximum 100.0 ;
@@ -417,7 +451,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 27 ;
         lv2:symbol "acc_amt" ;
-        lv2:name "Acc Amt" ;
+        lv2:name "Accent" ;
+        lv2:shortName "Accent" ;
         lv2:default 50.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 100.0 ;
@@ -427,7 +462,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 28 ;
         lv2:symbol "acc_sweep" ;
-        lv2:name "Acc Sweep" ;
+        lv2:name "Accent Sweep" ;
+        lv2:shortName "Sweep" ;
         lv2:default 35.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 100.0 ;
@@ -438,6 +474,7 @@
         lv2:index 29 ;
         lv2:symbol "slide_time" ;
         lv2:name "Slide Time" ;
+        lv2:shortName "Slide" ;
         lv2:default 0.0210244376 ;
         lv2:minimum 0.00499999989 ;
         lv2:maximum 0.600000024 ;
@@ -448,7 +485,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 30 ;
         lv2:symbol "env_cv" ;
-        lv2:name "Env Cv" ;
+        lv2:name "Pitch Env Amt" ;
+        lv2:shortName "Pitch Env" ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 48.0 ;
@@ -458,7 +496,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 31 ;
         lv2:symbol "pitch_dec" ;
-        lv2:name "Pitch Dec" ;
+        lv2:name "Pitch Decay" ;
+        lv2:shortName "Pitch Dec" ;
         lv2:default 0.0245063715 ;
         lv2:minimum 0.00499999989 ;
         lv2:maximum 1.0 ;
@@ -469,7 +508,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 32 ;
         lv2:symbol "mod_wave" ;
-        lv2:name "Mod Wave" ;
+        lv2:name "Mod Waveform" ;
+        lv2:shortName "Mod Wave" ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 4.0 ;
@@ -484,7 +524,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 33 ;
         lv2:symbol "mod_dest" ;
-        lv2:name "Mod Dest" ;
+        lv2:name "Mod Destination" ;
+        lv2:shortName "Mod Dest" ;
         lv2:default 1.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 3.0 ;
@@ -498,7 +539,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 34 ;
         lv2:symbol "lfo_lvl" ;
-        lv2:name "Lfo Lvl" ;
+        lv2:name "Mod Depth" ;
+        lv2:shortName "Depth" ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 100.0 ;
@@ -509,6 +551,7 @@
         lv2:index 35 ;
         lv2:symbol "mod_sync" ;
         lv2:name "Mod Sync" ;
+        lv2:shortName "Sync" ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -520,7 +563,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 36 ;
         lv2:symbol "lfo_rate" ;
-        lv2:name "Lfo Rate" ;
+        lv2:name "Mod Rate" ;
+        lv2:shortName "Rate" ;
         lv2:default 0.716020048 ;
         lv2:minimum 0.0500000007 ;
         lv2:maximum 38.8023453 ;
@@ -531,7 +575,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 37 ;
         lv2:symbol "lfo_div" ;
-        lv2:name "Lfo Div" ;
+        lv2:name "Mod Division" ;
+        lv2:shortName "Division" ;
         lv2:default 4.0 ;
         lv2:minimum 0.0 ;
         lv2:maximum 9.0 ;
@@ -578,12 +623,14 @@
         lv2:minimum 0.0 ;
         lv2:maximum 24.0 ;
         units:unit units:semitone12TET ;
-        lv2:portProperty lv2:integer
+        lv2:portProperty lv2:integer ;
+        pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_setup>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 42 ;
         lv2:symbol "mon_accent_on" ;
-        lv2:name "Accent On" ;
+        lv2:name "Accent" ;
+        lv2:shortName "Accent" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
         pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_monitor> ;
@@ -594,7 +641,8 @@
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 43 ;
         lv2:symbol "mon_slide_on" ;
-        lv2:name "Slide On" ;
+        lv2:name "Slide" ;
+        lv2:shortName "Slide" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
         pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_monitor> ;
@@ -605,7 +653,8 @@
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 44 ;
         lv2:symbol "mon_gate_on" ;
-        lv2:name "Gate On" ;
+        lv2:name "Gate" ;
+        lv2:shortName "Gate" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
         pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_monitor> ;
@@ -617,6 +666,7 @@
         lv2:index 45 ;
         lv2:symbol "mon_amp_env" ;
         lv2:name "Amp Env" ;
+        lv2:shortName "Amp Env" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
         pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_monitor> 
@@ -625,6 +675,7 @@
         lv2:index 46 ;
         lv2:symbol "mon_cutoff_now" ;
         lv2:name "Cutoff Now" ;
+        lv2:shortName "Cutoff" ;
         lv2:minimum 30.0 ;
         lv2:maximum 16000.0 ;
         pg:group <https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice#g_mon_filter> ;

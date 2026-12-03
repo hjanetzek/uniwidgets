@@ -74,7 +74,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 0 ;
         lv2:symbol "band1_type" ;
-        lv2:name "B1 Type" ;
+        lv2:name "Band 1 Type" ;
+        lv2:shortName "B1 Type" ;
         rdfs:comment "Filter type of the band: peak, low/high shelf, low/high pass." ;
         lv2:default 1.0 ;
         lv2:minimum 0.0 ;
@@ -90,7 +91,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 1 ;
         lv2:symbol "band1_freq" ;
-        lv2:name "B1 Freq" ;
+        lv2:name "Band 1 Freq" ;
+        lv2:shortName "B1 Freq" ;
         rdfs:comment "Center (peak), corner (shelf) or cutoff (low/high pass) frequency." ;
         lv2:default 100.0 ;
         lv2:minimum 20.0 ;
@@ -102,7 +104,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 2 ;
         lv2:symbol "band1_gain" ;
-        lv2:name "B1 Gain" ;
+        lv2:name "Band 1 Gain" ;
+        lv2:shortName "B1 Gain" ;
         rdfs:comment "Gain of a peak or shelf band; ignored for low/high pass." ;
         lv2:default 0.0 ;
         lv2:minimum -18.0 ;
@@ -113,7 +116,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 3 ;
         lv2:symbol "band1_q" ;
-        lv2:name "B1 Q" ;
+        lv2:name "Band 1 Q" ;
+        lv2:shortName "B1 Q" ;
         rdfs:comment "Peak: bandwidth (higher = narrower). Shelves: the slope (0.7071 = slope 1, higher = steeper with overshoot). Low/high pass: resonance (0.7071 = Butterworth)." ;
         lv2:default 0.707099974 ;
         lv2:minimum 0.100000001 ;
@@ -124,7 +128,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 4 ;
         lv2:symbol "band2_type" ;
-        lv2:name "B2 Type" ;
+        lv2:name "Band 2 Type" ;
+        lv2:shortName "B2 Type" ;
         rdfs:comment "Filter type of the band: peak, low/high shelf, low/high pass." ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
@@ -140,7 +145,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 5 ;
         lv2:symbol "band2_freq" ;
-        lv2:name "B2 Freq" ;
+        lv2:name "Band 2 Freq" ;
+        lv2:shortName "B2 Freq" ;
         rdfs:comment "Center (peak), corner (shelf) or cutoff (low/high pass) frequency." ;
         lv2:default 500.0 ;
         lv2:minimum 20.0 ;
@@ -152,7 +158,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 6 ;
         lv2:symbol "band2_gain" ;
-        lv2:name "B2 Gain" ;
+        lv2:name "Band 2 Gain" ;
+        lv2:shortName "B2 Gain" ;
         rdfs:comment "Gain of a peak or shelf band; ignored for low/high pass." ;
         lv2:default 0.0 ;
         lv2:minimum -18.0 ;
@@ -163,7 +170,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 7 ;
         lv2:symbol "band2_q" ;
-        lv2:name "B2 Q" ;
+        lv2:name "Band 2 Q" ;
+        lv2:shortName "B2 Q" ;
         rdfs:comment "Peak: bandwidth (higher = narrower). Shelves: the slope (0.7071 = slope 1, higher = steeper with overshoot). Low/high pass: resonance (0.7071 = Butterworth)." ;
         lv2:default 0.699999988 ;
         lv2:minimum 0.100000001 ;
@@ -174,7 +182,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 8 ;
         lv2:symbol "band3_type" ;
-        lv2:name "B3 Type" ;
+        lv2:name "Band 3 Type" ;
+        lv2:shortName "B3 Type" ;
         rdfs:comment "Filter type of the band: peak, low/high shelf, low/high pass." ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
@@ -190,7 +199,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 9 ;
         lv2:symbol "band3_freq" ;
-        lv2:name "B3 Freq" ;
+        lv2:name "Band 3 Freq" ;
+        lv2:shortName "B3 Freq" ;
         rdfs:comment "Center (peak), corner (shelf) or cutoff (low/high pass) frequency." ;
         lv2:default 3000.0 ;
         lv2:minimum 20.0 ;
@@ -202,7 +212,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 10 ;
         lv2:symbol "band3_gain" ;
-        lv2:name "B3 Gain" ;
+        lv2:name "Band 3 Gain" ;
+        lv2:shortName "B3 Gain" ;
         rdfs:comment "Gain of a peak or shelf band; ignored for low/high pass." ;
         lv2:default 0.0 ;
         lv2:minimum -18.0 ;
@@ -213,7 +224,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 11 ;
         lv2:symbol "band3_q" ;
-        lv2:name "B3 Q" ;
+        lv2:name "Band 3 Q" ;
+        lv2:shortName "B3 Q" ;
         rdfs:comment "Peak: bandwidth (higher = narrower). Shelves: the slope (0.7071 = slope 1, higher = steeper with overshoot). Low/high pass: resonance (0.7071 = Butterworth)." ;
         lv2:default 0.699999988 ;
         lv2:minimum 0.100000001 ;
@@ -224,7 +236,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 12 ;
         lv2:symbol "band4_type" ;
-        lv2:name "B4 Type" ;
+        lv2:name "Band 4 Type" ;
+        lv2:shortName "B4 Type" ;
         rdfs:comment "Filter type of the band: peak, low/high shelf, low/high pass." ;
         lv2:default 2.0 ;
         lv2:minimum 0.0 ;
@@ -240,7 +253,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 13 ;
         lv2:symbol "band4_freq" ;
-        lv2:name "B4 Freq" ;
+        lv2:name "Band 4 Freq" ;
+        lv2:shortName "B4 Freq" ;
         rdfs:comment "Center (peak), corner (shelf) or cutoff (low/high pass) frequency." ;
         lv2:default 8000.0 ;
         lv2:minimum 20.0 ;
@@ -252,7 +266,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 14 ;
         lv2:symbol "band4_gain" ;
-        lv2:name "B4 Gain" ;
+        lv2:name "Band 4 Gain" ;
+        lv2:shortName "B4 Gain" ;
         rdfs:comment "Gain of a peak or shelf band; ignored for low/high pass." ;
         lv2:default 0.0 ;
         lv2:minimum -18.0 ;
@@ -263,7 +278,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 15 ;
         lv2:symbol "band4_q" ;
-        lv2:name "B4 Q" ;
+        lv2:name "Band 4 Q" ;
+        lv2:shortName "B4 Q" ;
         rdfs:comment "Peak: bandwidth (higher = narrower). Shelves: the slope (0.7071 = slope 1, higher = steeper with overshoot). Low/high pass: resonance (0.7071 = Butterworth)." ;
         lv2:default 0.707099974 ;
         lv2:minimum 0.100000001 ;
@@ -274,7 +290,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 16 ;
         lv2:symbol "out_gain" ;
-        lv2:name "Out Gain" ;
+        lv2:name "Output Gain" ;
+        lv2:shortName "Out Gain" ;
         rdfs:comment "Output gain after the four bands." ;
         lv2:default 0.0 ;
         lv2:minimum -24.0 ;

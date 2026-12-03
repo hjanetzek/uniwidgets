@@ -44,6 +44,11 @@
     lv2:symbol "g_out" ;
     rdfs:label "Audio Out" .
 
+<https://github.com/hjanetzek/amyx/dsp/macro_osc#g_host_setup>
+    a pg:Group ;
+    lv2:symbol "g_host_setup" ;
+    rdfs:label "Host Setup" .
+
 <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_meters>
     a pg:Group ;
     lv2:symbol "g_meters" ;
@@ -71,6 +76,7 @@
         lv2:index 0 ;
         lv2:symbol "model" ;
         lv2:name "Model" ;
+        lv2:shortName "Model" ;
         rdfs:comment "Synthesis model; harmonics/timbre/morph change meaning per model (models.json)." ;
         lv2:default 8.0 ;
         lv2:minimum 0.0 ;
@@ -106,6 +112,7 @@
         lv2:index 1 ;
         lv2:symbol "harmonics" ;
         lv2:name "Harmonics" ;
+        lv2:shortName "Harmonics" ;
         rdfs:comment "First macro; its meaning depends on the model." ;
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
@@ -116,6 +123,7 @@
         lv2:index 2 ;
         lv2:symbol "timbre" ;
         lv2:name "Timbre" ;
+        lv2:shortName "Timbre" ;
         rdfs:comment "Second macro; its meaning depends on the model. Modulated by the envelope (timbre_mod)." ;
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
@@ -126,6 +134,7 @@
         lv2:index 3 ;
         lv2:symbol "morph" ;
         lv2:name "Morph" ;
+        lv2:shortName "Morph" ;
         rdfs:comment "Third macro; its meaning depends on the model. Modulated by the envelope (morph_mod)." ;
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
@@ -135,7 +144,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 4 ;
         lv2:symbol "coarse" ;
-        lv2:name "Coarse" ;
+        lv2:name "Coarse Tune" ;
+        lv2:shortName "Coarse" ;
         rdfs:comment "Transposition in semitones." ;
         lv2:default 0.0 ;
         lv2:minimum -48.0 ;
@@ -147,6 +157,7 @@
         lv2:index 5 ;
         lv2:symbol "decay" ;
         lv2:name "Decay" ;
+        lv2:shortName "Decay" ;
         rdfs:comment "Decay of the internal envelope and low-pass gate." ;
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
@@ -157,6 +168,7 @@
         lv2:index 6 ;
         lv2:symbol "lpg_color" ;
         lv2:name "LPG Color" ;
+        lv2:shortName "LPG Color" ;
         rdfs:comment "Low-pass gate response: 0 = VCA only, 1 = VCA and filter." ;
         lv2:default 0.5 ;
         lv2:minimum 0.0 ;
@@ -167,6 +179,7 @@
         lv2:index 7 ;
         lv2:symbol "level" ;
         lv2:name "Level" ;
+        lv2:shortName "Level" ;
         rdfs:comment "Output level." ;
         lv2:default 0.800000012 ;
         lv2:minimum 0.0 ;
@@ -177,6 +190,7 @@
         lv2:index 8 ;
         lv2:symbol "fm_amount" ;
         lv2:name "FM Amount" ;
+        lv2:shortName "FM Amount" ;
         rdfs:comment "Frequency modulation by the internal envelope." ;
         lv2:default 0.0 ;
         lv2:minimum -1.0 ;
@@ -187,6 +201,7 @@
         lv2:index 9 ;
         lv2:symbol "timbre_mod" ;
         lv2:name "Timbre Mod" ;
+        lv2:shortName "Timbre Mod" ;
         rdfs:comment "Envelope modulation of timbre (bipolar)." ;
         lv2:default 0.0 ;
         lv2:minimum -1.0 ;
@@ -197,6 +212,7 @@
         lv2:index 10 ;
         lv2:symbol "morph_mod" ;
         lv2:name "Morph Mod" ;
+        lv2:shortName "Morph Mod" ;
         rdfs:comment "Envelope modulation of morph (bipolar)." ;
         lv2:default 0.0 ;
         lv2:minimum -1.0 ;
@@ -206,7 +222,8 @@
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 11 ;
         lv2:symbol "env_mode" ;
-        lv2:name "Env Mode" ;
+        lv2:name "Envelope Mode" ;
+        lv2:shortName "Env Mode" ;
         rdfs:comment "How notes trigger the envelope and low-pass gate." ;
         lv2:default 0.0 ;
         lv2:minimum 0.0 ;
@@ -247,12 +264,14 @@
         lv2:minimum 0.0 ;
         lv2:maximum 24.0 ;
         units:unit units:semitone12TET ;
-        lv2:portProperty lv2:integer
+        lv2:portProperty lv2:integer ;
+        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_host_setup>
     ], [
         a lv2:OutputPort, lv2:ControlPort ;
         lv2:index 16 ;
         lv2:symbol "mon_model_active" ;
-        lv2:name "Act. Model" ;
+        lv2:name "Active Model" ;
+        lv2:shortName "Act. Model" ;
         lv2:minimum 0.0 ;
         lv2:maximum 23.0 ;
         pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_monitor> ;
@@ -345,38 +364,4 @@
         lv2:minimum -10.0 ;
         lv2:maximum 10.0 ;
         pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_cv>
-    ], [
-        a lv2:InputPort, lv2:ControlPort ;
-        lv2:index 24 ;
-        lv2:symbol "cv1_dest" ;
-        lv2:name "CV1 Dest" ;
-        rdfs:comment "Destination of cv_in_1: off, timbre, morph, FM (1 V/oct), harmonics or level; +-5 V = the full range. Timbre/morph/FM CV replaces the envelope modulation, scaled by timbre_mod/morph_mod/fm_amount." ;
-        lv2:default 0.0 ;
-        lv2:minimum 0.0 ;
-        lv2:maximum 5.0 ;
-        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_setup> ;
-        lv2:portProperty lv2:integer, lv2:enumeration ;
-        lv2:scalePoint [ rdfs:label "Off" ; rdf:value 0 ] ;
-        lv2:scalePoint [ rdfs:label "Timbre" ; rdf:value 1 ] ;
-        lv2:scalePoint [ rdfs:label "Morph" ; rdf:value 2 ] ;
-        lv2:scalePoint [ rdfs:label "FM" ; rdf:value 3 ] ;
-        lv2:scalePoint [ rdfs:label "Harmonics" ; rdf:value 4 ] ;
-        lv2:scalePoint [ rdfs:label "Level" ; rdf:value 5 ] 
-    ], [
-        a lv2:InputPort, lv2:ControlPort ;
-        lv2:index 25 ;
-        lv2:symbol "cv2_dest" ;
-        lv2:name "CV2 Dest" ;
-        rdfs:comment "Destination of cv_in_2, as cv1_dest." ;
-        lv2:default 0.0 ;
-        lv2:minimum 0.0 ;
-        lv2:maximum 5.0 ;
-        pg:group <https://github.com/hjanetzek/amyx/dsp/macro_osc#g_setup> ;
-        lv2:portProperty lv2:integer, lv2:enumeration ;
-        lv2:scalePoint [ rdfs:label "Off" ; rdf:value 0 ] ;
-        lv2:scalePoint [ rdfs:label "Timbre" ; rdf:value 1 ] ;
-        lv2:scalePoint [ rdfs:label "Morph" ; rdf:value 2 ] ;
-        lv2:scalePoint [ rdfs:label "FM" ; rdf:value 3 ] ;
-        lv2:scalePoint [ rdfs:label "Harmonics" ; rdf:value 4 ] ;
-        lv2:scalePoint [ rdfs:label "Level" ; rdf:value 5 ] 
     ] .
