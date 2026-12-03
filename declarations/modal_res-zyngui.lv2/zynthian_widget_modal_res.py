@@ -99,12 +99,12 @@ class ModalRes(zw.ModelWidget):
                                                           label="SYMP. Q ONLY", cols=4),
                                      cols=1, weight=2.2), weight=5),
                 zw.Section("PITCH", zw.Fader("coarse", label="COARSE", fmt=lambda v, z: "%+.1f st" % v),
-                           zw.Stepper("bend_range", label="BEND", fmt=lambda v, z: "%d st" % v,
-                                      orientation="vertical"), weight=2.6),
+                           zw.Stepper("bend_range", label="BEND RANGE", fmt=lambda v, z: "%d st" % v),
+                           cols=1, weight=3),
                 zw.Section("INPUT", zw.Fader("input_gain", label="IN GAIN", fmt=lambda v, z: "x%.2f" % v),
                            zw.Fader("level", label="LEVEL", fmt=zw.percent),
-                           zw.Selector("exciter", label="EXCITER"),
-                           zw.Selector("strum", label="STRUM"), weight=4.4),
+                           zw.Selector("exciter", label="EXCITER", cols=3),
+                           zw.Selector("strum", label="STRUM", cols=2), cols=1, split=0.5, weight=4),
                 *meters, weight=9))
         return zw.Column(
             head,
