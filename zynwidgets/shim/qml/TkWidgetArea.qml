@@ -2,8 +2,11 @@
 // ChainControlScreen.qml into a Loader over the control subscreen, which tells it where to go
 // (Loader properties): contentWidth, areaY, areaHeight (the placement: overlay = the whole
 // content area, lowerHalf / lowerThird = that part of it), tkShown, barColor, textColor,
-// fontFamily, theme (zynthian-ui's Theme singleton; may be missing in older hooks). A bar above the widget names it and collapses it; collapsed, a bar at the bottom
-// brings it back. The canvas gets the touches below the bar (press, drag, release). A manual
+// fontFamily, theme (zynthian-ui's Theme singleton; may be missing in older hooks),
+// hostViewSwitch (true: the host has its own widget / controllers switch, its top bar's view
+// button in the daw layout; missing in older hosts). A bar above the widget names it and
+// collapses it; collapsed, a bar at the bottom brings it back; neither with hostViewSwitch (the
+// widget gets the bar's height). The canvas gets the touches below the bar (press, drag, release). A manual
 // port (view.port, view.portUrl: zynwidgets/ports) replaces the canvas: its QML gets
 // the model and the theme and takes its own touches.
 import QtQuick
@@ -14,7 +17,9 @@ Item {
     id: root
     property var view: null
     readonly property var area: parent
-    readonly property int barHeight: 24
+    // the host switches widget / controllers itself (its top bar): no bars of our own
+    readonly property bool hostSwitch: root.area.hostViewSwitch === true
+    readonly property int barHeight: hostSwitch ? 0 : 24
     readonly property bool active: view !== null && view.active
     onViewChanged: if (view) { view.setArea(canvas.width, canvas.height); view.setWindow(root.Window.window) }
 
@@ -39,6 +44,7 @@ Item {
 
         Rectangle {
             id: bar
+            visible: !root.hostSwitch
             width: parent.width
             height: root.barHeight
             color: root.area.barColor
@@ -104,7 +110,7 @@ Item {
 
     // Collapsed: a bar at the bottom of the content area brings it back
     Rectangle {
-        visible: root.active && root.view.collapsed
+        visible: root.active && root.view.collapsed && !root.hostSwitch
         x: 0
         y: root.area.height - height
         width: root.area.contentWidth
