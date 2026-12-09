@@ -1,5 +1,0 @@
-module ZynWidgets.Standalone
-WidgetPage 1.0 WidgetPage.qml
-ThemeTk 1.0 ThemeTk.qml
-ThemeClassic 1.0 ThemeClassic.qml
-ThemeEnterprise 1.0 ThemeEnterprise.qml

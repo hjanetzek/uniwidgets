@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-import zynwidgets as zw
-from zynwidgets import testing as T
-from zynwidgets.core.gestures import Pointer
+import uniwidgets as zw
+from uniwidgets import testing as T
+from uniwidgets.core.gestures import Pointer
 
 from test_declarations import load
 

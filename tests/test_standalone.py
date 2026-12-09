@@ -1,4 +1,4 @@
-"""zynwidgets.standalone: the ParamModel adapters (set / get round trips, notify from threads, echo
+"""uniwidgets.standalone: the ParamModel adapters (set / get round trips, notify from threads, echo
 suppression, monitors to the runtime, notes), the per-instance sample rate and files and their
 process-wide fallbacks, the host buttons dropped, the TTL reader on bundles, the declaration
 lookup, jalv's console dialects, and (with PySide6) WidgetPage offscreen in each theme."""
@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-import zynwidgets as zw
-from zynwidgets import standalone as zs
-from zynwidgets import testing as T
-from zynwidgets.standalone import lv2
+import uniwidgets as zw
+from uniwidgets import standalone as zs
+from uniwidgets import testing as T
+from uniwidgets.standalone import lv2
 
 DATA = Path(__file__).resolve().parent / "data" / "amyx"
 URI = "https://github.com/hjanetzek/amyx/dsp/"
@@ -77,7 +77,7 @@ def test_set_get_round_trip_and_notify():
 
 
 MON_DECL = '''
-import zynwidgets as zw
+import uniwidgets as zw
 class W(zw.Widget):
     monitor_hz = 100
     seen = []
@@ -158,7 +158,7 @@ def test_plugin_file_per_instance_and_resolver(tmp_path, monkeypatch):
     assert ra.w.plugin_file("models.json") == str(da / "models.json")
     assert rb.w.plugin_file("models.json") == str(db / "models.json")
     # the models cache is per file: a host and a board instance keep their own catalogues
-    from zynwidgets.core.models import load_models
+    from uniwidgets.core.models import load_models
     assert load_models(URI + "macro_osc", path=ra.w.plugin_file("models.json"))[0][0]["name"] == "HOST"
     assert load_models(URI + "macro_osc", path=rb.w.plugin_file("models.json"))[0][0]["name"] == "BOARD"
     # no instance file: the process-wide resolver, then nothing
@@ -180,7 +180,7 @@ def test_host_tools_dropped():
     rt, _ = T.instance(decl, p)
     assert {"native", "learn", "options"} <= {n.kind for n in rt.nodes}
     tabs_with = next(n for n in rt.nodes if n.kind == "tabbar").rect[2]
-    from zynwidgets.core.runtime import Instance
+    from uniwidgets.core.runtime import Instance
     rt2 = Instance(decl, T.RecordingHost(zs.StandaloneControl(p)), host_tools=False)
     rt2.resize(590, 440)
     rt2.set_processor(p)
@@ -239,7 +239,7 @@ def test_lv2_console_dialects():
 
 
 def test_generic_page():
-    from zynwidgets.standalone.generic import generic_widget
+    from uniwidgets.standalone.generic import generic_widget
     m = model()
     syms = [q.symbol for q in m.ports() if not q.output]
     W = generic_widget("Macro Osc", syms)
@@ -253,7 +253,7 @@ def test_generic_page():
 def _page(app, ctl, theme, size=(590, 440)):
     from PySide6.QtCore import QUrl
     from PySide6.QtQuick import QQuickView
-    from zynwidgets.qt import render
+    from uniwidgets.qt import render
     v = QQuickView()
     zs.register_qml(v.engine())
     v.setResizeMode(QQuickView.SizeRootObjectToView)
@@ -272,14 +272,14 @@ def _page(app, ctl, theme, size=(590, 440)):
 def test_widget_page_themes(theme, bg, tmp_path):
     pytest.importorskip("PySide6")
     import os
-    from zynwidgets.qt import render
+    from uniwidgets.qt import render
     app = render.app()
     from test_declarations import load
     decl, _, _ = load("biquad_eq-zyngui.lv2", "biquad_eq")
     m = model("biquad_eq", cls=Recording)
     ctl = zs.WidgetController(decl, m)
     v = _page(app, ctl, theme)
-    img = render.grab(v, os.path.join(os.environ["ZW_SHOTS"], f"standalone-{theme}.png") if os.environ.get("ZW_SHOTS") else None)
+    img = render.grab(v, os.path.join(os.environ["UW_SHOTS"], f"standalone-{theme}.png") if os.environ.get("UW_SHOTS") else None)
     assert img.width() == 590
     # the plot's background is the theme's widgetBackground
     plot = next(n for n in ctl.runtime.nodes if n.kind == "plot")
@@ -297,14 +297,14 @@ def test_two_pages_one_scene():
     pytest.importorskip("PySide6")
     from PySide6.QtCore import QUrl
     from PySide6.QtQuick import QQuickView
-    from zynwidgets.qt import render
+    from uniwidgets.qt import render
     render.app()
     from test_declarations import load
     decl, _, _ = load("biquad_eq-zyngui.lv2", "biquad_eq")
     a, b = model("biquad_eq", cls=Recording), model("biquad_eq", cls=Recording, rate=44100.0)
     ca, cb = zs.WidgetController(decl, a), zs.WidgetController(decl, b)
     qml = '''import QtQuick
-import ZynWidgets.Standalone 1.0
+import UniWidgets.Standalone 1.0
 Row {
     width: 1180; height: 440
     WidgetPage { objectName: "a"; width: 590; height: 440; controller: ca; theme: "enterprise" }
@@ -329,7 +329,7 @@ Row {
 
 
 def test_midi_sources_default_and_patterns():
-    from zynwidgets.standalone.lv2 import midi_sources
+    from uniwidgets.standalone.lv2 import midi_sources
     outs = ["Midi-Bridge:Midi Through: Port-0 (capture)",
             "Midi-Bridge:Virtual Raw MIDI 5-1:VirMIDI 5-1 (capture)",
             "Midi-Bridge:VMPK Output:out (capture)",
@@ -348,7 +348,7 @@ def test_midi_sources_default_and_patterns():
 
 
 def test_midi_report_marks_and_values():
-    from zynwidgets.standalone.lv2 import midi_report
+    from uniwidgets.standalone.lv2 import midi_report
     outs = ["Midi-Bridge:Midi Through: Port-0 (capture)", "Midi-Bridge:VMPK Output:out (capture)",
             "Midi-Bridge:My Kontrol M32: My Kontrol Keys (capture)"]
     lines = midi_report(outs, linked=["Midi-Bridge:VMPK Output:out (capture)"], exclude="zw_me")
@@ -358,7 +358,24 @@ def test_midi_report_marks_and_values():
 
 
 def test_free_jack_name():
-    from zynwidgets.standalone.lv2 import free_name
+    from uniwidgets.standalone.lv2 import free_name
     assert free_name("zw_eq", {"system"}) == "zw_eq"
     assert free_name("zw_eq", {"zw_eq"}) == "zw_eq_2"
     assert free_name("zw_eq", {"zw_eq", "zw_eq_2"}) == "zw_eq_3"
+
+
+def test_old_qml_module_name():
+    """ZynWidgets.Standalone, the module's old name, still imports (the alias period)"""
+    pytest.importorskip("PySide6")
+    from PySide6.QtCore import QUrl
+    from PySide6.QtQml import QQmlComponent, QQmlEngine
+    from uniwidgets.qt import render
+    render.app()
+    engine = QQmlEngine()
+    zs.register_qml(engine)
+    comp = QQmlComponent(engine)
+    comp.setData(b"import QtQuick\nimport ZynWidgets.Standalone 1.0\nThemeClassic {}\n",
+                 QUrl.fromLocalFile("/standalone_old_name.qml"))
+    root = comp.create()
+    assert root is not None, [e.toString() for e in comp.errors()]
+    root.deleteLater()

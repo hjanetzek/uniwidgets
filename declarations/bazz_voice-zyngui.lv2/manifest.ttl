@@ -1,5 +1,5 @@
-# AMYX bazz_voice (LXRXXL BAZZLINE bass voice) as a zynwidgets declaration (zynthian's Tk and Qt
-# UIs; needs zynwidgets). It adds a widget to the installed bazz_voice plugin; it doesn't declare the plugin.
+# AMYX bazz_voice (LXRXXL BAZZLINE bass voice) as a uniwidgets declaration (zynthian's Tk and Qt
+# UIs; needs uniwidgets). It adds a widget to the installed bazz_voice plugin; it doesn't declare the plugin.
 @prefix ui:     <http://lv2plug.in/ns/extensions/ui#> .
 @prefix zyngui: <http://zynthian.org/ns/lv2/zyngui#> .
 

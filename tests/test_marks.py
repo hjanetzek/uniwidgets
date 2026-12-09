@@ -1,7 +1,7 @@
-"""Fader scale-point marks (zynwidgets.core.marks): the rule (a single point on a continuous port;
+"""Fader scale-point marks (uniwidgets.core.marks): the rule (a single point on a continuous port;
 none on enums, toggles, ports zynthian made selectors; explicit marks= win, marks=False none), the
 position through the binding (zynthian's log taper), the three sources (zynthian's LV2 port
-description through sys.modules, the standalone ParamZctrl, the test Zctrl), zw-check's warning,
+description through sys.modules, the standalone ParamZctrl, the test Zctrl), uw-check's warning,
 bazz_voice, and offscreen renders of both backends."""
 
 import math
@@ -12,13 +12,13 @@ from pathlib import Path
 
 import pytest
 
-import zynwidgets as zw
-from zynwidgets import testing as T
-from zynwidgets.core import binding as B
+import uniwidgets as zw
+from uniwidgets import testing as T
+from uniwidgets.core import binding as B
 
 DATA = Path(__file__).resolve().parent / "data"
 TTL = DATA / "marks" / "marks.ttl"
-URI = "urn:zynwidgets:test:marks"
+URI = "urn:uniwidgets:test:marks"
 SYMS = ("drive", "decay", "level", "mix", "mode", "far", "top")
 
 
@@ -127,7 +127,7 @@ def test_zynthian_engine_port_info(monkeypatch):
 
 
 def test_standalone_param_zctrls():
-    from zynwidgets import standalone as zs
+    from uniwidgets import standalone as zs
     m = zs.BaseParamModel(URI, "marks", zs.ports_from_ttl(TTL))
     p = zs.ParamProcessor(m)
     assert p.controllers_dict["mode"].is_enumeration
@@ -153,19 +153,19 @@ def test_bazz_voice_marks():
     assert rt.states[n.id]["text"] == "GATE"
 
 
-def test_zw_check_warns_outside_range(tmp_path):
-    from zynwidgets import check
+def test_uw_check_warns_outside_range(tmp_path):
+    from uniwidgets import check
     b = tmp_path / "marks-zyngui.lv2"
     b.mkdir()
     (b / "manifest.ttl").write_text(
         "@prefix ui: <http://lv2plug.in/ns/extensions/ui#> .\n"
         "@prefix zyngui: <http://zynthian.org/ns/lv2/zyngui#> .\n"
-        f"<{URI}> ui:ui <urn:zynwidgets:test:marks#zw> .\n"
-        "<urn:zynwidgets:test:marks#zw> a zyngui:widget ; ui:binary <zynthian_widget_marks.py> ;\n"
+        f"<{URI}> ui:ui <urn:uniwidgets:test:marks#zw> .\n"
+        "<urn:uniwidgets:test:marks#zw> a zyngui:widget ; ui:binary <zynthian_widget_marks.py> ;\n"
         "    zyngui:help <zynthian_widget_marks.html> .\n")
     (b / "zynthian_widget_marks.html").write_text("<p>marks</p>\n")
     (b / "zynthian_widget_marks.py").write_text(
-        "import zynwidgets as zw\nAPI = (0, 5)\n\n"
+        "import uniwidgets as zw\nAPI = (0, 5)\n\n"
         "class M(zw.Widget):\n    left_out = ('*',)\n\n    def build(self):\n"
         "        return zw.Section('S', zw.Fader('drive', marks=[(5, 'MID'), (11, 'TOO HIGH')]))\n\n"
         "zynthian_widget_marks = zw.export(M)\n")
@@ -178,16 +178,16 @@ def test_zw_check_warns_outside_range(tmp_path):
 
 def test_qt_render():
     pytest.importorskip("PySide6")
-    from zynwidgets.qt import render
-    from zynwidgets.qt.model import DeclModel
-    from zynwidgets.shim import adapter
+    from uniwidgets.qt import render
+    from uniwidgets.qt.model import DeclModel
+    from uniwidgets.shim import adapter
     render.app()
     proc = T.processor_from_ports("marks", T.ttl_ports(TTL), uri=URI)
     m = DeclModel(Marks, adapter.ControlAdapter(T.Backend(proc)))
     v = render.view(m, (800, 480))
     m.set_processor(proc)
     m.refresh()
-    shots = os.environ.get("ZW_SHOTS")
+    shots = os.environ.get("UW_SHOTS")
     render.grab(v, os.path.join(shots, "marks-qt.png") if shots else None)
     texts = _texts(v.rootObject())
     assert {"Unity", "1 s", "Off"} <= texts and not {"Dry", "Wet", "Out"} & texts
@@ -206,7 +206,7 @@ def _texts(item):
 
 def test_tk_render(tmp_path):
     path = tmp_path / "zynthian_widget_marks.py"
-    path.write_text("import zynwidgets as zw\nfrom test_marks import Marks\nzynthian_widget_marks = zw.export(Marks)\n")
+    path.write_text("import uniwidgets as zw\nfrom test_marks import Marks\nzynthian_widget_marks = zw.export(Marks)\n")
     with T.tk_standin():
         p = T.processor_from_ports("marks", T.ttl_ports(TTL), uri=URI)
         h, _ = T.make_host(p, (800, 480))
@@ -215,8 +215,8 @@ def test_tk_render(tmp_path):
         store = h.current.widget_canvas._tks_store
         texts = {it.opts.get("text") for it in store.items() if it.type == "text"}
         assert {"Unity", "1 s", "Off", "Max"} <= texts and not {"Dry", "Wet", "Out"} & texts
-        if os.environ.get("ZW_SHOTS") and _has_pyside():
-            T.paint_shim(h, os.path.join(os.environ["ZW_SHOTS"], "marks-tk.png"))
+        if os.environ.get("UW_SHOTS") and _has_pyside():
+            T.paint_shim(h, os.path.join(os.environ["UW_SHOTS"], "marks-tk.png"))
 
 
 def _has_pyside():

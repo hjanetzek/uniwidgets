@@ -1,4 +1,4 @@
-# Eka Q-4 as a zynwidgets declaration (an example of the escape hatch; needs zynwidgets).
+# Eka Q-4 as a uniwidgets declaration (an example of the escape hatch; needs uniwidgets).
 @prefix ui:     <http://lv2plug.in/ns/extensions/ui#> .
 @prefix zyngui: <http://zynthian.org/ns/lv2/zyngui#> .
 

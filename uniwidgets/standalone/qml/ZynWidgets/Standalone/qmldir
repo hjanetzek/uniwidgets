@@ -1,0 +1,6 @@
+module ZynWidgets.Standalone
+# the old name of UniWidgets.Standalone (alias period): the same files
+WidgetPage 1.0 ../../UniWidgets/Standalone/WidgetPage.qml
+ThemeTk 1.0 ../../UniWidgets/Standalone/ThemeTk.qml
+ThemeClassic 1.0 ../../UniWidgets/Standalone/ThemeClassic.qml
+ThemeEnterprise 1.0 ../../UniWidgets/Standalone/ThemeEnterprise.qml

@@ -21,7 +21,7 @@ Usage: tools/vm/tk_vm.sh [options] COMMAND [ARGS...]
   shot [FILE]        screenshot of the UI, PNG, default ./zynthian-tk-vm.png
   log [N]            the last N (default 50) lines of the UI'"'"'s journal
 
-  -d DIR      the VM'"'"'s directory (ZW_TK_VM_DIR, default $ZYN_VM_BASE/zynwidgets-tk-vm;
+  -d DIR      the VM'"'"'s directory (UW_TK_VM_DIR, default $ZYN_VM_BASE/uniwidgets-tk-vm;
               ZYN_VM_BASE: the directory for VM disks, default ~/.cache)
   -p PORT     SSH port (default 2272); webconf PORT-2272+8172, KasmVNC (https, the UI in a
               browser) PORT-2272+8472, OSC PORT-2272+1372 (udp)
@@ -37,7 +37,9 @@ set -eu
 
 usage() { printf '%s\n' "$usage_text"; exit "${1:-0}"; }
 
-dir=${ZW_TK_VM_DIR:-${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/zynwidgets-tk-vm}
+dir=${UW_TK_VM_DIR:-${ZW_TK_VM_DIR:-${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/uniwidgets-tk-vm}}
+# an existing VM under the old name (before the rename to uniwidgets)
+[ -n "${UW_TK_VM_DIR:-${ZW_TK_VM_DIR:-}}" ] || [ -e "$dir" ] || [ ! -d "${dir%/*}/zynwidgets-tk-vm" ] || dir=${dir%/*}/zynwidgets-tk-vm
 port=2272 mem=6G cpus=8 branch=tomita
 while getopts d:p:m:c:b:h opt; do
 	case $opt in
@@ -62,7 +64,7 @@ built=$dir/zos-built.img
 base_url=https://cloud.debian.org/images/cloud/trixie/latest
 base=$dir/debian-13-generic-amd64.raw
 # UEFI firmware, split code and variables (Arch: edk2-ovmf; Debian: ovmf; Fedora: edk2-ovmf)
-ovmf_code=${ZW_OVMF_CODE:-} ovmf_vars=${ZW_OVMF_VARS:-}
+ovmf_code=${UW_OVMF_CODE:-${ZW_OVMF_CODE:-}} ovmf_vars=${UW_OVMF_VARS:-${ZW_OVMF_VARS:-}}
 for f in /usr/share/edk2/x64/OVMF_CODE.4m.fd /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/edk2/ovmf/OVMF_CODE.fd; do
 	[ -n "$ovmf_code" ] || [ ! -f "$f" ] || { ovmf_code=$f; ovmf_vars=$(echo "$f" | sed 's/CODE/VARS/'); }
 done
@@ -74,7 +76,7 @@ connect_info() {
 	echo "SSH:      ssh -p $port root@127.0.0.1 (password $password; or: $0 ssh)"
 	echo "webconf:  http://127.0.0.1:$web"
 	echo "UI:       https://127.0.0.1:$kasm (KasmVNC in a browser, root / $password)"
-	echo "widgets:  tools/deploy.sh -Z -H 127.0.0.1 -P $port   (zynwidgets into this VM)"
+	echo "widgets:  tools/deploy.sh -Z -H 127.0.0.1 -P $port   (uniwidgets into this VM)"
 	echo "stop:     $0 stop"
 }
 
@@ -147,7 +149,7 @@ start_vm() {
 		echo "running (PID $(vm_pid), SSH $port)"
 	else
 		fresh=1
-		[ -n "$ovmf_code" ] && [ -f "$ovmf_vars" ] || { echo "no OVMF firmware found: install edk2-ovmf (or ovmf), or set ZW_OVMF_CODE and ZW_OVMF_VARS" >&2; exit 1; }
+		[ -n "$ovmf_code" ] && [ -f "$ovmf_vars" ] || { echo "no OVMF firmware found: install edk2-ovmf (or ovmf), or set UW_OVMF_CODE and UW_OVMF_VARS" >&2; exit 1; }
 		[ -f "$disk" ] || new_disk
 		# UEFI (OVMF): the image's BIOS grub loops on this host (the kernel resets right away)
 		[ -f "$dir/OVMF_VARS.fd" ] || cp "$ovmf_vars" "$dir/OVMF_VARS.fd"

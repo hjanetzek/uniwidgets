@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Ultramaster KR-106 as a zynwidgets declaration: the same widget in zynthian's Tk and Qt UIs.
+"""Ultramaster KR-106 as a uniwidgets declaration: the same widget in zynthian's Tk and Qt UIs.
 
 Function and tables follow Nicola Sulas' (Nicolaz71) "Ultramaster KR-106 UI" for zynthian
 (zynthian-widgets, GPL-3.0-or-later; tables and control resolution of v0.5.2 copied unchanged):
 the four pages with all 56 parameters, the encoder groups (a touched control selects its group,
 the four knobs drive it), the arrows (up/down: page, left/right: group), Z (the native pages)
 and the chorus rule (OFF exclusive, I and II independent). Unlike the original, a touch changes
-the value at once. The drawing is zynwidgets' components (the theme styles it)."""
+the value at once. The drawing is uniwidgets' components (the theme styles it)."""
 
 import logging
 import re
 
-import zynwidgets as zw
+import uniwidgets as zw
 
 API = (0, 1)
 

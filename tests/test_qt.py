@@ -8,13 +8,13 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from zynwidgets import testing as T  # noqa: E402
-from zynwidgets.qt import render  # noqa: E402
-from zynwidgets.shim import adapter  # noqa: E402
+from uniwidgets import testing as T  # noqa: E402
+from uniwidgets.qt import render  # noqa: E402
+from uniwidgets.shim import adapter  # noqa: E402
 
 from test_tk import DECL  # noqa: E402
 
-SHOTS = os.environ.get("ZW_SHOTS")
+SHOTS = os.environ.get("UW_SHOTS")
 
 
 @pytest.fixture(scope="module")
@@ -34,8 +34,8 @@ def mini(tmp_path):
 
 
 def test_model_rows_and_slots(app, tmp_path):
-    from zynwidgets import qt as zwqt
-    from zynwidgets.qt.model import DeclModel
+    from uniwidgets import qt as zwqt
+    from uniwidgets.qt.model import DeclModel
     path, p = mini(tmp_path)
     decl = zwqt.find_declaration(str(path))
     assert decl is not None and decl.__name__ == "Mini"
@@ -63,7 +63,7 @@ def test_model_rows_and_slots(app, tmp_path):
 
 def test_view_prefers_the_declaration(app, tmp_path):
     from PySide6.QtCore import QObject
-    from zynwidgets.shim.qt import view as V
+    from uniwidgets.shim.qt import view as V
     path, p = mini(tmp_path)
 
     class CC(QObject):
@@ -84,8 +84,8 @@ def test_fader_drag_is_local_and_throttled(app, tmp_path):
     """A drag moves the fader in QML at once; Python gets the value at most every 40 ms"""
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
-    from zynwidgets import qt as zwqt
-    from zynwidgets.qt.model import DeclModel
+    from uniwidgets import qt as zwqt
+    from uniwidgets.qt.model import DeclModel
     path, p = mini(tmp_path)
     m = DeclModel(zwqt.find_declaration(str(path)), adapter.ControlAdapter(T.Backend(p)))
     v = render.view(m)
@@ -109,8 +109,8 @@ def test_fader_drag_is_local_and_throttled(app, tmp_path):
 def test_tool_mode_blocks_drags(app, tmp_path):
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
-    from zynwidgets import qt as zwqt
-    from zynwidgets.qt.model import DeclModel
+    from uniwidgets import qt as zwqt
+    from uniwidgets.qt.model import DeclModel
     path, p = mini(tmp_path)
     m = DeclModel(zwqt.find_declaration(str(path)), adapter.ControlAdapter(T.Backend(p)))
     v = render.view(m)
@@ -163,8 +163,8 @@ Item {
 def test_area_bars_and_the_hosts_view_switch(app, tmp_path):
     from PySide6.QtCore import QObject, QUrl, Property, Signal, Slot
     from PySide6.QtQuick import QQuickItem, QQuickView
-    from zynwidgets.shim.qt import view as shim_view
-    from zynwidgets import hook
+    from uniwidgets.shim.qt import view as shim_view
+    from uniwidgets import hook
     hook.register_qml()
 
     class View(QObject):

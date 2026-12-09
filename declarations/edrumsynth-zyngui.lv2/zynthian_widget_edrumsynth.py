@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""eDrumSynth as a zynwidgets declaration: a drum-machine view of mdt-lv2's eDrumSynth (the LXR
+"""eDrumSynth as a uniwidgets declaration: a drum-machine view of mdt-lv2's eDrumSynth (the LXR
 drum engine of Erica Synths' LXR firmware via OpenElixir-02 and MicroDexed-touch; GPL-3.0-only,
 as the plugin), the same in zynthian's Tk and Qt UIs. The six voice slots (tap: select, the pad
 below: audition its note), the selected voice's SOUND and MOD pages (the MOD sections follow the
@@ -13,7 +13,7 @@ and the four knobs drive it; arrows: up/down the voice, left/right the group (SE
 step, up/down the track; at the ends of the page left/right turn the page); Z the native
 controller pages."""
 
-import zynwidgets as zw
+import uniwidgets as zw
 
 API = (0, 2)   # 0.2: the semantic colour roles (mute, play)
 

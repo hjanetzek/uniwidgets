@@ -3,8 +3,8 @@
 import pytest
 
 import fakes
-from zynwidgets.shim import colors, fonts, loader, scheduler
-from zynwidgets.shim import tk
+from uniwidgets.shim import colors, fonts, loader, scheduler
+from uniwidgets.shim import tk
 
 
 @pytest.fixture(autouse=True)

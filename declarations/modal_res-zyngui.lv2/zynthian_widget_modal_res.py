@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""AMYX Modal Res as a zynwidgets declaration (zynthian's Tk and Qt UIs).
+"""AMYX Modal Res as a uniwidgets declaration (zynthian's Tk and Qt UIs).
 
 The plugin (https://github.com/hjanetzek/amyx/dsp/modal_res, MIT, on Emilie Gillet's Rings
 code) is a modal / string resonator with six models whose four macros (structure, brightness,
@@ -16,7 +16,7 @@ point labels and generic macro names."""
 
 import re
 
-import zynwidgets as zw
+import uniwidgets as zw
 
 API = (0, 3)   # 0.3: zw.ModelWidget
 

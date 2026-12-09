@@ -14,16 +14,16 @@ Usage: tools/vm/qt_vm.sh [options] COMMAND [ARGS...]
   ssh [CMD...]   a shell (or CMD) in the VM as its user
   shot [FILE]    screenshot of the UI (grim in the VM), PNG, default ./zynthian-qt-vm.png
 
-  -d DIR      the VM'"'"'s directory: image, disk, logs (ZW_VM_DIR, default $ZYN_VM_BASE/zynwidgets-vm;
+  -d DIR      the VM'"'"'s directory: image, disk, logs (UW_VM_DIR, default $ZYN_VM_BASE/uniwidgets-vm;
               ZYN_VM_BASE: the directory for VM disks, default ~/.cache)
   -i IMAGE    a local image (.img.zst or .img) instead of downloading one
-  -u URL      the image to download (ZW_VM_IMAGE_URL; default the latest zynthian Qt image,
+  -u URL      the image to download (UW_VM_IMAGE_URL; default the latest zynthian Qt image,
               zynthian-qemu-amd64.img.zst)
   -r          start from a fresh disk (discards the VM'"'"'s changes); a newer image: delete
               DIR/zynthian-qemu-amd64.img.zst first, start -r downloads it again
   -s SIZE     disk size (default 8G)
   -R WxH      screen size (default 800x480, as the V5 kit), e.g. 1024x600, 1280x800
-  -p PORT     SSH port on this machine (ZW_VM_PORT, default 2222); webconf PORT-2222+8080,
+  -p PORT     SSH port on this machine (UW_VM_PORT, default 2222); webconf PORT-2222+8080,
               the UI'"'"'s websocket PORT-2222+8370, OSC (udp) PORT-2222+1370
   -m MEM      memory (default 4G)
   -c CPUS     virtual CPUs (default half of this machine'"'"'s)
@@ -39,9 +39,11 @@ set -eu
 
 usage() { printf '%s\n' "$usage_text"; exit "${1:-0}"; }
 
-dir=${ZW_VM_DIR:-${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/zynwidgets-vm}
-url=${ZW_VM_IMAGE_URL:-https://github.com/hjanetzek/nura-builds/releases/download/zynthian-latest/zynthian-qemu-amd64.img.zst}
-image= reset=0 size=8G res=800x480 port=${ZW_VM_PORT:-2222} mem=4G cpus= headless=0
+dir=${UW_VM_DIR:-${ZW_VM_DIR:-${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/uniwidgets-vm}}
+# an existing VM under the old name (before the rename to uniwidgets)
+[ -n "${UW_VM_DIR:-${ZW_VM_DIR:-}}" ] || [ -e "$dir" ] || [ ! -d "${dir%/*}/zynwidgets-vm" ] || dir=${dir%/*}/zynwidgets-vm
+url=${UW_VM_IMAGE_URL:-${ZW_VM_IMAGE_URL:-https://github.com/hjanetzek/nura-builds/releases/download/zynthian-latest/zynthian-qemu-amd64.img.zst}}
+image= reset=0 size=8G res=800x480 port=${UW_VM_PORT:-${ZW_VM_PORT:-2222}} mem=4G cpus= headless=0
 user=user password=147147 port_given=0
 while getopts d:i:u:rs:R:p:m:c:Hh opt; do
 	case $opt in
@@ -76,12 +78,12 @@ session_env='XDG_RUNTIME_DIR=/run/user/$(id -u) WAYLAND_DISPLAY=$(cd /run/user/$
 
 connect_info() {
 	o=
-	[ "$dir" = "${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/zynwidgets-vm" ] || o=" -d $dir"
+	[ "$dir" = "${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/uniwidgets-vm" ] || o=" -d $dir"
 	[ "$port" = 2222 ] || o="$o -p $port"
 	echo "SSH:      ssh -p $port $user@127.0.0.1 (or: $0$o ssh)"
 	echo "webconf:  http://127.0.0.1:$web (when the image has zynthian-webconf)"
 	echo "OSC:      udp 127.0.0.1:$osc, websocket ws://127.0.0.1:$ws"
-	echo "widgets:  tools/deploy.sh -V$([ "$port" = 2222 ] || echo " -P $port")   (zynwidgets into this VM)"
+	echo "widgets:  tools/deploy.sh -V$([ "$port" = 2222 ] || echo " -P $port")   (uniwidgets into this VM)"
 	echo "stop:     $0$o stop"
 }
 

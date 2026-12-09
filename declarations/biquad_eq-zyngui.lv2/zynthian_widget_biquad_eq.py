@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""AMYX Biquad EQ as a zynwidgets declaration (zynthian's Tk and Qt UIs).
+"""AMYX Biquad EQ as a uniwidgets declaration (zynthian's Tk and Qt UIs).
 
 The plugin (https://github.com/hjanetzek/amyx/dsp/biquad_eq, MIT) is a 4-band RBJ EQ: per
 band a type (peak, low/high shelf, low/high pass), freq, gain and Q, then the output gain. The
@@ -14,7 +14,7 @@ the same curve. The plugin smooths its params over ~20 ms: the curve shows where
 
 import math
 
-import zynwidgets as zw
+import uniwidgets as zw
 
 API = (0, 4)   # 0.2: the semantic colour roles (group_1..4); 0.4: self.sample_rate()
 

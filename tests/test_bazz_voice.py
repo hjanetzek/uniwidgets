@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from zynwidgets import testing as T
-from zynwidgets.core.gestures import Pointer
+from uniwidgets import testing as T
+from uniwidgets.core.gestures import Pointer
 
 from test_declarations import load
 
@@ -195,8 +195,8 @@ def test_bazz_voice_0_2(bz):
 
 
 @pytest.mark.parametrize("ttl", ["bazz_voice.ttl", "bazz_voice_0.2.ttl"])
-def test_zw_check(ttl):
-    from zynwidgets import check
+def test_uw_check(ttl):
+    from uniwidgets import check
     rep = check.run(Path(__file__).resolve().parent.parent / "declarations" / "bazz_voice-zyngui.lv2",
                     str(DATA / ttl), quiet=True)
     assert rep.errors == [] and rep.warnings == []

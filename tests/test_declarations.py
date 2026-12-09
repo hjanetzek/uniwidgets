@@ -1,20 +1,20 @@
 """The declarations in declarations/ (KR-106, eDrumSynth, Eka Q-4) on fake processors from their
-plugins' TTLs: the core's behaviour, and both backends rendering them (ZW_SHOTS=DIR: PNGs)."""
+plugins' TTLs: the core's behaviour, and both backends rendering them (UW_SHOTS=DIR: PNGs)."""
 
 import os
 from pathlib import Path
 
 import pytest
 
-from zynwidgets import testing as T
+from uniwidgets import testing as T
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(__file__).resolve().parent / "data"
-SHOTS = os.environ.get("ZW_SHOTS")
+SHOTS = os.environ.get("UW_SHOTS")
 
 
 def load(bundle, name):
-    from zynwidgets.core.widget import declaration
+    from uniwidgets.core.widget import declaration
     import importlib.util
     path = ROOT / "declarations" / bundle / f"zynthian_widget_{name}.py"
     if not path.exists():
@@ -103,9 +103,9 @@ def test_edrumsynth_voices_engines_pads():
 
 def _render_both(bundle, name, proc, prepare=None):
     pytest.importorskip("PySide6")
-    from zynwidgets.qt import render
-    from zynwidgets.qt.model import DeclModel
-    from zynwidgets.shim import adapter
+    from uniwidgets.qt import render
+    from uniwidgets.qt.model import DeclModel
+    from uniwidgets.shim import adapter
     decl, mod, path = load(bundle, name)
     render.app()
     out = {}
@@ -167,7 +167,7 @@ def q4_proc():
 
 
 def test_eka_q4_hatch():
-    from zynwidgets.core.gestures import Pointer
+    from uniwidgets.core.gestures import Pointer
     decl, mod, _ = load("eka_q4-zyngui.lv2", "eka_q4")
     p = q4_proc()
     rt, host = T.instance(decl, p)
@@ -200,19 +200,19 @@ def test_eka_q4_both_backends():
 
 @pytest.mark.parametrize("bundle,ttl", [("declarations/kr106-zyngui.lv2", DATA / "kr106_dsp.ttl"),
                                         ("declarations/edrumsynth-zyngui.lv2", DATA / "edrumsynth.ttl")])
-def test_zw_check(bundle, ttl):
-    from zynwidgets import check
+def test_uw_check(bundle, ttl):
+    from uniwidgets import check
     rep = check.run(ROOT / bundle, str(ttl), quiet=True)
     assert rep.errors == [] and rep.warnings == []
 
 
-def test_zw_check_finds_problems(tmp_path):
-    from zynwidgets import check
+def test_uw_check_finds_problems(tmp_path):
+    from uniwidgets import check
     b = tmp_path / "bad-zyngui.lv2"
     b.mkdir()
     (b / "manifest.ttl").write_text("<urn:x> ui:ui <urn:w> .\n<urn:w> a zyngui:widget ; ui:binary <zynthian_widget_bad.py> .\n")
     (b / "zynthian_widget_bad.py").write_text(
-        "import tkinter\nimport zynwidgets as zw\n\nclass Bad(zw.Widget):\n"
+        "import tkinter\nimport uniwidgets as zw\n\nclass Bad(zw.Widget):\n"
         "    def build(self):\n        return zw.Section('S', *(zw.Fader(f's{i}', group=0) for i in range(5)),"
         " accent='#123456')\n\nzynthian_widget_bad = zw.export(Bad)\n")
     rep = check.run(b, quiet=True)

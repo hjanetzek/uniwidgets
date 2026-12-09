@@ -6,10 +6,10 @@ length read back on another track, the grid's cells past the length."""
 
 import pytest
 
-import zynwidgets as zw
-from zynwidgets import testing as T
-from zynwidgets.core import layout as L
-from zynwidgets.core.gestures import Pointer
+import uniwidgets as zw
+from uniwidgets import testing as T
+from uniwidgets.core import layout as L
+from uniwidgets.core.gestures import Pointer
 
 from fake_edrumsynth import FakeEDrumSynth
 from test_steps import seq_page, step
@@ -115,8 +115,8 @@ def test_pointer_parts_and_tk_items():
     ptr.up()
     assert z["len"].value == 17
     with T.tk_standin():
-        from zynwidgets.tk import View
-        from zynwidgets.tk import role_table
+        from uniwidgets.tk import View
+        from uniwidgets.tk import role_table
         import types
         import tkinter
         cv = tkinter.Canvas(None)
@@ -132,9 +132,9 @@ def test_pointer_parts_and_tk_items():
 
 def test_qt_slots(tmp_path):
     pytest.importorskip("PySide6")
-    from zynwidgets.qt import render
-    from zynwidgets.qt.model import DeclModel
-    from zynwidgets.shim import adapter
+    from uniwidgets.qt import render
+    from uniwidgets.qt.model import DeclModel
+    from uniwidgets.shim import adapter
     render.app()
     p = T.processor_from_ports("S", [integer("pat", 0, 63, 0), enum("trk", ["BD", "SD", "HH"]),
                                      ("amt", 0, 1, 0.5), ("lvl", 0, 1, 0.5), integer("len", 1, 64, 16)])
@@ -196,9 +196,9 @@ def test_vertical_in_the_fader_row_and_steps():
 
 def test_vertical_qt_props():
     pytest.importorskip("PySide6")
-    from zynwidgets.qt import render
-    from zynwidgets.qt.model import DeclModel
-    from zynwidgets.shim import adapter
+    from uniwidgets.qt import render
+    from uniwidgets.qt.model import DeclModel
+    from uniwidgets.shim import adapter
     render.app()
     p = T.processor_from_ports("V", [("amt", 0, 1, 0.5), ("lvl", 0, 1, 0.5), integer("len", 1, 64, 16)])
     m = DeclModel(Vertical, adapter.ControlAdapter(T.Backend(p)))

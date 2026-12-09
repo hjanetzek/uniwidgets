@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""AMYX bazz_voice as a zynwidgets declaration (zynthian's Tk and Qt UIs).
+"""AMYX bazz_voice as a uniwidgets declaration (zynthian's Tk and Qt UIs).
 
 The plugin (https://github.com/hjanetzek/amyx-bazzline/dsp/bazz_voice) is one bass voice of
 LXRXXL BAZZLINE (DB-01 style): VCO/FM/wave oscillator with sub and noise, BBD/unison swarm,
@@ -23,7 +23,7 @@ note C3, where key tracking adds nothing, without the modulator."""
 
 import math
 
-import zynwidgets as zw
+import uniwidgets as zw
 
 API = (0, 4)   # 0.2: semantic roles (group_*); 0.4: self.sample_rate()
 

@@ -5,10 +5,10 @@ import textwrap
 
 import pytest
 
-from zynwidgets import testing as T
+from uniwidgets import testing as T
 
 DECL = textwrap.dedent('''
-    import zynwidgets as zw
+    import uniwidgets as zw
     API = (0, 1)
 
     class Mini(zw.Widget):
@@ -57,7 +57,7 @@ def test_created_once_then_updated(mini):
 def test_pointer_through_tk_bindings(mini):
     h, backend, p = mini
     w = h.current
-    from zynwidgets.core import layout as L
+    from uniwidgets.core import layout as L
     res = next(n for n in w.rt.nodes if n.props.get("sym") == "res")
     g = L.fader_geom(res.rect)
     h.press(g["cx"], g["top"])
@@ -88,7 +88,7 @@ def test_paint_tk_on_the_shim(mini):
     pytest.importorskip("PySide6")
     import os
     h, backend, p = mini
-    shots = os.environ.get("ZW_SHOTS")
+    shots = os.environ.get("UW_SHOTS")
     img = T.paint_shim(h, os.path.join(shots, "mini-tk.png") if shots else None)
     assert img.width() == 590
 

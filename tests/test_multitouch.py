@@ -4,8 +4,8 @@ fader keeps following its finger while another finger taps buttons, pads, Steps 
 
 import pytest
 
-from zynwidgets import testing as T
-from zynwidgets.core import layout as L
+from uniwidgets import testing as T
+from uniwidgets.core import layout as L
 
 from fake_edrumsynth import FakeEDrumSynth
 from test_declarations import ed_proc, load
@@ -111,14 +111,14 @@ def test_two_steps_cells_each_toggle():
 @pytest.fixture(scope="module")
 def app():
     pytest.importorskip("PySide6")
-    from zynwidgets.qt import render
+    from uniwidgets.qt import render
     return render.app()
 
 
 def qt_page(tab=None, sub=None, size=(800, 480)):
-    from zynwidgets.qt import render
-    from zynwidgets.qt.model import DeclModel
-    from zynwidgets.shim import adapter
+    from uniwidgets.qt import render
+    from uniwidgets.qt.model import DeclModel
+    from uniwidgets.shim import adapter
     decl, mod, _ = load("edrumsynth-zyngui.lv2", "edrumsynth")
     p = ed_proc()
     m = DeclModel(decl, adapter.ControlAdapter(T.Backend(p)))
@@ -146,7 +146,7 @@ class Fingers:
 
     def _do(self, op, i, x, y):
         from PySide6.QtCore import QPoint
-        from zynwidgets.qt import render
+        from uniwidgets.qt import render
         for j in self.held - {i}:
             self.seq.stationary(j)
         getattr(self.seq, op)(i, QPoint(int(x), int(y)), self.v)
@@ -174,7 +174,7 @@ def centre(n, fy=0.5):
 
 def wait(ms):
     import time
-    from zynwidgets.qt import render
+    from uniwidgets.qt import render
     t = time.monotonic() + ms / 1000
     while time.monotonic() < t:
         render.settle(1)
@@ -304,6 +304,6 @@ def test_qt_rebuild_keeps_a_held_drag(app):
 
 
 def render_settle():
-    from zynwidgets.qt import render
+    from uniwidgets.qt import render
     render.settle()
 

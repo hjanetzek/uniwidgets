@@ -3,11 +3,11 @@ layout, rebuilds on dependencies, display lists and their diff."""
 
 import pytest
 
-import zynwidgets as zw
-from zynwidgets import testing as T
-from zynwidgets.core import layout as L
-from zynwidgets.core.draw import CanvasDiff, Graphics
-from zynwidgets.core.gestures import Pointer
+import uniwidgets as zw
+from uniwidgets import testing as T
+from uniwidgets.core import layout as L
+from uniwidgets.core.draw import CanvasDiff, Graphics
+from uniwidgets.core.gestures import Pointer
 
 
 def proc():
@@ -372,7 +372,7 @@ class Tools(zw.Widget):
 
 
 def test_learn_and_options_modes():
-    from zynwidgets.core.runtime import Instance
+    from uniwidgets.core.runtime import Instance
     p = proc()
     host = T.RecordingHost(LearnCtl(p))
     rt = Instance(Tools, host)
@@ -408,9 +408,9 @@ def test_semantic_roles():
     neutral while off, and the drawings' text floor follows the theme's minimum"""
     from types import SimpleNamespace
 
-    from zynwidgets.core import theme as TH
-    from zynwidgets.core.draw import Graphics
-    from zynwidgets.tk import role_table
+    from uniwidgets.core import theme as TH
+    from uniwidgets.core.draw import Graphics
+    from uniwidgets.tk import role_table
 
     for r in ("mute", "solo", "active", "warning", "alert", "play", "record", "value", "group_1", "group_6"):
         assert TH.role(r) == r

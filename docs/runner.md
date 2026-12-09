@@ -1,6 +1,6 @@
 # The runner: plugin widgets as a desktop app
 
-`python -m zynwidgets.standalone` shows an LV2 plugin's zynwidgets declaration in a window on a
+`python -m uniwidgets.standalone` shows an LV2 plugin's uniwidgets declaration in a window on a
 desktop, without zynthian. The plugin runs in a `jalv` process on JACK (PipeWire's JACK on most
 desktops); the widget sets its controls and reads its outputs (meters, active model, ...) as on a
 zynthian. With `--demo` it runs on fake values instead, without audio.
@@ -29,14 +29,14 @@ Build zynthian's jalv once (console only, no GTK/Qt frontends needed):
 ```sh
 git clone -b nura https://github.com/hjanetzek/jalv && cd jalv
 meson setup build -Dgtk3=disabled -Dqt5=disabled && ninja -C build
-export ZW_JALV=$PWD/build/jalv        # or pass --jalv PATH
+export UW_JALV=$PWD/build/jalv        # or pass --jalv PATH
 ```
 
 ## Quick start
 
 ```sh
-cd zynwidgets
-uv run --with PySide6 python -m zynwidgets.standalone https://github.com/hjanetzek/amyx/dsp/macro_osc \
+cd uniwidgets
+uv run --with PySide6 python -m uniwidgets.standalone https://github.com/hjanetzek/amyx/dsp/macro_osc \
     --theme enterprise --connect --midi
 ```
 
@@ -59,7 +59,7 @@ uv run --with PySide6 python -m zynwidgets.standalone https://github.com/hjanetz
 Without audio, on fake values (outputs animate, nothing is started):
 
 ```sh
-uv run --with PySide6 python -m zynwidgets.standalone https://github.com/hjanetzek/amyx/dsp/biquad_eq --demo
+uv run --with PySide6 python -m uniwidgets.standalone https://github.com/hjanetzek/amyx/dsp/biquad_eq --demo
 ```
 
 ## Options
@@ -70,7 +70,7 @@ uv run --with PySide6 python -m zynwidgets.standalone https://github.com/hjanetz
 | `--size WxH` | window size (default 800x480, zynthian's V5 screen) |
 | `--demo` | fake values from the plugin's TTL, no jalv, no audio |
 | `--decl PATH` | the declaration module to use (default: found for the URI) |
-| `--jalv PATH` | the jalv binary (default `$ZW_JALV`, else `jalv`) |
+| `--jalv PATH` | the jalv binary (default `$UW_JALV`, else `jalv`) |
 | `--no-pw-jack` | run jalv directly (a real jackd) instead of under `pw-jack` |
 | `--connect` | link the plugin's audio outputs to the default sink (PipeWire) |
 | `--midi [PATTERNS]` | link MIDI sources to the plugin's MIDI input at start: without a value every MIDI device and app port (PipeWire's `Midi-Bridge:... (capture)` ports: keyboards, interfaces, VMPK) except Midi Through, virtual raw MIDI ports and other runners; with `PATTERNS` (comma-separated, case-insensitive regular expressions on the port names, e.g. `kontrol,vmpk`) only those, which may include virtual ports |
@@ -108,14 +108,14 @@ Third-party Tk widgets (the shim) aren't shown by the runner: it renders declara
 ## Developing a declaration on the desktop
 
 1. Edit `declarations/<plugin>-zyngui.lv2/zynthian_widget_<plugin>.py` (see [api.md](api.md) and
-   the skill `.claude/skills/zynwidgets-widget`).
-2. Check it against the plugin's TTL: `tools/zw-check declarations/<plugin>-zyngui.lv2 --ttl
+   the skill `.claude/skills/uniwidgets-widget`).
+2. Check it against the plugin's TTL: `tools/uw-check declarations/<plugin>-zyngui.lv2 --ttl
    <bundle>/<plugin>.ttl` (errors, warnings, and offscreen screenshots of both backends).
-3. Look at it: `python -m zynwidgets.standalone <URI> --demo` (fast, no audio), then against the
+3. Look at it: `python -m uniwidgets.standalone <URI> --demo` (fast, no audio), then against the
    real plugin without `--demo`; `--theme` for each theme, `--size` for other screens, `--shot`
    for screenshots in scripts. Restart the runner after an edit (no live reload).
 4. Run the tests (README: Running the tests).
-5. On zynthian: `tools/deploy.sh -H HOST` installs zynwidgets and the declarations on a device or
+5. On zynthian: `tools/deploy.sh -H HOST` installs uniwidgets and the declarations on a device or
    VM (README: Trying it on a device or VM); upstream's Tk UI and the Qt UI then show the same
    widget.
 
@@ -124,12 +124,12 @@ Third-party Tk widgets (the shim) aren't shown by the runner: it renders declara
 | Symptom | Cause / fix |
 |---|---|
 | "jalv didn't start" | the URI isn't on the LV2 path (`lv2ls`, `LV2_PATH`), the plugin fails to instantiate (`-v`, or run the printed jalv command yourself), or no JACK server (`pw-jack` missing: install pipewire-jack, or `--no-pw-jack` with jackd) |
-| Meters stay empty | nothing reaches the plugin (connect audio / MIDI), or stock jalv (use zynthian's jalv: `ZW_JALV`) |
+| Meters stay empty | nothing reaches the plugin (connect audio / MIDI), or stock jalv (use zynthian's jalv: `UW_JALV`) |
 | An active model / readback lags or sticks ("SWITCHING...") | stock jalv's monitors; with zynthian's jalv it follows within a few ms |
 | No sound | outputs not connected: `--connect`, or link `zw_<name>:out_*` in your patchbay |
 | Keys don't play it | MIDI not linked: `--midi`, or link the keyboard's `(capture)` port to `zw_<name>:midi_in`. A keyboard routed *into* a virtual raw MIDI port (VirMIDI) doesn't come out of that port's capture side: link the keyboard itself. Notes sent in the first moment after a new link may be lost |
 | A device plugged in after the start isn't linked | `--midi` links once at start: link it in the patchbay (or keep the links with a qpwgraph patchbay: the runner's name `zw_<name>` stays the same) |
-| "no zynwidgets declaration ... a generic page" | no bundle names the URI in the places above; `--decl` to point at one |
+| "no uniwidgets declaration ... a generic page" | no bundle names the URI in the places above; `--decl` to point at one |
 | Wrong EQ curve at the top | the widget assumes jalv's rate; `--rate` if JACK runs at another one |
 
 ## Several plugins, other backends

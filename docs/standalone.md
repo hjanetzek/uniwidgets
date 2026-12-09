@@ -1,10 +1,10 @@
-# zynwidgets outside zynthian (`zynwidgets.standalone`)
+# uniwidgets outside zynthian (`uniwidgets.standalone`)
 
-A zynwidgets declaration needs a few things zynthian normally provides: a processor with
+A uniwidgets declaration needs a few things zynthian normally provides: a processor with
 controllers (zctrls), an engine with monitors, a control screen for the encoder knobs, a clock,
-the theme. `zynwidgets.standalone` provides them from one small interface, the **ParamModel**, so
+the theme. `uniwidgets.standalone` provides them from one small interface, the **ParamModel**, so
 any PySide6 QML app can show any declaration against any parameter source: an LV2 plugin on the
-desktop (the bundled jalv backend, `zynwidgets.standalone.lv2`), a board over SysEx, a test fake.
+desktop (the bundled jalv backend, `uniwidgets.standalone.lv2`), a board over SysEx, a test fake.
 
 ```
  your backend ──ParamModel──> ParamProcessor (zctrls, engine, monitors)
@@ -14,7 +14,7 @@ desktop (the bundled jalv backend, `zynwidgets.standalone.lv2`), a board over Sy
               QML:  WidgetPage { controller: ...; theme: "enterprise" }
 ```
 
-State: API 0.5 (with the rest of zynwidgets, `zw.API`). Values are always **plugin units**: what an
+State: API 0.5 (with the rest of uniwidgets, `zw.API`). Values are always **plugin units**: what an
 LV2 control port holds (an enum's `rdf:value`, a toggle's 0/1). Parameter names are **LV2 port
 symbols**.
 
@@ -60,7 +60,7 @@ class ParamModel(Protocol):
     def close(self) -> None: ...                  # stop the transport / process [nothing]
 ```
 
-Port info helpers: `ports_from_ttl(path)` (zynwidgets' small TTL reader, no lilv),
+Port info helpers: `ports_from_ttl(path)` (uniwidgets' small TTL reader, no lilv),
 `bundle_info(bundle_dir, uri=None) -> (uri, name, ports)` (from a bundle's manifest and TTL files,
 prefixed names and several plugins per file) and `ports_from_lilv(uri)` (when the Python `lilv`
 module is there; None otherwise).
@@ -102,7 +102,7 @@ StandaloneControl   # zynthian's control screen without hardware: the four knob 
                     # the app maps something to them), no native pages, no MIDI learn / options
 
 WidgetController(decl, model, parent=None, host_tools=False)   # QObject, one per plugin instance
-    .declModel      # the zynwidgets.qt.model.DeclModel for DeclView / WidgetPage
+    .declModel      # the uniwidgets.qt.model.DeclModel for DeclView / WidgetPage
     .processor      # its ParamProcessor; .runtime: the core's Instance
     .refresh()      # one tick (WidgetPage's timer calls it every 50 ms)
     .zynpot(i, d)   # the encoder knobs, if the app has some (group knob i by d steps)
@@ -113,13 +113,13 @@ find_declaration(uri, dirs=None) -> path | None   # declarations/ and examples/ 
                     # and the LV2 path: the zyngui:widget bundle whose manifest.ttl names the URI
 load_declaration(path) -> zw.Widget subclass
 register_qml(engine=None)                         # once per process (idempotent): the QML types and,
-                    # given a QQmlEngine, the import path of ZynWidgets.Standalone
+                    # given a QQmlEngine, the import path of UniWidgets.Standalone
 DemoModel(uri, name, ports, ...)                  # fake values: inputs keep what is set, outputs move
                     # (an output named after an input, mon_model_active / model, follows it)
 generic.generic_widget(name, symbols)             # a plain page for a plugin without a declaration
 ```
 
-`zynwidgets.testing` keeps its fakes (`Zctrl`, `Processor`, `FakeControl`, `ttl_ports`) and its
+`uniwidgets.testing` keeps its fakes (`Zctrl`, `Processor`, `FakeControl`, `ttl_ports`) and its
 API; the parts both need live in the standalone module.
 
 zynthian's own host buttons in a declaration (`NativeButton` "Z", `LearnButton`, `OptionsButton`)
@@ -157,11 +157,11 @@ All Qt and runtime objects live on the **GUI thread**. Per WidgetController:
 ```python
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
-from zynwidgets import standalone as zs
+from uniwidgets import standalone as zs
 
 app = QGuiApplication([])
 engine = QQmlApplicationEngine()
-zs.register_qml(engine)                     # before loading QML that imports ZynWidgets.Standalone
+zs.register_qml(engine)                     # before loading QML that imports UniWidgets.Standalone
 
 a = MyBoardModel("http://example.org/amy/macro_osc", ...)        # one ParamModel per instance
 b = zs.lv2.Lv2Model.open("http://example.org/amy/modal_res")      # another, a host LV2 plugin
@@ -176,7 +176,7 @@ app.exec()
 // main.qml
 import QtQuick
 import QtQuick.Window
-import ZynWidgets.Standalone 1.0
+import UniWidgets.Standalone 1.0
 
 Window {
     required property var pages
@@ -202,7 +202,7 @@ Window {
   `ThemeClassic {}`, `ThemeEnterprise {}` are in the module; GPL-3.0-or-later, the values copied
   from zynthian-ui's Qt themes). Only the tokens PortTheme reads matter (`background`,
   `widgetBackground`, `text`, `select`, `buttonOn`, `pillButtons`, `fontFamily`, `minLabelPx`, ...;
-  `zynwidgets/qt/qml/PortTheme.qml` has the list and defaults). Fonts: tk and classic use
+  `uniwidgets/qt/qml/PortTheme.qml` has the list and defaults). Fonts: tk and classic use
   Audiowide, enterprise Antonio; where they aren't installed Qt substitutes (other metrics; the
   layout adapts). An app may install them or set its own `fontFamily`.
 - Other WidgetPage properties: `interval` (the tick, 50 ms), `running` (default: `visible`).
@@ -240,7 +240,7 @@ patched to the plugin's JACK MIDI input, plays it).
 
 ```python
 import threading
-from zynwidgets import standalone as zs
+from uniwidgets import standalone as zs
 
 class BoardModel(zs.BaseParamModel):
     """One plugin instance on the board: values out as SysEx, values and outputs back in"""
@@ -283,7 +283,7 @@ class BoardModel(zs.BaseParamModel):
 Then `WidgetController(load_declaration(find_declaration(uri)), BoardModel(...))` and a
 `WidgetPage { controller: ... }` per instance, as above.
 
-## The LV2 backend (`zynwidgets.standalone.lv2`)
+## The LV2 backend (`uniwidgets.standalone.lv2`)
 
 ```python
 Lv2Model.open(target, jalv=None, jack_name=None, monitor_hz=15, connect=False, pw_jack=None, midi_chan=0)
@@ -302,9 +302,9 @@ reports become `changed()`, output values the monitors. The sample rate comes fr
 prints `#CTR> i#sym=v` / `#MON> i#sym=v` and reports current output values. Stock jalv 1.10 answers
 `monitors` with `sym = v` lines whose values are stale or belong to other ports (seen with 1.10.0):
 values set fine, monitors (meters, a model's ACTIVE state) don't follow. The backend reads both and
-warns once on the stock dialect. Pick the binary with `jalv=` or `ZW_JALV`; zynthian's builds on a
+warns once on the stock dialect. Pick the binary with `jalv=` or `UW_JALV`; zynthian's builds on a
 desktop with meson (`meson setup build -Dgtk3=disabled -Dqt5=disabled -Dsuil=disabled
--Dportaudio=disabled && ninja -C build`, then `ZW_JALV=build/jalv`).
+-Dportaudio=disabled && ninja -C build`, then `UW_JALV=build/jalv`).
 
 Ports come from lilv when the Python bindings are there, else from the bundle's TTL. Audio and
 MIDI connections are left to the patchbay (qpwgraph, Helvum, ...); `connect=True` links the audio
@@ -313,7 +313,7 @@ outputs to the default sink with `pw-link`. Keep the level low: nothing limits i
 ## The runner
 
 ```
-python -m zynwidgets.standalone <plugin URI | bundle dir> [--theme tk|classic|enterprise] [--size 800x480]
+python -m uniwidgets.standalone <plugin URI | bundle dir> [--theme tk|classic|enterprise] [--size 800x480]
        [--demo] [--decl FILE] [--jalv PATH] [--no-pw-jack] [--connect] [--rate HZ] [--shot PNG] [--quit SEC] [-v]
 ```
 
@@ -324,6 +324,6 @@ connections to the patchbay). `--shot`: save a PNG of the window after `--quit` 
 Ctrl-C ends it and its jalv.
 
 ```
-ZW_JALV=~/src/jalv/build/jalv python -m zynwidgets.standalone https://github.com/hjanetzek/amyx/dsp/macro_osc --theme enterprise
-python -m zynwidgets.standalone /usr/lib/lv2/fil4.lv2 --demo
+UW_JALV=~/src/jalv/build/jalv python -m uniwidgets.standalone https://github.com/hjanetzek/amyx/dsp/macro_osc --theme enterprise
+python -m uniwidgets.standalone /usr/lib/lv2/fil4.lv2 --demo
 ```

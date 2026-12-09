@@ -1,8 +1,8 @@
-# zynwidgets: one widget definition for zynthian's Tk and Qt UIs (design)
+# uniwidgets: one widget definition for zynthian's Tk and Qt UIs (design)
 
 State: phases 1-5 implemented as 0.1 (2026-11-27): the core, both backends, KR-106 and
-eDrumSynth as declarations in both UIs, the escape hatch with Eka Q-4 as an example, zw-check and
-the two skills. The library is **`zynwidgets`** (imported as `zw`); the decisions are in
+eDrumSynth as declarations in both UIs, the escape hatch with Eka Q-4 as an example, uw-check and
+the two skills. The library is **`uniwidgets`** (imported as `zw`); the decisions are in
 section 11. Usage: README.md and docs/api.md.
 
 Evidence it is built on:
@@ -18,7 +18,7 @@ Evidence it is built on:
 **Goals**
 - **One definition, both UIs.** A widget file runs in Tk zynthian (upstream) and in the Qt UI
   (the Qt Quick port), with the same function, gestures and layout.
-- **Widget code never imports tkinter or Qt.** It imports only `zynwidgets`. The backend is
+- **Widget code never imports tkinter or Qt.** It imports only `uniwidgets`. The backend is
   chosen by the host UI at run time.
 - **Binding logic written once**: controllers by symbol, encoder groups, pages, navigation,
   following the native page, value text, monitor polling. KR-106 and eDrumSynth each wrote
@@ -46,12 +46,12 @@ Evidence it is built on:
 ## 2. Architecture
 
 ```
-widget file (declaration)          imports only zynwidgets
+widget file (declaration)          imports only uniwidgets
         │
-zynwidgets.core   (no UI imports)  binding, groups, tabs, navigation, layout solver, gestures,
+uniwidgets.core   (no UI imports)  binding, groups, tabs, navigation, layout solver, gestures,
         │                          formatting, monitors, display lists, theme roles
    ┌────┴─────┐
-zynwidgets.tk   zynwidgets.qt      backends: hosts + components (+ a painter for the hatch)
+uniwidgets.tk   uniwidgets.qt      backends: hosts + components (+ a painter for the hatch)
    │                 │
 zynthian_gui_control  ChainControl (the shim's hook, widgetType "decl")
 ```
@@ -83,7 +83,7 @@ Qt objects in it:
   `zynpot_cb`, `switch`, `cuia_*` and `update()` → `refresh_gui()`.
 - **Qt:** the hook in `zynqt/widget_shim.py` already gets every page whose widget has no Qt view.
   Before it loads a module with the tkinter stand-in, it checks for a declaration and, if there
-  is one, creates `zynwidgets.qt.DeclView`. Otherwise the module goes to the shim as now. The
+  is one, creates `uniwidgets.qt.DeclView`. Otherwise the module goes to the shim as now. The
   view takes the same calls as the shim's view (refresh, knobs, switches, CUIAs, collapse,
   theme), so ChainControl needs no new code.
 
@@ -169,7 +169,7 @@ A widget is a class derived from `zw.Widget` with class attributes for identity 
 
 ```python
 # zynthian_widget_kr106.py
-import zynwidgets as zw
+import uniwidgets as zw
 
 API = (1, 0)
 BAND = {"red": zw.Color("#c8342a"), "blue": zw.Color("#2f6fb0"), "white": zw.role("text_off")}
@@ -216,7 +216,7 @@ What is left is the tables and the chorus rule.
 ### 3.3 Example: an eDrumSynth-like drum view (voices, engine-dependent pages, pads)
 
 ```python
-import zynwidgets as zw
+import uniwidgets as zw
 from .tables import SLOTS, SOUND, MOD, GLOBAL, ENGINES   # plain data, no UI
 
 API = (1, 0)
@@ -248,7 +248,7 @@ zynthian_widget_edrumsynth = zw.export(EDrumSynth)
 ### 3.4 Example: an EQ with a custom curve (the escape hatch)
 
 ```python
-import zynwidgets as zw
+import uniwidgets as zw
 from .biquad import band_db                                # pure math
 
 API = (1, 0)
@@ -313,12 +313,12 @@ with today's code** (`zynthian_lv2.get_plugin_zyngui_widget`, `custom_gui_fpath`
 ### 4.2 Installing the library
 | Option | + | − |
 |---|---|---|
-| **A. A separate package** (`zynwidgets`: Debian package / zynthian-sys install step on ZynthianOS, a package of the Qt image) | one copy, updated independently; zynthian-ui unchanged | another dependency for widget packages |
+| **A. A separate package** (`uniwidgets`: Debian package / zynthian-sys install step on ZynthianOS, a package of the Qt image) | one copy, updated independently; zynthian-ui unchanged | another dependency for widget packages |
 | **B. In zynthian-ui** (`zyngui/zw/` or a top-level package) | always present; versioned with the UI | needs upstream acceptance first |
 | **C. Vendored in each bundle** | no dependency | version skew (the first import wins in a process), duplicated code |
 
 Proposal: **A now, B as the goal** once upstream agrees. No C: if the library is missing, `zw.export`
-fails with a clear log line ("needs zynwidgets ≥ 1.0") and the widget shows zynthian's
+fails with a clear log line ("needs uniwidgets ≥ 1.0") and the widget shows zynthian's
 "can't show" note. A widget package in zynthian-packages names the library in its description
 until the catalog can express dependencies.
 
@@ -336,7 +336,7 @@ until the catalog can express dependencies.
   eDrumSynth migrate first (phase 3). The Eka ports (Press, Q-4, Echo) migrate once Plot and
   the hatch are there. Until then they stay in the `ports/` registry, which wins over a
   declaration for the same URI.
-- `ports/components/*.qml` and `PortTheme.qml` move into `zynwidgets/qt/qml/`.
+- `ports/components/*.qml` and `PortTheme.qml` move into `uniwidgets/qt/qml/`.
 
 ## 5. Theming
 
@@ -374,9 +374,9 @@ until the catalog can express dependencies.
 
 ## 7. Agent skills
 
-### 7.1 `zynwidgets-widget` (authors)
-"Make a zynthian widget for plugin X with zynwidgets." It lives in this repository under
-`.claude/skills/zynwidgets-widget/` (later in the library's repository). It is installed by
+### 7.1 `uniwidgets-widget` (authors)
+"Make a zynthian widget for plugin X with uniwidgets." It lives in this repository under
+`.claude/skills/uniwidgets-widget/` (later in the library's repository). It is installed by
 linking it to `~/.claude/skills/`, the same way as upstream's skill.
 
 1. **Reads** the plugin's TTL (`lv2_ports.py`, reused from upstream's skill): symbols, ranges,
@@ -386,7 +386,7 @@ linking it to `~/.claude/skills/`, the same way as upstream's skill.
    `SPEC.md`, as upstream's skill does (small decisions, defaults the user can accept).
 3. **Generates** the bundle: manifest, `zynthian_widget_<name>.py` (tables + `build()`) and the
    help page. It uses a component first and the hatch only for visuals that are not covered.
-4. **Checks** with `zw-check <bundle>`:
+4. **Checks** with `uw-check <bundle>`:
    - every symbol exists in the TTL;
    - every port is shown or deliberately left out;
    - groups have ≤4 controls;
@@ -403,9 +403,9 @@ then edits hand-written canvas code. That code runs only on Tk, and every widget
 binding and layout. The new skill keeps upstream's conversation method, its port reader, its
 bundle and package layout (`<name>.zyngui.lv2`, `package/`) and its device tools. Only the
 widget code differs. Ideally it becomes **an option of upstream's skill** ("widget style:
-Tk canvas | zynwidgets") rather than a competitor (section 10).
+Tk canvas | uniwidgets") rather than a competitor (section 10).
 
-### 7.2 `zynwidgets-migrate` (porting existing Tk widgets)
+### 7.2 `uniwidgets-migrate` (porting existing Tk widgets)
 Input: an existing Tk widget module. The skill:
 - extracts its tables (pages, groups, labels, enums) and its gestures;
 - maps its `_draw*` methods to components where they match (faders, pills, tabs, meters) and the
@@ -418,7 +418,7 @@ Synths only with the author's agreement and a licence.
 
 ## 8. Testing
 
-- **Headless harness** (`zynwidgets.testing`, pytest, no display):
+- **Headless harness** (`uniwidgets.testing`, pytest, no display):
   - a fake processor built from a TTL or a port map, as in `tests/fakes.py`;
   - the core runs against a **recording backend**: the solved layout, node values and display
     lists as data, for unit tests of binding, groups, navigation and gestures;
@@ -441,7 +441,7 @@ Synths only with the author's agreement and a licence.
 | 2 | **Qt backend** on the existing QML components (`DeclView`, list model, hook detection), then the **Tk backend** for Fader, Selector, Toggle/Button, Section, TabBar, Meter, Label/Value, Pads | 3 days Qt, 5-6 days Tk |
 | 3 | **KR-106 and eDrumSynth as declarations**, in both UIs. Compare with the ports and Tk zynthian, measure on the Duet and the Pi 4, then retire the two ports | 3 days |
 | 4 | **Escape hatch + Plot/XY/Knob**: display list, Tk diffing, Qt painter/Shape. Then Eka Q-4 or Echo as the test case | 5 days |
-| 5 | **Skills and docs**: `zynwidgets-widget` with `zw-check`, `zynwidgets-migrate`, an API reference, a guide with the three examples | 4 days |
+| 5 | **Skills and docs**: `uniwidgets-widget` with `uw-check`, `uniwidgets-migrate`, an API reference, a guide with the three examples | 4 days |
 | 6 | **Talk to upstream and the authors**: jofemodo (the library in zynthian-ui or zynthian-sys, the skill option), Nicolaz71 (KR-106 as a declaration upstream), dmtry3 (a licence; a declaration-based template instead of `GEMINI.md`) | ongoing; start after phase 3, with screenshots of both UIs |
 
 That is about 5-6 weeks of focused work up to phase 5. Phase 6 could start earlier with this
@@ -461,7 +461,7 @@ document, if feedback is wanted before building.
   both UIs (the native page list, MIDI learn). Collapse/Z on Tk needs a small, defined host
   behaviour: hide the widget and show the page list.
 - **Licensing.** Decided: GPL-3.0-or-later for the library (decision 2).
-- **Naming.** Decided: the repository and the package are `zynwidgets` (decision 3).
+- **Naming.** Decided: the repository and the package are `uniwidgets` (decision 3).
 - **Gesture recogniser on Qt.** Decided (section 11, decision 6): drags stay in QML, only the
   resulting value goes to the core; the core handles tap, long press, double tap and the value
   changes.
@@ -472,17 +472,24 @@ document, if feedback is wanted before building.
    The skill may later be offered as an option of upstream's `zynthian-lv2-plugin` skill, not now.
 2. **Licence: GPL-3.0-or-later**, as zynthian; per-file attributions kept. The eDrumSynth
    declaration is GPL-3.0-only, like mdt-lv2. Generated widgets default to GPL-3.0-or-later.
-3. **The name is zynwidgets** (import `zw`). The repository was renamed; one package holds the
-   library (`zynwidgets`, `zynwidgets.core`, `.tk`, `.qt`), the shim (`zynwidgets.shim`, formerly
-   `zynthian_widgets_qt`) and the Eka ports (`zynwidgets.ports`). zynthian-ui's hook loads
-   `zynwidgets.hook` (the old `zynthian_widgets_qt.qt.hook` as a fallback); the setting stays
-   `ZYNTHIAN_QT_WIDGET_SHIM`. `tools/deploy.sh` installs to `~/.local/share/zynwidgets` and `-x`
-   removes the old `~/.local/share/zynthian-widgets-qt` and its setting.
+3. **The name is zynwidgets** (import `zw`; renamed uniwidgets later, decision 8). The repository
+   was renamed; one package holds the library (`zynwidgets`, `zynwidgets.core`, `.tk`, `.qt`), the
+   shim (`zynwidgets.shim`, formerly `zynthian_widgets_qt`) and the Eka ports (`zynwidgets.ports`).
+   zynthian-ui's hook loads `zynwidgets.hook` (the old `zynthian_widgets_qt.qt.hook` as a
+   fallback); the setting stays `ZYNTHIAN_QT_WIDGET_SHIM`. `tools/deploy.sh` installs to
+   `~/.local/share/zynwidgets` and `-x` removes the old `~/.local/share/zynthian-widgets-qt` and its
+   setting.
 4. **0.x until phase 4 is done** and reviewed: `API = (0, 1)`.
 5. **Theming options** (e.g. a pack for dmtry3's dense look): later, not now.
 6. **Qt gestures stay in QML**: drags are local, only the resulting value goes to the Python core
    (throttled to 40 ms, and on release); the core handles semantic gestures and value changes.
 7. **No upstream or author contact yet** ("have it work first"): phase 6 is skipped for now.
+8. **Renamed uniwidgets** (2026-12-09): one declaration serves several UIs, not only zynthian's
+   (zynthian's Tk and Qt UIs, the standalone runner, the AMYX app). The repository and the package
+   are renamed; declarations keep `import uniwidgets as zw` (the `zw` alias stays, less churn), the
+   QML modules are `UniWidgets` and `UniWidgets.Standalone`, the variables `UW_*`. The old names
+   stay for a transition: the `zynwidgets` alias package, the `ZynWidgets` QML modules, `ZW_*`
+   and `tools/zw-check` (README.md, "The rename").
 
 Implementation notes (where the result differs from sections 2-9):
 - The declaration's Qt view reuses the shim's view as the host (a declaration is shown like a
@@ -494,7 +501,7 @@ Implementation notes (where the result differs from sections 2-9):
 - Tk draws a knob's controller only while `zctrl.is_dirty`: the core marks the zctrls it binds.
 - Eka Q-4 as a declaration lives in `examples/` (not installed): the Qt UI's manual Eka ports stay
   for now and win over a declaration for the same URI.
-- zw-check knows a class' `optional` (symbols a plugin version may lack) and `left_out` (input
+- uw-check knows a class' `optional` (symbols a plugin version may lack) and `left_out` (input
   ports not shown, glob patterns).
 - `Steps` (a step grid: masks, playheads, flashes, selection, intensity; tap / long press per
   cell) and `zw.pulse` (trigger ports' 1/0 edges from the tick) are in, with `@zw.on_monitor`;

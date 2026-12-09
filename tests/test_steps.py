@@ -1,22 +1,22 @@
 """Steps (the step grid) and zw.pulse headless: masks -> cells, the playhead, flashes, the selection
 and intensity, a tap -> the callback and a trigger port's 0/1 sequence, the long press; the Tk
 items (updated, not recreated); eDrumSynth's SEQ page on a fake plugin model (tests/fake_edrumsynth.py);
-the Qt delegate (PySide6, skipped without). ZW_SHOTS=DIR: PNGs of the SEQ page."""
+the Qt delegate (PySide6, skipped without). UW_SHOTS=DIR: PNGs of the SEQ page."""
 
 import os
 
 import pytest
 
-import zynwidgets as zw
-from zynwidgets import testing as T
-from zynwidgets.core import layout as L
-from zynwidgets.core.gestures import Pointer
-from zynwidgets.core.runtime import PULSE_SEC
+import uniwidgets as zw
+from uniwidgets import testing as T
+from uniwidgets.core import layout as L
+from uniwidgets.core.gestures import Pointer
+from uniwidgets.core.runtime import PULSE_SEC
 
 from fake_edrumsynth import FakeEDrumSynth
 from test_declarations import ed_proc, load
 
-SHOTS = os.environ.get("ZW_SHOTS")
+SHOTS = os.environ.get("UW_SHOTS")
 
 
 def trig(sym):
@@ -149,7 +149,7 @@ def test_pulse_node_callback():
 
 
 TK_DECL = """
-import zynwidgets as zw
+import uniwidgets as zw
 API = (0, 1)
 
 class Grid(zw.Widget):
@@ -322,9 +322,9 @@ def test_seq_arrows_and_actions():
 
 def test_seq_qt_and_tk_render():
     pytest.importorskip("PySide6")
-    from zynwidgets.qt import render
-    from zynwidgets.qt.model import DeclModel
-    from zynwidgets.shim import adapter
+    from uniwidgets.qt import render
+    from uniwidgets.qt.model import DeclModel
+    from uniwidgets.shim import adapter
     decl, mod, path = load("edrumsynth-zyngui.lv2", "edrumsynth")
 
     def demo(p):

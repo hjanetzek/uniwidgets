@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""AMYX Macro Osc as a zynwidgets declaration (zynthian's Tk and Qt UIs).
+"""AMYX Macro Osc as a uniwidgets declaration (zynthian's Tk and Qt UIs).
 
 The plugin (https://github.com/hjanetzek/amyx/dsp/macro_osc, MIT, on Emilie Gillet's Plaits
 code) has 24 synthesis models whose three macros (harmonics, timbre, morph) mean something else
@@ -11,7 +11,7 @@ relabelled per model. Page 2: the modulation amounts, the envelope mode and the 
 The models come from models.json in the plugin's bundle (zw.ModelWidget); without it the scale
 point labels, generic macro names and Plaits' three banks of eight."""
 
-import zynwidgets as zw
+import uniwidgets as zw
 
 API = (0, 3)   # 0.3: zw.ModelWidget
 

@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
 
 import fakes  # noqa: E402
-from zynwidgets.shim import scheduler  # noqa: E402
+from uniwidgets.shim import scheduler  # noqa: E402
 
 
 def norm(name):

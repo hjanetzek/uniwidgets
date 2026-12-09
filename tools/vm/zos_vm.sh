@@ -27,13 +27,13 @@ Usage: tools/vm/zos_vm.sh [options] COMMAND [ARGS...]
   log [N]            the last N (default 50) lines of zynthian'"'"'s journal
   branch NAME        switch zynthian'"'"'s repositories to branch NAME and update, as webconf'"'"'s
                      Software page does (e.g. tomita, upstream'"'"'s development branch: zynthian
-                     widgets, i.e. zynwidgets in the Tk UI, need it; the stable image has none)
+                     widgets, i.e. uniwidgets in the Tk UI, need it; the stable image has none)
 
-  -d DIR      the VM'"'"'s directory (ZW_ZOS_VM_DIR, default $ZYN_VM_BASE/zynthianos-pi;
+  -d DIR      the VM'"'"'s directory (UW_ZOS_VM_DIR, default $ZYN_VM_BASE/zynthianos-pi;
               ZYN_VM_BASE: the directory for VM disks, default ~/.cache)
-  -i IMAGE    the ZynthianOS image (.img or .img.xz) the disk is made from (ZW_ZOS_IMAGE;
+  -i IMAGE    the ZynthianOS image (.img or .img.xz) the disk is made from (UW_ZOS_IMAGE;
               default: DIR/zynthianos.img.xz, downloaded from os.zynthian.org the first time)
-  -k KERNEL   the kernel Image (ZW_ZOS_KERNEL, default DIR/Image, see kernel)
+  -k KERNEL   the kernel Image (UW_ZOS_KERNEL, default DIR/Image, see kernel)
   -r          start from a fresh disk (discards the VM'"'"'s changes)
   -s SIZE     disk size (default 32G; the first boot grows the root file system)
   -R WxH      screen size (default 800x480)
@@ -55,9 +55,9 @@ set -eu
 
 usage() { printf '%s\n' "$usage_text"; exit "${1:-0}"; }
 
-dir=${ZW_ZOS_VM_DIR:-${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/zynthianos-pi}
-image=${ZW_ZOS_IMAGE:-} kernel=${ZW_ZOS_KERNEL:-}
-image_url=${ZW_ZOS_IMAGE_URL:-https://os.zynthian.org/zynthianos-last-stable.img.xz}
+dir=${UW_ZOS_VM_DIR:-${ZW_ZOS_VM_DIR:-${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/zynthianos-pi}}
+image=${UW_ZOS_IMAGE:-${ZW_ZOS_IMAGE:-}} kernel=${UW_ZOS_KERNEL:-${ZW_ZOS_KERNEL:-}}
+image_url=${UW_ZOS_IMAGE_URL:-${ZW_ZOS_IMAGE_URL:-https://os.zynthian.org/zynthianos-last-stable.img.xz}}
 reset=0 size=32G res=800x480 port=2412 mem=4G cpus=8 headless=0
 while getopts d:i:k:rs:R:p:m:c:Hh opt; do
 	case $opt in
@@ -96,7 +96,7 @@ connect_info() {
 	echo "SSH:      ssh -p $port root@127.0.0.1 (password $password; or: $0 ssh)"
 	echo "webconf:  http://127.0.0.1:$web"
 	echo "OSC:      udp 127.0.0.1:$osc"
-	echo "widgets:  tools/deploy.sh -Z -H 127.0.0.1 -P $port   (zynwidgets into this VM)"
+	echo "widgets:  tools/deploy.sh -Z -H 127.0.0.1 -P $port   (uniwidgets into this VM)"
 	echo "stop:     $0 stop"
 }
 

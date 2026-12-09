@@ -1,4 +1,4 @@
-# zynwidgets API (0.5, `API = (0, 5)`)
+# uniwidgets API (0.5, `API = (0, 5)`)
 
 A declaration is one Python file in a `zyngui:widget` bundle. It runs as a Tk widget in zynthian's
 Tk UI and is drawn natively (QML) by the Qt UI. Until the API is frozen (after the design's phase
@@ -6,12 +6,13 @@ Tk UI and is drawn natively (QML) by the Qt UI. Until the API is frozen (after t
 and a minor up to its own. 0.2 added the semantic colour roles (Roles below): a declaration that
 uses them states `API = (0, 2)`. 0.3 added `zw.ModelWidget` (below), 0.4 the per-instance
 `self.sample_rate()` / `self.plugin_file()`, 0.5 `zw.Fader(..., marks=)` (scale-point marks, below).
-Outside zynthian a declaration runs on `zynwidgets.standalone` against a parameter model:
-[standalone.md](standalone.md).
+Outside zynthian a declaration runs on `uniwidgets.standalone` against a parameter model:
+[standalone.md](standalone.md). The library is imported as `zw` by convention (from its old
+name, zynwidgets; `import zynwidgets` still works as an alias, see the README).
 
 ```python
 # zynthian_widget_mysynth.py
-import zynwidgets as zw
+import uniwidgets as zw
 
 API = (0, 1)
 
@@ -43,7 +44,7 @@ zynthian_widget_mysynth = zw.export(MySynth)
 | `note_chan(self)` | the MIDI channel of `self.note()` and pads (default: the processor's) |
 | `monitor_hz` | how often monitors are read while used (default 10) |
 | `margin` | pixels around the tree at the reference size (default 4) |
-| `optional`, `left_out` | for zw-check: symbols that may be missing; input ports not shown (glob patterns) |
+| `optional`, `left_out` | for uw-check: symbols that may be missing; input ports not shown (glob patterns) |
 | `hide_on_select`, `multi_instance` | as zynthian's widgets (default True, True: one instance per processor) |
 | `cuia_<name>(self, params)`, `switch(self, i, t)` | handle a CUIA / switch yourself (return True) |
 
@@ -52,7 +53,7 @@ In the class: `self.value(sym, default)`, `self.values(*syms)`, `self.zctrl(sym)
 `self.group`, `self.select_group(i)`, `self.processor`.
 
 Data shipped in the plugin's bundle (a model list, tables): `self.plugin_file(name, bundle=None)` (API 0.4)
-returns its path or None: the instance's own file first (zynwidgets.standalone: the ParamModel's
+returns its path or None: the instance's own file first (uniwidgets.standalone: the ParamModel's
 `plugin_file`), else `zw.plugin_file(uri, name, bundle)`: a resolver set with `zw.set_file_resolver(f)`
 (`f(uri, name) -> path or None`, process-wide), zynthian's lilv world when the host has loaded it,
 else `<dir>/<bundle>` on the LV2 path (`LV2_PATH`, then the usual directories; `bundle` defaults to the
@@ -72,7 +73,7 @@ Helpers: `zw.load_models(uri, bundle)`, `zw.parse_models(data)`, `zw.short_label
 AMYX Macro Osc and Modal Res use it.
 
 The sample rate the plugin runs at (for curves computed in the declaration, e.g. filter responses):
-`self.sample_rate(default=48000.0)` (API 0.4): the instance's (zynwidgets.standalone: the
+`self.sample_rate(default=48000.0)` (API 0.4): the instance's (uniwidgets.standalone: the
 ParamModel's), else `zw.sample_rate(default)`: a rate set with `zw.set_sample_rate(r)`
 (process-wide), else JACK's from zynthian, inside zynthian, else the default (tests).
 
@@ -142,7 +143,7 @@ visible: the label sits between the travel's end and the value text.
   **single** point: not a toggle, not an enumeration, not a stepped fader (`steps=`, an enum), and
   not a port with two or more points, which zynthian makes a selector of just those points (its
   options already show them). bazz_voice: "Gate" on `vca_env`, "Off" on `level`.
-- Marks outside the controller's range are not drawn (zw-check warns about explicit ones). The
+- Marks outside the controller's range are not drawn (uw-check warns about explicit ones). The
   position is the fader's own mapping: linear, or for a logarithmic controller (`is_logarithmic`,
   `pprops:logarithmic`) zynthian's taper `f = log10(1 + 9 (v - min) / (max - min))`, which faders,
   knobs and XY pads use since 0.5 (as zynthian's control screen and nudges).
@@ -150,8 +151,8 @@ visible: the label sits between the travel's end and the value text.
   jalv engine drops it), so they come from zynthian's LV2 port description of the processor's
   plugin (`zyngine.zynthian_lv2.plugin_ports_cache` / `get_plugin_ports(engine.plugin_url)`: its
   `scale_points`, `is_toggled`, `is_enumeration`), read through `sys.modules` without importing
-  zynthian. In `zynwidgets.standalone` and the test harness the zctrl carries them
-  (`scale_points`, `is_enumeration`, from the PortInfo / TTL). `zynwidgets.core.marks` has the rule.
+  zynthian. In `uniwidgets.standalone` and the test harness the zctrl carries them
+  (`scale_points`, `is_enumeration`, from the PortInfo / TTL). `uniwidgets.core.marks` has the rule.
 
 ### Steps
 
@@ -270,12 +271,12 @@ ends; selection frames follow the theme's corners.
   finger), and the core keeps one press per finger (`press(nid, sub)` / `release(nid, sub)`): a
   finger can hold or drag a fader while others tap buttons, pads, steps or hold a Stepper; the
   encoder group follows the newest touch. Tk has one pointer. A manual port in
-  `zynwidgets/ports/` for the same plugin still wins (`ZYNTHIAN_QT_WIDGET_PORTS=-name` turns it off).
+  `uniwidgets/ports/` for the same plugin still wins (`ZYNTHIAN_QT_WIDGET_PORTS=-name` turns it off).
 
 ## Testing
 
-`zynwidgets.testing`: `ttl_ports(path)`, `processor_from_ports(name, ports, monitors, uri)`,
+`uniwidgets.testing`: `ttl_ports(path)`, `processor_from_ports(name, ports, monitors, uri)`,
 `instance(cls, processor, size) -> (runtime, host)` (a recording host with a fake clock, the four
 knobs in `host.control.knobs`), `tk_standin()` (the Tk backend on the shim's tkinter stand-in),
-`paint_shim(host, png)`. `zynwidgets.qt.render`: `app()`, `view(model, size)`, `grab(view, png)`.
-`tools/zw-check BUNDLE` runs all checks (`python -m zynwidgets.check -h`).
+`paint_shim(host, png)`. `uniwidgets.qt.render`: `app()`, `view(model, size)`, `grab(view, png)`.
+`tools/uw-check BUNDLE` runs all checks (`python -m uniwidgets.check -h`).

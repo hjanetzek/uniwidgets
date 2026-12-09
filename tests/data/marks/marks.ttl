@@ -3,8 +3,8 @@
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-# zynwidgets' test plugin for fader scale-point marks (no binary)
-<urn:zynwidgets:test:marks>
+# uniwidgets' test plugin for fader scale-point marks (no binary)
+<urn:uniwidgets:test:marks>
     a lv2:Plugin ;
     lv2:port [
         a lv2:InputPort, lv2:ControlPort ;

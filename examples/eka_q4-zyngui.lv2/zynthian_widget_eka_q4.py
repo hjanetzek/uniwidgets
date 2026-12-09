@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Eka Q-4 as a zynwidgets declaration (the escape hatch: a Plot whose curve is drawn by a callback).
+"""Eka Q-4 as a uniwidgets declaration (the escape hatch: a Plot whose curve is drawn by a callback).
 
 Function after dmtry3's Eka Q-4 widget (dmtry3/zynthian-eka, GPL-3.0-or-later, "Eka by dmtry3"):
 the 4-band EQ response over the plugin's 24-band live spectrum, draggable band nodes
@@ -10,7 +10,7 @@ from the Eka widget / src/q4_core.c (GPL-3.0-or-later). An example: not installe
 
 import math
 
-import zynwidgets as zw
+import uniwidgets as zw
 
 API = (0, 1)
 SAMPLE_RATE = 48000.0
