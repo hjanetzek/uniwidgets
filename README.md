@@ -69,6 +69,7 @@ zynthian-ui later. GPL-3.0-or-later.
 | `uniwidgets/ports/` | manual QML ports of Eka Press, Q-4 and Echo (until their declarations match them) |
 | `declarations/`, `examples/` | declaration bundles |
 | `tools/` | `deploy.sh`, `convert_widgets.py`, `uw-check`; `vm/`: the Qt and Tk VMs, `mtouch.py` (a multitouch screen in a guest) |
+| `pyproject.toml`, `Makefile` | build, install, check ([Installing / packaging](#installing--packaging)) |
 | `tests/` | tests (core, Tk, Qt, declarations, shim, Steps; `fake_edrumsynth.py`: a fake sequencer panel); `tests/data/` plugin TTLs |
 | `widgets/` | third-party widget repositories as submodules (dmtry3, eka, nicolaz71) |
 
@@ -320,6 +321,45 @@ image, desktops):
 For a local VM (`-H 127.0.0.1`) the host key isn't checked: `-V` is the Qt VM of
 `tools/vm/qt_vm.sh`, `-Z -H 127.0.0.1 -P 2272` the Tk VM of `tools/vm/tk_vm.sh`. The Qt UI needs a zynthian-ui with the hook
 (github.com/hjanetzek/zynthian-ui `main`); the Tk UI needs nothing else.
+
+## Installing / packaging
+
+For a distribution package (Nura apk, Arch PKGBUILD) or a system-wide install, from a source tree,
+without network:
+
+```sh
+make                                      # python -m build --wheel --no-isolation -> dist/*.whl
+make install DESTDIR="$pkgdir" PREFIX=/usr
+```
+
+`make install` puts the Python part in with `python -m installer` (the wheel) and copies what a
+wheel can't place. With `PREFIX=/usr`:
+
+| path | what |
+|---|---|
+| `/usr/lib/python3.X/site-packages/uniwidgets/` (+ `uniwidgets-<version>.dist-info/`) | the package, its QML files inside it |
+| `/usr/bin/uw-check`, `/usr/bin/uniwidgets-run` | `python -m uniwidgets.check`, `python -m uniwidgets.standalone` (the runner) |
+| `/usr/lib/lv2/<name>-zyngui.lv2/` | the declarations as `zyngui:widget` bundles (`manifest.ttl`, module, help page): zynthian's LV2 scan finds them on its `LV2_PATH`; their plugins come from their own packages |
+| `/usr/share/licenses/uniwidgets/LICENSE` | GPL-3.0-or-later (the KR-106 bundle carries its own `LICENSE.txt`) |
+
+`LV2DIR`, `LICENSEDIR` and `PYTHON` can be overridden. Why two tools: `pyproject.toml`
+(setuptools) is the standard way distributions build Python packages (`build` + `installer`), but a
+wheel can't put files into `$PREFIX/lib/lv2`; the Makefile adds those and is the one documented entry.
+`pip install .` alone gives the package and the two commands, without the declarations.
+
+`make check` needs no display: `uw-check` on every declaration against its test TTL in
+`tests/data/` (python3 only), then `pytest` on `tests/` with `QT_QPA_PLATFORM=offscreen` (needs
+pytest; the Qt tests are skipped without PySide6).
+
+Dependencies:
+- build: python3 (3.11+), setuptools (61+), `build`, `installer`;
+- run: python3; **PySide6 >= 6.8** for the Qt parts (zynthian's Qt UI, the runner, images in
+  uw-check), optional for zynthian's Tk UI; lilv (python3-lilv) optional (the runner reads a
+  plugin's ports with it, else from its TTL); jalv for the runner's LV2 backend.
+
+zynthian-ui's Qt UI loads `uniwidgets.hook` from Python's path when `ZYNTHIAN_QT_WIDGET_SHIM` is
+unset, so a system install needs no setting; the Tk UI imports `uniwidgets` from the declaration
+modules. The version is `uniwidgets.__version__`.
 
 ## Manual QML ports
 

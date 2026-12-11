@@ -113,6 +113,11 @@ def run(zs, model, decl, theme, size, shot=None, quit_after=None):
     return r
 
 
-if __name__ == "__main__":
+def cli():
+    """The entry point (python -m uniwidgets.standalone, the uniwidgets-run command)"""
     os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
-    sys.exit(main())
+    return main()
+
+
+if __name__ == "__main__":
+    sys.exit(cli())
