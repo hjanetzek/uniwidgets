@@ -25,7 +25,7 @@ $(WHEEL): pyproject.toml $(shell find uniwidgets -type f ! -path '*/__pycache__/
 	$(PYTHON) -m build --wheel --no-isolation --outdir dist .
 
 install: $(WHEEL)
-	$(PYTHON) -m installer --destdir="$(DESTDIR)" --prefix="$(PREFIX)" $(WHEEL)
+	$(PYTHON) -m installer $(if $(DESTDIR),--destdir="$(DESTDIR)") --prefix="$(PREFIX)" $(WHEEL)
 	for b in $(DECLS); do \
 		d="$(DESTDIR)$(LV2DIR)/$${b##*/}"; \
 		find "$$b" -type f ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name 'test_*.py' | while read -r f; do \
