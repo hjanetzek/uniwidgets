@@ -207,6 +207,7 @@ def test_uw_check(bundle, ttl):
 
 
 def test_uw_check_finds_problems(tmp_path):
+    pytest.importorskip("tkinter", reason="the Tk backend's check needs tkinter (Tk)")
     from uniwidgets import check
     b = tmp_path / "bad-zyngui.lv2"
     b.mkdir()

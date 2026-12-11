@@ -27,11 +27,23 @@ def test_widget_runs(path):
     assert res["errors"] == 0, res.get("first_error")
 
 
+def _widget_and_ttl(rel):
+    """A submodule widget and its plugin's TTL, or skip (a release archive has no submodules;
+    the plugin may not be installed)"""
+    path = headless.ROOT / rel
+    if not path.exists():
+        pytest.skip(f"{rel}: the widget submodules aren't checked out")
+    ttl = headless.widget_ttl(path)
+    if ttl is None:
+        pytest.skip(f"{path.name}: its plugin's TTL isn't on the LV2 path")
+    return path, ttl
+
+
 def test_dmtry3_page_rewrite_selects_the_widgets_page():
     """YK Chorus replaces ctrl_screens_dict and selects its page through fill_list / list_data /
     select: the adapter's rows are the Qt page list's"""
-    path = headless.ROOT / "widgets/dmtry3/zynthian_widget_yk_chorus.py"
-    proc = fakes.Processor("YK Chorus", headless.widget_ttl(path))
+    path, ttl = _widget_and_ttl("widgets/dmtry3/zynthian_widget_yk_chorus.py")
+    proc = fakes.Processor("YK Chorus", ttl)
     h, backend = fakes.make_host(proc)
     assert h.show_widget(proc, str(path))
     scheduler.get().advance(100)
@@ -42,8 +54,8 @@ def test_dmtry3_page_rewrite_selects_the_widgets_page():
 
 
 def test_encoder_rebinding_through_set_zcontroller():
-    path = headless.ROOT / "widgets/dmtry3/zynthian_widget_calf_multi_chorus.py"
-    proc = fakes.Processor("Calf Multi Chorus", headless.widget_ttl(path))
+    path, ttl = _widget_and_ttl("widgets/dmtry3/zynthian_widget_calf_multi_chorus.py")
+    proc = fakes.Processor("Calf Multi Chorus", ttl)
     h, backend = fakes.make_host(proc)
     assert h.show_widget(proc, str(path))
     ctl = h.control
