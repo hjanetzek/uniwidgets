@@ -7,14 +7,9 @@ import os
 import sys
 import urllib.parse
 
-# The package's names in a declaration's source: uniwidgets, and zynwidgets (its old name, the alias
-# package next to it) in declarations written before the rename
-NAMES = ("uniwidgets", "zynwidgets")
-
-
 def uses_library(text):
-    """True if a module's source imports the library (by either name)"""
-    return any(n in text for n in NAMES)
+    """True if a module's source imports the library"""
+    return "uniwidgets" in text
 
 
 LV2_DIRS = ("~/.lv2", "~/.local/lib/lv2", "/usr/local/lib/lv2", "/usr/lib/lv2", "/usr/lib/x86_64-linux-gnu/lv2",

@@ -37,9 +37,7 @@ set -eu
 
 usage() { printf '%s\n' "$usage_text"; exit "${1:-0}"; }
 
-dir=${UW_TK_VM_DIR:-${ZW_TK_VM_DIR:-${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/uniwidgets-tk-vm}}
-# an existing VM under the old name (before the rename to uniwidgets)
-[ -n "${UW_TK_VM_DIR:-${ZW_TK_VM_DIR:-}}" ] || [ -e "$dir" ] || [ ! -d "${dir%/*}/zynwidgets-tk-vm" ] || dir=${dir%/*}/zynwidgets-tk-vm
+dir=${UW_TK_VM_DIR:-${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/uniwidgets-tk-vm}
 port=2272 mem=6G cpus=8 branch=tomita
 while getopts d:p:m:c:b:h opt; do
 	case $opt in
@@ -64,7 +62,7 @@ built=$dir/zos-built.img
 base_url=https://cloud.debian.org/images/cloud/trixie/latest
 base=$dir/debian-13-generic-amd64.raw
 # UEFI firmware, split code and variables (Arch: edk2-ovmf; Debian: ovmf; Fedora: edk2-ovmf)
-ovmf_code=${UW_OVMF_CODE:-${ZW_OVMF_CODE:-}} ovmf_vars=${UW_OVMF_VARS:-${ZW_OVMF_VARS:-}}
+ovmf_code=${UW_OVMF_CODE:-} ovmf_vars=${UW_OVMF_VARS:-}
 for f in /usr/share/edk2/x64/OVMF_CODE.4m.fd /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/edk2/ovmf/OVMF_CODE.fd; do
 	[ -n "$ovmf_code" ] || [ ! -f "$f" ] || { ovmf_code=$f; ovmf_vars=$(echo "$f" | sed 's/CODE/VARS/'); }
 done

@@ -39,11 +39,9 @@ set -eu
 
 usage() { printf '%s\n' "$usage_text"; exit "${1:-0}"; }
 
-dir=${UW_VM_DIR:-${ZW_VM_DIR:-${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/uniwidgets-vm}}
-# an existing VM under the old name (before the rename to uniwidgets)
-[ -n "${UW_VM_DIR:-${ZW_VM_DIR:-}}" ] || [ -e "$dir" ] || [ ! -d "${dir%/*}/zynwidgets-vm" ] || dir=${dir%/*}/zynwidgets-vm
-url=${UW_VM_IMAGE_URL:-${ZW_VM_IMAGE_URL:-https://github.com/hjanetzek/nura-builds/releases/download/zynthian-latest/zynthian-qemu-amd64.img.zst}}
-image= reset=0 size=8G res=800x480 port=${UW_VM_PORT:-${ZW_VM_PORT:-2222}} mem=4G cpus= headless=0
+dir=${UW_VM_DIR:-${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/uniwidgets-vm}
+url=${UW_VM_IMAGE_URL:-https://github.com/hjanetzek/nura-builds/releases/download/zynthian-latest/zynthian-qemu-amd64.img.zst}
+image= reset=0 size=8G res=800x480 port=${UW_VM_PORT:-2222} mem=4G cpus= headless=0
 user=user password=147147 port_given=0
 while getopts d:i:u:rs:R:p:m:c:Hh opt; do
 	case $opt in

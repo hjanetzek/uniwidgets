@@ -11,8 +11,8 @@ from uniwidgets.core.bundle import uses_library
 
 QML_DIR = Path(__file__).resolve().parent / "qml"
 DECL_QML = QML_DIR / "DeclView.qml"
-# the QML module of the C++-side types (ZwCanvas, the shim's TkCanvas); ZynWidgets, its old name, too
-QML_URIS = ("UniWidgets", "ZynWidgets")
+# the QML module of the C++-side types (ZwCanvas, the shim's TkCanvas)
+QML_URI = "UniWidgets"
 
 _decls = {}     # module path -> ((mtime_ns, size), declaration class or None)
 
@@ -20,8 +20,7 @@ _decls = {}     # module path -> ((mtime_ns, size), declaration class or None)
 def register_qml():
     from PySide6.QtQml import qmlRegisterType
     from uniwidgets.qt.canvas import ZwCanvas
-    for uri in QML_URIS:
-        qmlRegisterType(ZwCanvas, uri, 1, 0, "ZwCanvas")
+    qmlRegisterType(ZwCanvas, QML_URI, 1, 0, "ZwCanvas")
 
 
 def _stamp(path):

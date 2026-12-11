@@ -2,6 +2,8 @@
 
 One widget definition for zynthian's Tk and Qt UIs, and a shim for the Tk widgets that exist.
 
+(Formerly called zynwidgets; declarations still import it as `zw`.)
+
 - **The library** (`uniwidgets`, `import uniwidgets as zw`): a widget is a *declaration*, one
   Python file in a `zyngui:widget` bundle that imports only `uniwidgets`. In upstream zynthian
   (Tk) it is a normal Tk widget (canvas items, colours from `zynthian_gui_config`); in zynthian's
@@ -18,24 +20,6 @@ One widget definition for zynthian's Tk and Qt UIs, and a shim for the Tk widget
 - **Agent skills**: `.claude/skills/uniwidgets-widget` (make a widget for a plugin from its TTL;
   `tools/uw-check`) and `.claude/skills/uniwidgets-migrate` (port a Tk canvas widget). Install by
   linking them into `~/.claude/skills/`.
-
-## The rename
-
-This project was called **zynwidgets** until 2026-12-09; it is now **uniwidgets** (one widget
-declaration for several UIs: zynthian's Tk and Qt UIs, the standalone runner, the AMYX app).
-Declarations still import it as `zw` (`import uniwidgets as zw`). The old names keep working
-for a transition period:
-
-- `import zynwidgets` (and `zynwidgets.standalone`, `zynwidgets.hook`, ...): the `zynwidgets/`
-  alias package maps them to the uniwidgets modules themselves (the same objects) and warns once
-  (`DeprecationWarning`); declarations installed by an older deploy keep loading.
-- the QML modules `ZynWidgets` and `ZynWidgets.Standalone` (now `UniWidgets`, `UniWidgets.Standalone`);
-- the variables `ZW_*` (`ZW_JALV`, `ZW_SHOTS`, deploy.env's `ZW_HOST` ...; now `UW_*`);
-- `tools/zw-check` (now `tools/uw-check`).
-
-`tools/deploy.sh` installs to the new paths and removes an install made under the old name. The
-alias goes once the hosts that load the library (zynthian-ui's widget shim loader, apps on
-`uniwidgets.standalone`) and installed declarations have moved.
 
 ## Screenshots
 
@@ -79,8 +63,7 @@ zynthian-ui later. GPL-3.0-or-later.
 | `uniwidgets/qt/` | the Qt backend: `model.py` (DeclModel, node list model), `canvas.py` (ZwCanvas), `qml/` (DeclView.qml and the themed components, also used by the manual ports), `render.py` (offscreen) |
 | `uniwidgets/hook.py` | what zynthian-ui's hook calls (`register_qml`, `create_view`) |
 | `uniwidgets/standalone/` | declarations outside zynthian: the ParamModel and adapters, `WidgetPage.qml` and theme objects (QML `UniWidgets.Standalone`), the LV2 backend (jalv), the runner `python -m uniwidgets.standalone` ([docs/standalone.md](docs/standalone.md)) |
-| `uniwidgets/check.py`, `tools/uw-check` | uw-check (`tools/zw-check`: its old name) |
-| `zynwidgets/` | the alias of the old name ([The rename](#the-rename)) |
+| `uniwidgets/check.py`, `tools/uw-check` | uw-check |
 | `uniwidgets/testing.py` | the headless harness: fakes from a TTL (`core/ttl.py`), recording host, the Tk backend on the stand-in |
 | `uniwidgets/shim/` | the Tk widget shim: `tk/` (tkinter stand-in), `canvas.py`, `fonts.py`, `colors.py`, `widget_base.py`, `loader.py`, `host.py`, `adapter.py`, `qt/` (view, painter, ChainControl backend), `qml/TkWidgetArea.qml` |
 | `uniwidgets/ports/` | manual QML ports of Eka Press, Q-4 and Echo (until their declarations match them) |
@@ -106,7 +89,7 @@ Check it: `tools/uw-check BUNDLE --ttl PLUGIN.ttl --shots DIR` (images of both b
   `main`: `zynqt/widget_shim.py` and a few lines in
   `ChainControl`, `ZynUI._run_cuia`, `ChainControlScreen.qml`, `ControlGrid.qml`, `ThemeBase.qml`)
   loads `uniwidgets.hook` when **`ZYNTHIAN_QT_WIDGET_SHIM`** names the directory that holds the
-  `uniwidgets` package (`zynwidgets.hook`, the old name, and the older `zynthian_widgets_qt` still load). For a page whose processor
+  `uniwidgets` package, else `uniwidgets.hook` from Python's path (a system install). For a page whose processor
   has a widget the Qt UI has no view for, the view shows, in this order: a manual port registered
   for the plugin URI, a declaration (the module imports uniwidgets and exports a `zw.Widget`),
   else the Tk widget on the shim. Unset, such widgets show the "can't show" note.
@@ -335,9 +318,7 @@ image, desktops):
 | Python path | `PYTHONPATH` in the settings | the same, and `uniwidgets.pth` in the venv's site-packages (`/zynthian/venv/lib/python3.*/site-packages`): launchers that skip `zynthian.sh`, e.g. upstream's x86_64 "virtual zynthian" service, don't read the settings |
 
 For a local VM (`-H 127.0.0.1`) the host key isn't checked: `-V` is the Qt VM of
-`tools/vm/qt_vm.sh`, `-Z -H 127.0.0.1 -P 2272` the Tk VM of `tools/vm/tk_vm.sh`. A deploy
-replaces an install under the old name (`zynwidgets`: its directory, bundles, settings lines and
-`.pth`); `-x` removes both, and an old `zynthian-widgets-qt` install. The Qt UI needs a zynthian-ui with the hook
+`tools/vm/qt_vm.sh`, `-Z -H 127.0.0.1 -P 2272` the Tk VM of `tools/vm/tk_vm.sh`. The Qt UI needs a zynthian-ui with the hook
 (github.com/hjanetzek/zynthian-ui `main`); the Tk UI needs nothing else.
 
 ## Manual QML ports

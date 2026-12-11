@@ -7,8 +7,8 @@ and a minor up to its own. 0.2 added the semantic colour roles (Roles below): a 
 uses them states `API = (0, 2)`. 0.3 added `zw.ModelWidget` (below), 0.4 the per-instance
 `self.sample_rate()` / `self.plugin_file()`, 0.5 `zw.Fader(..., marks=)` (scale-point marks, below).
 Outside zynthian a declaration runs on `uniwidgets.standalone` against a parameter model:
-[standalone.md](standalone.md). The library is imported as `zw` by convention (from its old
-name, zynwidgets; `import zynwidgets` still works as an alias, see the README).
+[standalone.md](standalone.md). The library is imported as `zw` by convention (from its
+former name, zynwidgets).
 
 ```python
 # zynthian_widget_mysynth.py

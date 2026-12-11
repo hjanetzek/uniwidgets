@@ -55,9 +55,9 @@ set -eu
 
 usage() { printf '%s\n' "$usage_text"; exit "${1:-0}"; }
 
-dir=${UW_ZOS_VM_DIR:-${ZW_ZOS_VM_DIR:-${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/zynthianos-pi}}
-image=${UW_ZOS_IMAGE:-${ZW_ZOS_IMAGE:-}} kernel=${UW_ZOS_KERNEL:-${ZW_ZOS_KERNEL:-}}
-image_url=${UW_ZOS_IMAGE_URL:-${ZW_ZOS_IMAGE_URL:-https://os.zynthian.org/zynthianos-last-stable.img.xz}}
+dir=${UW_ZOS_VM_DIR:-${ZYN_VM_BASE:-${XDG_CACHE_HOME:-$HOME/.cache}}/zynthianos-pi}
+image=${UW_ZOS_IMAGE:-} kernel=${UW_ZOS_KERNEL:-}
+image_url=${UW_ZOS_IMAGE_URL:-https://os.zynthian.org/zynthianos-last-stable.img.xz}
 reset=0 size=32G res=800x480 port=2412 mem=4G cpus=8 headless=0
 while getopts d:i:k:rs:R:p:m:c:Hh opt; do
 	case $opt in

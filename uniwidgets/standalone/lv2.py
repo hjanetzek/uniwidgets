@@ -7,7 +7,7 @@ Which jalv: zynthian's (github.com/zynthian/jalv, also on Nura) prints `#CTR> i#
 `#MON> i#sym=v` lines and reports current output values. Stock jalv 1.10 answers `monitors` with
 `sym = v` lines that are stale or misplaced (seen on 1.10.0): values work, monitors don't. The
 backend reads both formats and warns once on the stock one. Choose the binary with jalv= (or
-UW_JALV; the old ZW_JALV too). Audio and MIDI connections are left to the patchbay; connect=True links the audio outputs
+UW_JALV). Audio and MIDI connections are left to the patchbay; connect=True links the audio outputs
 to the default sink (pw-link)."""
 
 import logging
@@ -71,7 +71,7 @@ class Lv2Model(BaseParamModel):
     def __init__(self, uri, name=None, ports=(), bundle_dir=None, jalv=None, jack_name=None, monitor_hz=15,
                  connect=False, pw_jack=None, midi_chan=0, midi=None):
         super().__init__(uri, name, ports, bundle_dir, midi_chan)
-        self.jalv = jalv or os.environ.get("UW_JALV") or os.environ.get("ZW_JALV") or "jalv"
+        self.jalv = jalv or os.environ.get("UW_JALV") or "jalv"
         self.jack_name = jack_name or "zw_" + re.sub(r"\W+", "_", self.name.lower())
         self._auto_name = jack_name is None     # a free name is picked at start (zw_x, zw_x_2, ...)
         self.monitor_hz = monitor_hz

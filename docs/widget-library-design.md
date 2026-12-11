@@ -488,8 +488,8 @@ document, if feedback is wanted before building.
    (zynthian's Tk and Qt UIs, the standalone runner, the AMYX app). The repository and the package
    are renamed; declarations keep `import uniwidgets as zw` (the `zw` alias stays, less churn), the
    QML modules are `UniWidgets` and `UniWidgets.Standalone`, the variables `UW_*`. The old names
-   stay for a transition: the `zynwidgets` alias package, the `ZynWidgets` QML modules, `ZW_*`
-   and `tools/zw-check` (README.md, "The rename").
+   stayed for a transition (an alias package, the old QML modules, `ZW_*`, `tools/zw-check`) and
+   were removed on 2026-12-11, before the first release.
 
 Implementation notes (where the result differs from sections 2-9):
 - The declaration's Qt view reuses the shim's view as the host (a declaration is shown like a

@@ -363,19 +363,3 @@ def test_free_jack_name():
     assert free_name("zw_eq", {"zw_eq"}) == "zw_eq_2"
     assert free_name("zw_eq", {"zw_eq", "zw_eq_2"}) == "zw_eq_3"
 
-
-def test_old_qml_module_name():
-    """ZynWidgets.Standalone, the module's old name, still imports (the alias period)"""
-    pytest.importorskip("PySide6")
-    from PySide6.QtCore import QUrl
-    from PySide6.QtQml import QQmlComponent, QQmlEngine
-    from uniwidgets.qt import render
-    render.app()
-    engine = QQmlEngine()
-    zs.register_qml(engine)
-    comp = QQmlComponent(engine)
-    comp.setData(b"import QtQuick\nimport ZynWidgets.Standalone 1.0\nThemeClassic {}\n",
-                 QUrl.fromLocalFile("/standalone_old_name.qml"))
-    root = comp.create()
-    assert root is not None, [e.toString() for e in comp.errors()]
-    root.deleteLater()

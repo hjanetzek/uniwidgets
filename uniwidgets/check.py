@@ -28,7 +28,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ALLOWED_IMPORTS = {"uniwidgets", "zynwidgets", "math", "re", "logging", "time", "functools", "itertools", "collections",
+ALLOWED_IMPORTS = {"uniwidgets", "math", "re", "logging", "time", "functools", "itertools", "collections",
                    "dataclasses", "enum", "typing", "json", "os", "pathlib", "colorsys", "bisect", "random"}
 FORBIDDEN = ("tkinter", "PySide6", "PySide2", "PyQt5", "PyQt6", "zyngui", "zynqt", "PIL")
 
@@ -58,9 +58,7 @@ def check_source(path, rep):
             names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
             for n in names:
                 top = n.split(".")[0]
-                if top == "zynwidgets":
-                    rep.warn(f"{path.name}:{node.lineno}: imports {n}: the old name, import uniwidgets")
-                elif top in FORBIDDEN:
+                if top in FORBIDDEN:
                     rep.error(f"{path.name}:{node.lineno}: imports {n} (a declaration imports only uniwidgets)")
                 elif top and top not in ALLOWED_IMPORTS and not (isinstance(node, ast.ImportFrom) and node.level):
                     rep.warn(f"{path.name}:{node.lineno}: imports {n} (not the standard library?)")

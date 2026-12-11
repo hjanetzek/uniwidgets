@@ -9,9 +9,8 @@ API_VERSION = 1
 def register_qml():
     from PySide6.QtQml import qmlRegisterType
     from uniwidgets.shim.qt.view import TkCanvas
-    from uniwidgets.qt import QML_URIS, register_qml as decl_qml
-    for uri in QML_URIS:
-        qmlRegisterType(TkCanvas, uri, 1, 0, "TkCanvas")
+    from uniwidgets.qt import QML_URI, register_qml as decl_qml
+    qmlRegisterType(TkCanvas, QML_URI, 1, 0, "TkCanvas")
     decl_qml()
 
 
