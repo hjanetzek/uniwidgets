@@ -141,6 +141,7 @@ All Qt and runtime objects live on the **GUI thread**. Per WidgetController:
 | `model.changed(sym, v)` / `processor.notify(sym, v)` | the backend, whenever an input value changed on its side (MIDI CC, a preset, the board's knob, the plugin itself) | **any** thread (a lock; applied on the next tick) |
 | `processor.notify_monitors(d)` | optional push of output values (merged into what `monitors()` returns) | any thread |
 | `model.note(...)` | a pad press / release, a declaration's `self.note()` | GUI; must not block |
+| `model.pid()` (optional) | a declaration's `self.plugin_pid()` (API 0.6): the process hosting the plugin, for data it shares by its pid (FM1Player's screen in `/dev/shm`). `Lv2Model`: its jalv's pid; `BaseParamModel`: None | GUI |
 
 - The adapter writes a user change to its zctrl at once (the UI doesn't wait for an echo) and calls
   `set()` (only when the value changed; clamped to the port's range). A notified value for a

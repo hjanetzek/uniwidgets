@@ -1,11 +1,13 @@
-# uniwidgets API (0.5, `API = (0, 5)`)
+# uniwidgets API (0.6, `API = (0, 6)`)
 
 A declaration is one Python file in a `zyngui:widget` bundle. It runs as a Tk widget in zynthian's
 Tk UI and is drawn natively (QML) by the Qt UI. Until the API is frozen (after the design's phase
 4 review) it stays at 0.x: a declaration states `API = (0, 1)`, the library accepts the same major
 and a minor up to its own. 0.2 added the semantic colour roles (Roles below): a declaration that
 uses them states `API = (0, 2)`. 0.3 added `zw.ModelWidget` (below), 0.4 the per-instance
-`self.sample_rate()` / `self.plugin_file()`, 0.5 `zw.Fader(..., marks=)` (scale-point marks, below).
+`self.sample_rate()` / `self.plugin_file()`, 0.5 `zw.Fader(..., marks=)` (scale-point marks, below), 0.6 the
+device panel nodes (`zw.Free` / `zw.Place`, `zw.Momentary`, `zw.Led`, `zw.Encoder`, `zw.Image`), the latches and
+`self.plugin_pid()` (below).
 Outside zynthian a declaration runs on `uniwidgets.standalone` against a parameter model:
 [standalone.md](standalone.md). The library is imported as `zw` by convention (from its
 former name, zynwidgets).
@@ -50,7 +52,12 @@ zynthian_widget_mysynth = zw.export(MySynth)
 
 In the class: `self.value(sym, default)`, `self.values(*syms)`, `self.zctrl(sym)`, `self.set(sym, v)`,
 `self.monitor(sym, default)`, `self.note(note, vel)`, `self.pulse(sym)`, `self.now()`, `self.collapse()`,
-`self.group`, `self.select_group(i)`, `self.processor`.
+`self.group`, `self.select_group(i)`, `self.processor`; API 0.6: `self.plugin_pid()`, `self.latch_arm(on=None)`,
+`self.latch_armed`, `self.latched()`, `self.unlatch(sym=None)`, and the hook `can_latch(self, sym) -> bool`.
+
+The plugin host's process (API 0.6), for data a plugin shares outside its ports (a screen in a shared
+memory file named by its pid): `self.plugin_pid()` is the processor's own `pid()` (uniwidgets.standalone:
+the model's; `Lv2Model`: its jalv), else zynthian's `processor.engine.proc.pid`, else None.
 
 Data shipped in the plugin's bundle (a model list, tables): `self.plugin_file(name, bundle=None)` (API 0.4)
 returns its path or None: the instance's own file first (uniwidgets.standalone: the ParamModel's
@@ -128,6 +135,11 @@ are reference pixels. The core solves the rectangles; both backends draw at the 
 | `XY(xsym, ysym, label=None)` | a 2D pad on two controllers |
 | `Plot(x=Axis, y=Axis, draw=None, handles=[], fps=15)` | a curve area: axes in plugin units (`zw.Axis(lo, hi, grid=n or [values])`, `zw.LogAxis(lo, hi)`), grid lines, `zw.Handle(x=sym, y=sym, color, label, on_tap, on_double)` |
 | `Canvas(draw, fps=15)` | a free drawing area |
+| `Free(ref_w, ref_h, *Place(child, x, y, w, h))` | children placed freely (API 0.6), below |
+| `Image(source, fps=30, smooth=None, snap=0.08, label=None, bg="background")` | a buffer image, below |
+| `Momentary(sym, label=None, sub=None, value=1, led=None, held=None, color="active", shape="rect", latch=True, min_hold_ms=30, latch_max_ms=None, long_ms=450, face="button")` | a momentary key or button, below |
+| `Led(source, color="active", shape="round", label=None)` | a light, below |
+| `Encoder(sym, label=None, caption=None, turns=None, detent_px=8, wrap=True, deg_per_detent=15, face="button")` | an endless knob on a relative port, below |
 | `Steps(rows, cols=16, ...)` | a step grid (below) |
 
 ### Scale-point marks on faders
@@ -187,6 +199,49 @@ anything; the tapped control's group is selected so its knob slot is the one lea
 
 Every control binds by symbol and has `label=`, `accent=` (default: its section's accent, else
 `"select"`), `group=` (an encoder group key inside its section; default: in fours).
+
+### Device panels (API 0.6)
+
+For an instrument's own panel (a hardware unit emulated with its screen, keys, buttons, knobs and
+lights) rather than a parameter page:
+
+- **`zw.Free(ref_w, ref_h, zw.Place(child, x, y, w, h), ...)`**: each child at its rectangle in the
+  container's reference units, scaled uniformly and centred (letterboxed). The section rule (sliders
+  about half the widget's height, switches below or beside) is for parameter pages; a panel keeps
+  the unit's topology. A `Free` is a scope of encoder groups like a `Section`: its bound controls
+  (`Encoder`, `Knob`, ...) form groups by their `group=` key, else in fours. uw-check reports
+  overlapping children (error) and interactive controls under 34 reference pixels (warning).
+- **`zw.Momentary(sym, ...)`**: writes `value` (or `value()`, e.g. a velocity) while a finger holds
+  it and 0 when it lets go; each finger presses its own (Qt multitouch: several keys, a button held
+  while keys play). A press shorter than `min_hold_ms` is held that long, so the plugin sees it in a
+  `run()`. Latches: a long press (`long_ms`), or any press while the widget's latch is armed
+  (`self.latch_arm()`), keeps it held until it is tapped again; `latch_max_ms` lets go after that long;
+  `can_latch(self, sym)` may refuse (a guard against destructive holds); BACK, hiding the widget and
+  `self.unlatch()` let go of all. `@zw.on_set(sym)` sees every press (value) and release (0) and may
+  refuse it, like any user change. `led`: a source 0..255 drawn as the light in `color` (the cap
+  tinted; `shape="pill"`: a bar in a key's capsule), with a glow from 176 (`zw.led_alpha(level)`:
+  the ramp OFF 0, FAINT 12 -> 0.2, DIM 40 -> 0.38, MID 96 -> 0.62, LIT 255 -> 1). `held`: a source,
+  true while something else holds it (drawn pressed: an echo of MIDI-held keys). `label` / `sub` may
+  be callables (the firmware's own names). Drawn pressed with a bright frame; latched with an amber
+  one (`warning`).
+- **`zw.Led(source, color, shape)`**: a light alone (the same ramp).
+- **`zw.Encoder(sym, ...)`**: an endless knob on a *relative* port (a change of the value = that many
+  detents). A vertical drag turns it a detent every `detent_px` reference pixels; the encoder group's
+  knob a detent per step. The written value wraps inside the port's range (`wrap=True`), so it turns
+  without end; the plugin reads the change wrap-aware (`((v - last + 64) mod 128) - 64` for 0..127).
+  The pointer turns by `turns` (a source of detents, e.g. what the plugin counted) or by what the
+  widget gave; `caption`: a second line (a callable: what the knob controls now).
+- **`zw.Image(source, ...)`**: `source() -> (data, w, h, seq)` or None, `data` RGB888 bytes. Polled
+  up to `fps` times a second (Qt: a timer of the model's at that rate, not the 50 ms tick; Tk: the
+  32 ms refresh), redrawn only when `seq` moved. Centred with its aspect kept, at an integer scale
+  (nearest: pixel art stays sharp) when one is within `snap` of the fitting scale, else smooth
+  (`smooth=True` / `False` forces it; `layout.image_geom`). Qt: one `QQuickPaintedItem` per image
+  holding a `QImage` (only it repaints); Tk: a `PhotoImage` filled from PPM data (no PIL), zoomed by
+  Tk's `copy -zoom`, a smooth scale through PIL when it is installed. `label` shows while there is
+  no frame.
+
+All sources (`led`, `held`, `turns`, `Led`'s) are read every tick and with each image poll, so lights
+follow the image's rate. A source is a monitor symbol, a callable or a constant (as `Steps`').
 
 ## Encoder groups and knobs
 

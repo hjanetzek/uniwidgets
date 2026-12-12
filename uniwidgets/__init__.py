@@ -6,7 +6,7 @@ zw.export; it imports nothing but uniwidgets. The host UI picks the backend: uni
 (Tk canvas items) or uniwidgets.qt (QML). The shim for legacy Tk widgets is uniwidgets.shim.
 See README.md and docs/."""
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 
 from uniwidgets.core.theme import ROLES, Color, role, led_alpha  # noqa: E402,F401
 from uniwidgets.core.nodes import (  # noqa: E402,F401
