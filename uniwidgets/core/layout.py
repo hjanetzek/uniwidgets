@@ -62,6 +62,9 @@ def _place(node, x, y, w, h, s, ah):
     if k == "section":
         _place_section(node, s, ah)
         return
+    if k == "free":
+        _place_free(node, s, ah)
+        return
     if k in ("row", "column", "grid"):
         x, y, w, h = _inset(node.rect, (node.props.get("margin") or 0) * s)
     gap = (node.props.get("gap", 4) or 0) * s
@@ -86,6 +89,52 @@ def _place(node, x, y, w, h, s, ah):
         for c, chh in zip(ch, _split(h, ch, s, gap)):
             _place(c, x, cy, w, chh, s, ah)
             cy += chh + gap
+
+
+def free_scale(node):
+    """A Free container's pixels per reference unit and its origin (letterboxed, centred)"""
+    x, y, w, h = node.rect
+    rw, rh = node.props["ref_w"], node.props["ref_h"]
+    k = max(1e-6, min(w / rw, h / rh))
+    return k, x + (w - rw * k) / 2, y + (h - rh * k) / 2
+
+
+def _place_free(node, s, ah):
+    k, ox, oy = free_scale(node)
+    for c in node.children:
+        px, py, pw, ph = c.place
+        _place(c, ox + px * k, oy + py * k, max(1.0, pw * k), max(1.0, ph * k), s, ah)
+
+
+def image_geom(rect, iw, ih, smooth=None, snap=0.08):
+    """Where a w x h image goes in rect: (x, y, w, h, smooth), centred with its aspect kept. An
+    integer scale (nearest: pixel art stays sharp) when one is within snap of the fitting scale
+    (or below it, when the fit is larger than 1); else the fitting scale, smooth unless
+    smooth=False"""
+    x, y, w, h = rect
+    if iw <= 0 or ih <= 0:
+        return x, y, 0.0, 0.0, False
+    fit = min(w / iw, h / ih)
+    n = math.floor(fit)
+    if smooth is True:
+        k, sm = fit, True
+    elif n >= 1 and (fit - n) <= snap * fit:
+        k, sm = float(n), False
+    else:
+        k, sm = fit, smooth is not False
+    dw, dh = iw * k, ih * k
+    return x + (w - dw) / 2, y + (h - dh) / 2, dw, dh, sm
+
+
+def encoder_geom(rect, label=True, caption=True):
+    """An encoder's cap (cx, cy, r) and its label / caption lines, as knob_geom"""
+    x, y, w, h = rect
+    lh = max(8.0, min(h * 0.16, 18.0))
+    top = lh if label else 0.0
+    bot = lh if caption else 0.0
+    r = max(4.0, min(w, h - top - bot) / 2 - 2)
+    cy = y + top + (h - top - bot) / 2
+    return {"cx": x + w / 2, "cy": cy, "r": r, "label": (x, y, w, lh), "caption": (x, y + h - lh, w, lh), "lh": lh}
 
 
 def band_height(h):

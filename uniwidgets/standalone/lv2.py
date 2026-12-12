@@ -136,6 +136,11 @@ class Lv2Model(BaseParamModel):
             p.kill()
             p.wait()
 
+    def pid(self):
+        """jalv's process id (pw-jack execs it, so the Popen's pid is jalv's)"""
+        p = self.proc
+        return p.pid if p is not None and p.poll() is None else None
+
     @property
     def running(self):
         return self.proc is not None and self.proc.poll() is None

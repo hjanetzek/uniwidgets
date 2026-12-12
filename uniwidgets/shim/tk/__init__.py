@@ -857,6 +857,16 @@ class PhotoImage:
         img._file = self._file
         return img
 
+    def _tks_put_rgb(self, data, w, h):
+        """RGB888 bytes as the whole image (uniwidgets' zw.Image on the Tk backend)"""
+        w, h = int(w), int(h)
+        px = bytearray(4 * w * h)
+        src = bytes(data)
+        px[0::4], px[1::4], px[2::4] = src[0::3], src[1::3], src[2::3]
+        px[3::4] = b"\xff" * (w * h)
+        self._w, self._h, self._pixels, self._file = w, h, px, None
+        self._changed()
+
     def zoom(self, x, y=""):
         return self.copy()
 

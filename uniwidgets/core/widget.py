@@ -5,7 +5,7 @@ the host UI's backend creates; the widget's methods below forward to it."""
 
 import sys
 
-API = (0, 5)        # the declaration API this library implements: (major, minor); 0.x until it is frozen
+API = (0, 6)        # the declaration API this library implements: (major, minor); 0.x until it is frozen
 
 
 class state:
@@ -186,6 +186,56 @@ class Widget:
                 return r
         from uniwidgets.core.bundle import plugin_file
         return plugin_file(self.plugin_uri_of(), name, bundle)
+
+    def plugin_pid(self):
+        """The process id of this instance's plugin host (API 0.6), for data a plugin shares
+        outside its ports (a shared memory file named by its pid): the processor's own pid()
+        (uniwidgets.standalone: the model's, e.g. the jalv of an Lv2Model), else zynthian's
+        processor.engine.proc.pid; None when there is none (a board-backed model, tests)"""
+        p = self.processor
+        f = getattr(p, "pid", None)
+        if callable(f):
+            try:
+                v = f()
+                if v:
+                    return int(v)
+            except Exception:
+                pass
+        try:
+            v = p.engine.proc.pid
+            return int(v) if v else None
+        except Exception:
+            return None
+
+    # Latches of momentary keys and buttons (zw.Momentary, API 0.6)
+
+    def can_latch(self, sym):
+        """Override to refuse a latch (a guard against holds that a firmware treats as
+        destructive): return False and the control acts as a plain momentary"""
+        return True
+
+    def latch_arm(self, on=None):
+        """Arm the latch (on=None toggles): the next pressed momentary stays held until tapped
+        again. Returns whether it is armed"""
+        return self._rt.latch_arm(on)
+
+    @property
+    def latch_armed(self):
+        return self._rt.latch_armed
+
+    def latched(self):
+        """The symbols of the latched momentaries"""
+        return self._rt.latched_syms()
+
+    def unlatch(self, sym=None):
+        """Let go of the latched momentary on sym (None: all)"""
+        rt = self._rt
+        if sym is None:
+            rt.unlatch()
+            return
+        for nid in list(rt.latched):
+            if rt.nodes[nid].props.get("sym") == sym:
+                rt.unlatch(nid)
 
     def zctrl(self, sym):
         return self._rt.zctrl(sym)

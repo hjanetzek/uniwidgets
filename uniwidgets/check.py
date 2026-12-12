@@ -137,6 +137,31 @@ def state_space(decl, rt):
     return combos
 
 
+TOUCH_MIN = 34.0        # reference pixels: the smallest side of a control a finger hits reliably
+
+
+def free_problems(rt):
+    """zw.Free panels (placed freely, so the solver can't keep them apart): overlapping children
+    (an error) and interactive ones smaller than TOUCH_MIN reference pixels (a warning)"""
+    out = []
+    for f in rt.nodes:
+        if f.kind != "free":
+            continue
+        kids = f.children
+        for i, a in enumerate(kids):
+            ax, ay, aw, ah = a.rect
+            for b in kids[i + 1:]:
+                bx, by, bw, bh = b.rect
+                if min(ax + aw, bx + bw) - max(ax, bx) > 1 and min(ay + ah, by + bh) - max(ay, by) > 1:
+                    out.append((f"Free: {a!r} and {b!r} overlap", True))
+            for n in a.walk():
+                if n.interactive and min(n.rect[2], n.rect[3]) / rt.scale < TOUCH_MIN:
+                    out.append((f"Free: {n.kind} {n.props.get('sym') or n.props.get('label') or ''} is "
+                                f"{min(n.rect[2], n.rect[3]) / rt.scale:.0f} reference px across (< {TOUCH_MIN:.0f}): "
+                                "hard to touch", False))
+    return out
+
+
 def run(bundle, ttl=None, shots=None, sizes=((800, 480), (1280, 800)), quiet=False):
     from uniwidgets import testing as T
     from uniwidgets.core import nodes as N
@@ -205,6 +230,8 @@ def run(bundle, ttl=None, shots=None, sizes=((800, 480), (1280, 800)), quiet=Fal
         for g in rt.groups:
             if len(g) > 4:
                 rep.error(f"{combo}: an encoder group has {len(g)} controls (at most 4): {g}")
+        for msg, err in free_problems(rt):
+            (rep.error if err else rep.warn)(f"{combo}: {msg}" if combo else msg)
         # the scripted pass: every control once
         ptr = Pointer(rt)
         for n in list(rt.nodes):

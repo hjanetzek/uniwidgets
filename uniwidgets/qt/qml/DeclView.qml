@@ -47,10 +47,11 @@ Rectangle {
                 section: sectionC, fader: faderC, knob: knobC, toggle: toggleC, selector: selectorC,
                 tabbar: tabC, button: buttonC, pad: buttonC, native: toolC, learn: toolC, options: toolC,
                 label: labelC, value: valueC, meter: meterC, plot: plotC, canvas: canvasC, xy: xyC,
-                steps: stepsC, stepper: stepperC
+                steps: stepsC, stepper: stepperC, momentary: momentaryC, led: ledC, encoder: encoderC,
+                image: imageC
             })[kind] || null
             onLoaded: item.d = dl
-            readonly property bool bound: ["fader", "knob", "toggle", "selector", "xy", "plot", "stepper"].indexOf(kind) >= 0
+            readonly property bool bound: ["fader", "knob", "toggle", "selector", "xy", "plot", "stepper", "encoder"].indexOf(kind) >= 0
             // MIDI learn / options mode: the learning frame, the binding, and taps instead of drags
             Rectangle {
                 z: 2
@@ -266,6 +267,80 @@ Rectangle {
             st: d ? d.st : null
             onPressedCell: (i) => root.model.pressSub(d.nid, i)
             onReleasedCell: (i) => root.model.releaseSub(d.nid, i)
+        }
+    }
+    Component {
+        id: momentaryC
+        MomentaryKey {
+            property var d
+            th: pal
+            text: d ? (d.st.text || "") : ""
+            sub: d ? (d.st.sub || "") : ""
+            shape: d ? d.props.shape : "rect"
+            face: pal.c(d ? d.props.face : "button")
+            lightColor: pal.c(d ? d.props.color : "active")
+            outline: pal.c(d ? d.props.accent : "panel_line")
+            a: d && d.st.a !== undefined ? d.st.a : 0
+            glow: d ? d.st.glow === true : false
+            down: d ? d.st.down === true : false
+            echo: d ? d.st.echo === true : false
+            latched: d ? d.st.latched === true : false
+            available: d ? d.st.avail !== false : true
+            onPressedDown: root.model.press(d.nid)
+            onReleasedUp: root.model.release(d.nid)
+        }
+    }
+    Component {
+        id: ledC
+        LedLight {
+            property var d
+            th: pal
+            lightColor: pal.c(d ? d.props.color : "active")
+            shape: d ? d.props.shape : "round"
+            label: d ? d.props.label : ""
+            a: d && d.st.a !== undefined ? d.st.a : 0
+            glow: d ? d.st.glow === true : false
+        }
+    }
+    Component {
+        id: encoderC
+        EncoderKnob {
+            property var d
+            th: pal
+            label: d ? (d.st.text || "") : ""
+            caption: d ? (d.st.caption || "") : ""
+            angle: d && d.st.angle !== undefined ? d.st.angle : 0
+            accent: pal.c(d ? d.props.accent : "")
+            face: pal.c(d ? d.props.face : "button")
+            selected: d ? d.st.sel === true : false
+            available: d ? d.st.avail !== false : true
+            detentPx: d ? d.props.detentPx * (root.model ? root.model.layoutScale : 1) : 8
+            onPressedDown: root.model.press(d.nid)
+            onTurned: (n) => root.model.turn(d.nid, n)
+            onReleasedUp: root.model.release(d.nid)
+        }
+    }
+    Component {
+        id: imageC
+        Rectangle {
+            id: im
+            property var d
+            color: pal.c(d ? d.props.bg : "background")
+            ZwImage {
+                anchors.fill: parent
+                model: root.model
+                nid: im.d ? im.d.nid : -1
+                smoothMode: im.d ? im.d.props.smooth : null
+                snap: im.d ? im.d.props.snap : 0.08
+            }
+            Text {
+                anchors.fill: parent
+                visible: !(im.d && im.d.st.has) && text !== ""
+                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                font.pixelSize: Math.max(pal.minLabelPx, Math.min(24, parent.height * 0.08)); font.family: pal.fontFamily
+                color: pal.label
+                text: im.d ? im.d.props.label : ""
+            }
         }
     }
     Component {

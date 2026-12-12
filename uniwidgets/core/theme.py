@@ -86,3 +86,29 @@ def blend(a, b, t):
     ca = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
     cb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
     return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(ca, cb))
+
+
+# A light's brightness 0..255 (the levels FAINT 12, DIM 40, MID 96, LIT 255 of LED planes) as the
+# share of its colour over the off colour: piecewise linear, so the levels stay apart on screen
+LED_RAMP = ((0, 0.0), (12, 0.2), (40, 0.38), (96, 0.62), (255, 1.0))
+LED_GLOW = 176          # from here up a light also glows (lit)
+
+
+def led_alpha(level):
+    try:
+        v = max(0.0, min(255.0, float(level)))
+    except (TypeError, ValueError):
+        return 0.0
+    if v <= 0:
+        return 0.0
+    for (a, fa), (b, fb) in zip(LED_RAMP, LED_RAMP[1:]):
+        if v <= b:
+            return round(fa + (fb - fa) * (v - a) / (b - a), 3)
+    return 1.0
+
+
+def luma(c):
+    """'#rrggbb' -> its brightness 0..1 (to pick dark or light text on it)"""
+    c = Color(c)
+    r, g, b = (int(c[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return 0.3 * r + 0.59 * g + 0.11 * b

@@ -7,7 +7,8 @@ and the semantic gestures (tap, double tap, long press, value changes) both back
 A backend gives it a Host (the control screen, collapse, notes, the clock) and listens:
   host.rebuilt(rt)       the tree and layout are new (rt.nodes, node.rect, rt.states)
   host.changed(rt, ids)  these nodes' states changed (rt.states[id])
-  host.drawn(rt, ids)    these canvas / plot nodes have a new display list (rt.drawings[id])"""
+  host.drawn(rt, ids)    these canvas / plot nodes have a new display list (rt.drawings[id])
+  host.imaged(rt, ids)   these image nodes have a new frame (rt.images[id] = (data, w, h, seq))"""
 
 import logging
 import time
@@ -16,6 +17,7 @@ from uniwidgets.core import binding as B
 from uniwidgets.core import layout as L
 from uniwidgets.core import marks as M
 from uniwidgets.core import nodes as N
+from uniwidgets.core import theme as T
 from uniwidgets.core.draw import Graphics
 from uniwidgets.core.widget import Pulse, check_api, reset as RESET
 
@@ -81,6 +83,9 @@ class Host:
     def drawn(self, rt, ids):
         pass
 
+    def imaged(self, rt, ids):
+        pass
+
 
 _MISSING = object()
 
@@ -138,6 +143,13 @@ class Instance:
         self._pulses = {}           # sym -> [(due time, value)]: a trigger's pending writes (pulse)
         self._mon_last = {}         # sym -> the value on_monitor handlers last saw
         self._ports = None          # the processor's port info (scale points), read once (marks)
+        self.images = {}            # image node id -> (data, w, h, seq): its newest frame
+        self._image_t = {}          # image node id -> when its source is polled next
+        self.latched = {}           # momentary node id -> the time it latched (held without a finger)
+        self.latch_armed = False    # the next press on a latchable momentary latches it (self.latch_arm())
+        self._mom_t = {}            # momentary node id -> when its newest press began
+        self._mom_zero = {}         # momentary node id -> when its 0 is written (a release, after min_hold_ms)
+        self._turns = {}            # encoder node id -> detents the widget gave it (its pointer without turns=)
 
     # Processor, size, visibility
 
@@ -159,6 +171,8 @@ class Instance:
         self._monitor_t = 0.0
         self._pulses = {}
         self._mon_last = {}
+        self.images, self._image_t, self.latched, self._mom_t, self._mom_zero = {}, {}, {}, {}, {}
+        self.latch_armed = False
         self.rebuild()
 
     def resize(self, w, h):
@@ -341,10 +355,10 @@ class Instance:
         """Encoder groups: per section, the bound controls by group= key, else in fours"""
         groups = []
         for sec in root.walk():
-            if sec.kind != "section":
+            if sec.kind not in ("section", "free"):
                 continue
             ctl = [n for n in sec.walk() if n is not sec and n.kind in N.BOUND and n.props.get("sym")
-                   and self._section_of(n) is sec]
+                   and self._scope_of(n) is sec]
             keyed, loose = {}, []
             order = []
             for n in ctl:
@@ -367,6 +381,14 @@ class Instance:
                     n.group = gi
                 groups.append([n.props["sym"] for n in members])
         return groups
+
+    @staticmethod
+    def _scope_of(n):
+        """The Section or Free whose encoder groups hold n"""
+        p = n.parent
+        while p is not None and p.kind not in ("section", "free"):
+            p = p.parent
+        return p
 
     @staticmethod
     def _section_of(n):
@@ -416,6 +438,23 @@ class Instance:
             return {"on": on, "down": self._is_down(n)}
         if k == "pad":
             return {"on": self._is_down(n)}
+        if k == "momentary":
+            p = n.props
+            lv = self.source(p["led"], 0.0) if p["led"] is not None else 0.0
+            return {"text": self._text_of(p["label"], z), "sub": self._text_of(p["sub"], None, ""),
+                    "a": T.led_alpha(lv), "glow": lv >= T.LED_GLOW, "down": n.id in self.latched or self._is_down(n),
+                    "latched": n.id in self.latched, "echo": bool(self.source(p["held"], 0.0)) if p["held"] is not None
+                    else False, "avail": z is not None}
+        if k == "led":
+            lv = self.source(n.props["source"], 0.0)
+            return {"a": T.led_alpha(lv), "glow": lv >= T.LED_GLOW}
+        if k == "encoder":
+            p = n.props
+            t = self.source(p["turns"], 0.0) if p["turns"] is not None else self._turns.get(n.id, 0)
+            return {"angle": round((t * p["deg"]) % 360.0, 1), "text": self._text_of(p["label"], z),
+                    "caption": self._text_of(p["caption"], None, ""), "sel": sel, "avail": z is not None}
+        if k == "image":
+            return {"has": n.id in self.images}
         if k == "tabbar":
             return {"cur": int(getattr(self.w, n.props["bind"], 0) or 0) if n.props.get("bind") else -1}
         if k in ("learn", "options"):
@@ -435,6 +474,19 @@ class Instance:
         if k == "steps":
             return self._steps_state(n)
         return {}
+
+    def _text_of(self, t, z, default=None):
+        """A label: text, a callable -> text, or None (the controller's name; default)"""
+        if callable(t):
+            try:
+                t = t()
+            except Exception:
+                t = None
+        if t is None:
+            if z is None:
+                return default if default is not None else ""
+            t = getattr(z, "short_name", None) or getattr(z, "name", None) or ""
+        return str(t)
 
     def source(self, src, default=0.0):
         """A Steps source: a monitor symbol, a callable -> value, or a constant (as a float)"""
@@ -580,6 +632,7 @@ class Instance:
             self._monitor_events()
         self._refresh([n.id for n in self.nodes if n.kind == "steps"])
         self._refresh([n.id for n in self.nodes if n.kind == "button" and callable(n.props.get("on"))])
+        self.poll(now)
         self._check_long(now)
         if self.tool == "learn":
             self._watch_learn()
@@ -598,6 +651,153 @@ class Instance:
         self._redraw(changed_syms=changed_syms, monitors=mons)
         if changed_syms or mons:
             self.stats.add("update", time.perf_counter() - t0)
+
+    # Live nodes: images, lights, momentary releases (every tick; a backend may call poll() more
+    # often for a smoother image: the Qt model does, at the images' fps)
+
+    def poll(self, now=None):
+        if self.processor is None or not self.nodes:
+            return
+        now = self.host.now() if now is None else now
+        self._run_momentary(now)
+        got = []
+        for n in self.nodes:
+            if n.kind != "image" or now < self._image_t.get(n.id, 0.0):
+                continue
+            self._image_t[n.id] = now + 1.0 / n.props["fps"]
+            try:
+                fr = n.props["source"]()
+            except Exception as e:
+                logging.debug(f"uniwidgets {self.cls.__name__}: image source: {e}")
+                fr = None
+            old = self.images.get(n.id)
+            if fr is None:
+                continue
+            data, w, h, seq = fr
+            if old is None or old[3] != seq or old[1:3] != (w, h):
+                self.images[n.id] = (data, int(w), int(h), seq)
+                got.append(n.id)
+        live = [n.id for n in self.nodes if n.kind in N.LIVE or (n.kind == "image" and n.id in got)]
+        self._refresh(live)
+        if got:
+            self.host.imaged(self, got)
+
+    def has_images(self):
+        return any(n.kind == "image" for n in self.nodes)
+
+    def image_fps(self):
+        return max([n.props["fps"] for n in self.nodes if n.kind == "image"] or [0])
+
+    # Momentary keys and buttons: value while held, 0 a min_hold after the press at the earliest;
+    # latches (a long press, or a press while armed) hold them without a finger
+
+    def _mom_write(self, n, v):
+        self.user_set(n.props["sym"], v)
+
+    def _mom_value(self, n):
+        v = n.props["value"]
+        try:
+            return float(v()) if callable(v) else float(v)
+        except Exception:
+            return 1.0
+
+    def _mom_press(self, n, p):
+        nid = n.id
+        p[3] = True     # (no tap / long press of its own: the latch is handled here)
+        if nid in self.latched:
+            del self.latched[nid]       # (a tap lets go: its release writes the 0)
+            p.append("unlatch")
+            return
+        self._mom_zero.pop(nid, None)
+        self._mom_t[nid] = p[2]
+        self._mom_write(n, self._mom_value(n))
+        if self.latch_armed and n.props["latch"]:
+            self.latch_armed = False
+            self._latch(n)
+        elif n.props["latch"]:
+            p[3] = False    # (a long press may still latch it)
+
+    def _latch(self, n):
+        ok = self._call(getattr(self.w, "can_latch", lambda sym: True), n.props["sym"])
+        if ok is False:
+            return False
+        self.latched[n.id] = self.host.now()
+        return True
+
+    def _mom_release(self, n, p):
+        nid = n.id
+        if "unlatch" in p:
+            if nid not in self.latched and self._press_of(nid) is None:
+                self._mom_write(n, 0)
+            return
+        if nid in self.latched or self._press_of(nid) is not None:
+            return
+        due = self._mom_t.get(nid, 0.0) + n.props["min_hold_ms"] / 1000.0
+        if self.host.now() >= due:
+            self._mom_zero.pop(nid, None)
+            self._mom_write(n, 0)
+        else:
+            self._mom_zero[nid] = due
+
+    def unlatch(self, nid=None):
+        """Let go of a latched momentary (nid None: all of them)"""
+        ids = list(self.latched) if nid is None else [nid]
+        for i in ids:
+            if self.latched.pop(i, None) is None:
+                continue
+            n = self._node(i)
+            if n is None or n.kind != "momentary":
+                continue
+            if self._press_of(i) is None:
+                due = self._mom_t.get(i, 0.0) + n.props["min_hold_ms"] / 1000.0
+                if self.host.now() >= due:
+                    self._mom_write(n, 0)
+                else:
+                    self._mom_zero[i] = due
+            self._refresh([i])
+
+    def _run_momentary(self, now):
+        for nid, due in list(self._mom_zero.items()):
+            if now >= due:
+                del self._mom_zero[nid]
+                n = self._node(nid)
+                if n is not None and n.kind == "momentary" and nid not in self.latched and self._press_of(nid) is None:
+                    self._mom_write(n, 0)
+        for nid, t in list(self.latched.items()):
+            n = self._node(nid)
+            mx = n.props.get("latch_max_ms") if n is not None and n.kind == "momentary" else None
+            if mx is not None and now - t >= mx / 1000.0:
+                self.unlatch(nid)
+
+    def latch_arm(self, on=None):
+        """Arm (or disarm) the latch: the next press on a latchable momentary latches it"""
+        self.latch_armed = (not self.latch_armed) if on is None else bool(on)
+        return self.latch_armed
+
+    def latched_syms(self):
+        return [self.nodes[i].props["sym"] for i in self.latched if 0 <= i < len(self.nodes)]
+
+    # Encoders: detents on a relative port
+
+    def turn(self, nid, d):
+        n = self._node(nid)
+        if n is None or n.kind != "encoder" or self.tool or not d:
+            return
+        z = self.zctrls.get(n.props["sym"])
+        if z is None:
+            return
+        d = int(d)
+        lo, hi = B.limits(z)
+        lo, hi = int(round(lo)), int(round(hi))
+        v = int(round(B.value(z)))
+        if n.props["wrap"] and hi > lo:
+            nv = lo + (v - lo + d) % (hi - lo + 1)
+        else:
+            nv = int(B.clamp(v + d, lo, hi))
+        self._turns[nid] = self._turns.get(nid, 0) + d
+        self._drag_select(n)
+        self.user_set(n.props["sym"], nv)
+        self._refresh([nid])
 
     def _monitor_events(self):
         for s, fs in self.events["monitor"].items():
@@ -1005,6 +1205,14 @@ class Instance:
                 self.step(nid, 1 if sub == 1 else -1)
             self._refresh([nid])
             return
+        if k == "momentary":
+            self._mom_press(n, p)
+            self._refresh([nid])
+            return
+        if k == "encoder":
+            self._select_node(n)
+            self._refresh([nid])
+            return
         if k == "pad":
             self.notes[nid] = n.props["note"]
             self.note(n.props["note"], n.props["vel"])
@@ -1046,6 +1254,10 @@ class Instance:
             return
         if n.kind == "pad" and pid in self.notes:
             self.note(self.notes.pop(pid), 0)
+        if n.kind == "momentary":
+            self._mom_release(n, p)
+            self._refresh([pid])
+            return
         delayed = n.on_long is not None or (n.on_double is not None and n.kind in ("button", "toggle"))
         if n.kind == "steps":
             if not consumed:
@@ -1058,8 +1270,21 @@ class Instance:
         self._refresh([pid])
 
     def release_all(self):
+        """Every finger up, every latch let go, every momentary 0 at once (hide, destroy)"""
+        self.latch_armed = False
+        latched, self.latched = self.latched, {}
         while self.presses:
             self.release()
+        for nid in latched:
+            n = self._node(nid)
+            if n is not None and n.kind == "momentary":
+                self._mom_zero.pop(nid, None)
+                self._mom_write(n, 0)
+        for nid in list(self._mom_zero):
+            n = self._node(nid)
+            del self._mom_zero[nid]
+            if n is not None and n.kind == "momentary":
+                self._mom_write(n, 0)
         for nid, note in list(self.notes.items()):
             self.note(note, 0)
         self.notes = {}
@@ -1082,6 +1307,12 @@ class Instance:
             if p[3]:
                 continue
             n = self._node(p[0])
+            if n is not None and n.kind == "momentary":
+                if now - p[2] >= (n.long_ms or 450) / 1000.0:
+                    p[3] = True
+                    if n.id not in self.latched and self._latch(n):
+                        self._refresh([n.id])
+                continue
             if n is not None and n.on_long is not None and now - p[2] >= (n.long_ms or 600) / 1000.0:
                 p[3] = True
                 if n.kind == "steps":
@@ -1170,6 +1401,8 @@ class Instance:
         if k == "toggle":
             lo, hi = B.limits(z)
             self.user_set(sym, hi if d > 0 else lo)
+        elif k == "encoder":
+            self.turn(n.id, d)
         elif k == "stepper":
             self.user_set(sym, self._step_of(n, z, d))
         elif k == "selector" or (k == "fader" and n.props.get("steps")):
@@ -1195,6 +1428,10 @@ class Instance:
         name = name.lower()
         if name == "back" and self.tool:
             self.set_tool("")
+            return True
+        if name == "back" and (self.latched or self.latch_armed):
+            self.latch_armed = False
+            self.unlatch()
             return True
         f = getattr(self.w, "cuia_" + name, None)
         if callable(f):

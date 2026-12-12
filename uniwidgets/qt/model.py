@@ -61,6 +61,16 @@ def static_props(rt, n):
         p.update(horizontal=bool(n.props.get("horizontal")), label=n.props.get("label") or "")
     elif k == "plot":
         p.update(n=len(n.handles))
+    elif k == "momentary":
+        p.update(shape=n.props["shape"], color=_c(n.props["color"]), face=_c(n.props["face"]),
+                 accent=_c(n.props.get("accent")) or "panel_line")
+    elif k == "led":
+        p.update(shape=n.props["shape"], color=_c(n.props["color"]), label=n.props.get("label") or "")
+    elif k == "encoder":
+        p.update(accent=_c(rt.accent(n)), face=_c(n.props["face"]), detentPx=float(n.props["detent_px"]))
+    elif k == "image":
+        p.update(bg=_c(n.props["bg"]), label=n.props.get("label") or "", smooth=n.props["smooth"],
+                 snap=float(n.props["snap"]))
     elif k == "steps":
         g = L.steps_geom(n.rect, len(n.rows), n.props["cols"], n.props["labels"], n.props["beat"])
         x0, y0 = n.rect[:2]
@@ -140,10 +150,15 @@ class _QtHost(Host):
         for i in ids:
             self.model._drawn(i)
 
+    def imaged(self, rt, ids):
+        for i in ids:
+            self.model.imaged.emit(i)
+
 
 class DeclModel(QObject):
     rebuilt = Signal()
     drawn = Signal(int)
+    imaged = Signal(int)
     toolChanged = Signal()
 
     def __init__(self, decl, control, parent=None, host_tools=True):
@@ -157,6 +172,7 @@ class DeclModel(QObject):
         self.diffs = {}
         self.rt = Instance(decl, _QtHost(self), host_tools=host_tools)
         self.stats = self.rt.stats
+        self._poll = None               # a timer at the images' fps (the ChainControl tick is 50 ms)
 
     @property
     def processor(self):
@@ -172,6 +188,7 @@ class DeclModel(QObject):
         if processor is not self.rt.processor or self.rt.root is None:
             self.rt.set_processor(processor)
         self.rt.show()
+        self._poll_timer()
 
     def refresh(self, force=False):
         self.rt.tick()
@@ -200,6 +217,7 @@ class DeclModel(QObject):
 
     def hide(self):
         self.rt.hide()
+        self._poll_timer()
 
     # The runtime's
 
@@ -214,6 +232,30 @@ class DeclModel(QObject):
         self.diffs = {}
         self._nodes.reset(rows)
         self.rebuilt.emit()
+        self._poll_timer()
+
+    def _poll_timer(self):
+        fps = self.rt.image_fps() if self.rt.shown else 0
+        if fps <= 0:
+            if self._poll is not None:
+                self._poll.stop()
+            return
+        if self._poll is None:
+            from PySide6.QtCore import QTimer
+            self._poll = QTimer(self)
+            self._poll.timeout.connect(self._on_poll)
+        self._poll.setInterval(max(10, int(1000 / fps)))
+        if not self._poll.isActive():
+            self._poll.start()
+
+    def _on_poll(self):
+        t0 = time.perf_counter()
+        self.rt.poll()
+        self.stats.add("poll", time.perf_counter() - t0)
+
+    def image(self, nid):
+        """The newest frame of image node nid: (data, w, h, seq) or None"""
+        return self.rt.images.get(nid)
 
     def _drawn(self, i):
         from uniwidgets.core.draw import CanvasDiff
@@ -306,6 +348,11 @@ class DeclModel(QObject):
         """A finger up on part sub of node nid (a Steps cell, a Stepper button, a tab, a plot
         handle; < 0: none): each finger releases its own press"""
         self.rt.release(nid, sub if sub >= 0 else None)
+
+    @Slot(int, int)
+    def turn(self, nid, detents):
+        """An encoder turned by a drag: detents (+ = clockwise)"""
+        self.rt.turn(nid, detents)
 
     @Slot(int, float, float)
     def setXY(self, nid, fx, fy):

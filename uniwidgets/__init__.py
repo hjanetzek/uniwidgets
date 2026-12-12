@@ -8,10 +8,11 @@ See README.md and docs/."""
 
 __version__ = "0.1.1"
 
-from uniwidgets.core.theme import ROLES, Color, role  # noqa: E402,F401
+from uniwidgets.core.theme import ROLES, Color, role, led_alpha  # noqa: E402,F401
 from uniwidgets.core.nodes import (  # noqa: E402,F401
     Row, Column, Grid, Stack, Spacer, Section, Fader, Knob, Selector, Stepper, Toggle, Value, Button, Pad, Pads,
-    TabBar, NativeButton, LearnButton, OptionsButton, Header, Label, Meter, Axis, LogAxis, Handle, Plot, XY, Canvas, Steps, StepRow, auto)
+    TabBar, NativeButton, LearnButton, OptionsButton, Header, Label, Meter, Axis, LogAxis, Handle, Plot, XY, Canvas, Steps, StepRow, auto,
+    Free, Place, Image, Momentary, Led, Encoder)
 from uniwidgets.core.widget import (  # noqa: E402,F401
     API, Widget, state, Nav, on_set, on_change, on_state, on_monitor, reset, select, pulse, export,
     declaration)

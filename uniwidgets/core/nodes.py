@@ -6,9 +6,10 @@ plain data; the runtime (runtime.py) resolves them against the processor, the la
 from uniwidgets.core import theme
 
 INTERACTIVE = {"fader", "knob", "selector", "toggle", "button", "pad", "tabbar", "native", "learn", "options", "xy",
-               "plot", "steps", "stepper"}
-BOUND = {"fader", "knob", "selector", "toggle", "value", "xy", "stepper"}       # kinds bound to one or two symbols
-CONTAINERS = {"row", "column", "grid", "stack", "section"}
+               "plot", "steps", "stepper", "momentary", "encoder"}
+BOUND = {"fader", "knob", "selector", "toggle", "value", "xy", "stepper", "encoder"}    # kinds bound to one or two symbols
+CONTAINERS = {"row", "column", "grid", "stack", "section", "free"}
+LIVE = {"momentary", "led", "encoder"}      # kinds whose state reads sources (refreshed every tick and with an image poll)
 
 
 class Node:
@@ -93,6 +94,29 @@ class Spacer(Node):
 
     def __init__(self, weight=1.0, **kw):
         super().__init__(weight=weight, **kw)
+
+
+class Free(Node):
+    """Children placed freely: each child's zw.Place rectangle (x, y, w, h) in the container's own
+    reference units (ref_w x ref_h), scaled uniformly to fit and centred (letterboxed). For an
+    instrument panel, where the section rule (sliders about half the height) doesn't apply. Like a
+    Section it is a scope of encoder groups: its bound controls form groups by their group= key
+    (else in fours, in order)."""
+    kind = "free"
+
+    def __init__(self, ref_w, ref_h, *children, **kw):
+        super().__init__(*children, ref_w=float(ref_w), ref_h=float(ref_h), **kw)
+        for c in self.children:
+            if getattr(c, "place", None) is None:
+                raise ValueError(f"Free: a child ({c.kind}) has no zw.Place rectangle")
+
+
+def Place(child, x, y, w, h):
+    """child placed at (x, y, w, h) in its zw.Free's reference units"""
+    if not isinstance(child, Node):
+        raise TypeError("Place: the child is not a zw node")
+    child.place = (float(x), float(y), float(w), float(h))
+    return child
 
 
 class Section(Node):
@@ -452,6 +476,75 @@ class Canvas(Node):
 
     def __init__(self, draw, fps=15, **kw):
         super().__init__(draw=draw, fps=fps, **kw)
+
+
+class Image(Node):
+    """A buffer image, e.g. a device's screen: source() -> (data, w, h, seq) or None, data RGB888
+    bytes (w * h * 3). Polled up to fps times a second; redrawn only when seq moved. Drawn centred
+    with its aspect kept: at an integer scale (nearest, sharp) when one is within snap of the
+    fitting scale, else smooth (smooth=None); smooth=True / False forces it. label: shown while
+    the source has no frame. bg: the letterbox colour (a role or zw.Color)."""
+    kind = "image"
+
+    def __init__(self, source, fps=30, smooth=None, snap=0.08, label=None, bg="background", **kw):
+        if not callable(source):
+            raise TypeError("Image: source must be a callable -> (data, w, h, seq) or None")
+        super().__init__(source=source, fps=max(1, int(fps)), smooth=smooth, snap=float(snap), label=label,
+                         bg=theme.check(bg, "bg"), **kw)
+
+
+class Momentary(Node):
+    """A momentary key or button on a controller: value (or value(): a velocity) while a finger
+    holds it, 0 when it lets go; each finger presses its own (multitouch). A press shorter than
+    min_hold_ms is held that long (the plugin sees it in a run()). latch: a long press (long_ms),
+    or a press while the widget's latch is armed (self.latch_arm()), keeps it held until it is
+    tapped again; latch_max_ms lets go of a latched one after that long (None: never). led: a
+    source 0..255 (FM1-style levels: FAINT 12, DIM 40, MID 96, LIT 255) drawn as the light in
+    color; held: a source -> true when something else holds it (drawn pressed). label / sub:
+    text or a callable -> text (sub: a small second line). shape: "rect", "pill" (a key's
+    capsule: the light a bar inside it) or "round". face: the cap's colour (lit, the light's
+    colour tints it); accent: its outline."""
+    kind = "momentary"
+
+    def __init__(self, sym, label=None, sub=None, value=1, led=None, held=None, color="active", shape="rect",
+                 latch=True, min_hold_ms=30, latch_max_ms=None, long_ms=450, accent=None, face="button", group=None,
+                 **kw):
+        if shape not in ("rect", "pill", "round"):
+            raise ValueError(f"Momentary {sym!r}: shape={shape!r} (rect, pill or round)")
+        super().__init__(sym=sym, label=label, sub=sub, value=value, led=led, held=held,
+                         color=theme.check(color, "color"), shape=shape, latch=bool(latch),
+                         min_hold_ms=max(0, int(min_hold_ms)),
+                         latch_max_ms=None if latch_max_ms is None else max(0, int(latch_max_ms)),
+                         accent=theme.check(accent, "accent"), face=theme.check(face, "face"), long_ms=long_ms, **kw)
+        self.group_key = group
+
+
+class Led(Node):
+    """A light: source 0..255 (as Momentary's led) in color; shape "round" or "rect"; label: text
+    beside nothing, drawn under it when there is room"""
+    kind = "led"
+
+    def __init__(self, source, color="active", shape="round", label=None, **kw):
+        if shape not in ("round", "rect"):
+            raise ValueError(f"Led: shape={shape!r} (round or rect)")
+        super().__init__(source=source, color=theme.check(color, "color"), shape=shape, label=label, **kw)
+
+
+class Encoder(Node):
+    """An endless knob on a relative port (a change of the value = that many detents): a
+    vertical drag turns it a detent every detent_px reference pixels, the encoder group's knob
+    turns it a detent per step. The written value wraps inside the port's range (wrap=True) so
+    it turns without end. The pointer turns by turns (a source of detents, e.g. what the plugin
+    counted) or by the detents the widget gave itself. caption: a second line under the label
+    (text or a callable -> text: what the knob controls now)."""
+    kind = "encoder"
+
+    def __init__(self, sym, label=None, caption=None, turns=None, detent_px=8, wrap=True, deg_per_detent=15,
+                 accent=None, face="button", group=None, **kw):
+        super().__init__(sym=sym, label=label, caption=caption, turns=turns, detent_px=float(detent_px),
+                         wrap=bool(wrap), deg=float(deg_per_detent), accent=theme.check(accent, "accent"),
+                         face=theme.check(face, "face"), **kw)
+        self.group_key = group
 
 
 class Auto(Node):

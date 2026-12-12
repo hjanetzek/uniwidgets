@@ -14,7 +14,7 @@ from uniwidgets.core.gestures import Pointer
 from uniwidgets.core.runtime import Host, Instance
 
 _classes = {}
-BOUND_KINDS = {"fader", "knob", "toggle", "selector", "xy", "stepper"}
+BOUND_KINDS = {"fader", "knob", "toggle", "selector", "xy", "stepper", "encoder"}
 
 
 def role_table(cfg):
@@ -65,6 +65,7 @@ class _TkHost(Host):
         self.pending_rebuild = False
         self.pending_ids = set()
         self.pending_draw = set()
+        self.pending_images = set()
 
     def collapse(self):
         """Z: the native controller pages (hide the widget; the next page shown brings it back)"""
@@ -97,6 +98,12 @@ class _TkHost(Host):
             return
         self.widget.view.draw(rt, ids)
 
+    def imaged(self, rt, ids):
+        if not _main_thread():
+            self.pending_images.update(ids)
+            return
+        self.widget.view.image(rt, ids)
+
     def flush(self, rt):
         """The canvas work queued off the main thread (call on the main thread)"""
         if self.pending_rebuild:
@@ -108,6 +115,9 @@ class _TkHost(Host):
             self.widget.view.update(rt, ids)
         if draw:
             self.widget.view.draw(rt, draw)
+        imgs, self.pending_images = sorted(self.pending_images), set()
+        if imgs:
+            self.widget.view.image(rt, imgs)
 
 
 class View:
@@ -122,6 +132,7 @@ class View:
         self._font = font_factory
         self._fonts = {}
         self.items = {}         # node id -> {name: item id or [ids]}
+        self.photos = {}        # image node id -> (the frame's PhotoImage, the shown one, scale)
         self.diffs = {}         # node id -> CanvasDiff
         self.creates = 0
         self.updates = 0
@@ -170,6 +181,7 @@ class View:
     def rebuild(self, rt):
         self.cv.delete(self.TAG)
         self.items = {}
+        self.photos = {}
         self.diffs = {}
         self.creates = 0
         for n in rt.nodes:
@@ -182,6 +194,7 @@ class View:
                                                          fill=self.c("select"), font=self.font(max(8, 9 * rt.scale)))
         self.update(rt, [n.id for n in rt.nodes])
         self.draw(rt, list(rt.drawings))
+        self.image(rt, list(rt.images))
 
     def update(self, rt, ids):
         for i in ids:
@@ -214,6 +227,42 @@ class View:
             for hid in self.items.get(i, {}).get("handles", []):
                 for iid in hid:
                     self.cv.tag_raise(iid)
+
+    def image(self, rt, ids):
+        """New frames of image nodes: a PhotoImage per node from PPM data (no PIL), zoomed by an
+        integer (Tk's copy -zoom) where layout.image_geom picks one; a smooth scale through PIL
+        when it is there, else the largest integer zoom that fits"""
+        for i in ids:
+            fr = rt.images.get(i)
+            it = self.items.get(i)
+            if fr is None or it is None or i >= len(rt.nodes):
+                continue
+            n = rt.nodes[i]
+            data, w, h, _ = fr
+            x, y, gw, gh, smooth = L.image_geom(n.rect, w, h, n.props["smooth"], n.props["snap"])
+            k = gw / w if w else 1.0
+            src, shown, sk = self.photos.get(i, (None, None, None))
+            try:
+                if src is None:
+                    import tkinter
+                    src = tkinter.PhotoImage(master=self.cv, width=w, height=h)
+                put_rgb(src, data, w, h)
+                if smooth or abs(k - round(k)) > 1e-6:
+                    shown = _smooth_photo(self.cv, data, w, h, gw, gh, shown)
+                    if shown is None:       # (no PIL: the largest integer zoom that fits)
+                        k = max(1, int(k)) if k >= 1 else 1
+                        shown = _zoom(self.cv, src, k, shown if sk == k else None)
+                        x, y = n.rect[0] + (n.rect[2] - w * k) / 2, n.rect[1] + (n.rect[3] - h * k) / 2
+                else:
+                    k = int(round(k))
+                    shown = src if k == 1 else _zoom(self.cv, src, k, shown if sk == k else None)
+                self.photos[i] = (src, shown, k)
+                self.cv.coords(it["img"], x, y)
+                self.cv.itemconfigure(it["img"], image=shown, state="normal")
+                self.cv.itemconfigure(it["label"], state="hidden")
+                self.updates += 1
+            except Exception as e:
+                logging.debug(f"uniwidgets: image: {e}")
 
     def accent(self, rt, n):
         return rt.accent(n)
@@ -437,6 +486,97 @@ class View:
     _mk_options = _mk_learn
     _up_options = _up_learn
 
+    def _mk_momentary(self, rt, n):
+        x, y, w, h = n.rect
+        p = n.props
+        it = {}
+        if p["shape"] == "round":
+            it["glow"] = self._new("oval", x - 3, y - 3, x + w + 3, y + h + 3, fill="", outline="", width=3)
+            it["cap"] = self._new("oval", x, y, x + w, y + h, fill=self.c(p["face"]), outline=self.c("panel_line"))
+        else:
+            it["glow"] = self._new("rectangle", x - 3, y - 3, x + w + 3, y + h + 3, fill="", outline="", width=3)
+            it["cap"] = self._new("rectangle", x, y, x + w, y + h, fill=self.c(p["face"]), outline=self.c("panel_line"))
+        if p["shape"] == "pill":
+            it["bar"] = self._new("rectangle", x + w * 0.28, y + h * 0.12, x + w * 0.72, y + h * 0.34,
+                                  fill=self.c("background"), outline="")
+            it["t"] = self._text((x, y + h * 0.42, w, h * 0.5), "", self.c("text"), min(h * 0.3, w * 0.34, 22), bold=True)
+        else:
+            it["t"] = self._text((x, y, w, h * (0.62 if p["sub"] else 1)), "", self.c("text"), min(h * 0.34, w * 0.3, 22),
+                                 bold=True)
+            it["sub"] = self._text((x, y + h * 0.6, w, h * 0.34), "", self.c("label"), min(h * 0.22, 14))
+        return it
+
+    def _up_momentary(self, rt, n, st, it):
+        p = n.props
+        face, light = self.c(p["face"]), self.c(p["color"])
+        a = float(st.get("a", 0.0))
+        down = st.get("down") or st.get("echo")
+        outline = self.c("warning") if st.get("latched") else (self.c("frame_active") if down else
+                                                               self.c(p.get("accent") or "panel_line"))
+        if p["shape"] == "pill":
+            self.cv.itemconfigure(it["cap"], fill=T.blend(face, "#000000", 0.15) if down else face, outline=outline,
+                                  width=3 if down or st.get("latched") else 1)
+            self.cv.itemconfigure(it["bar"], fill=T.blend(self.c("background"), light, max(0.08, a)),
+                                  outline=light if st.get("glow") else "")
+            tc = self.c("text")
+        else:
+            cap = T.blend(face, light, a)
+            self.cv.itemconfigure(it["cap"], fill=T.blend(cap, "#000000", 0.15) if down else cap, outline=outline,
+                                  width=3 if down or st.get("latched") else 1)
+            tc = "#111111" if T.luma(cap) > 0.55 else self.c("text")
+            self.cv.itemconfigure(it["sub"], text=st.get("sub", ""))
+        self.cv.itemconfigure(it["glow"], outline=T.blend(self.c("background"), light, 0.5) if st.get("glow") else "")
+        f = self.fit(st.get("text", ""), max(7, min(n.rect[3] * 0.3, 22)), n.rect[2] - 4, True)
+        self.cv.itemconfigure(it["t"], text=st.get("text", ""), fill=tc, font=f)
+        self.updates += 3
+
+    def _mk_led(self, rt, n):
+        x, y, w, h = n.rect
+        sd = min(w, h * (0.6 if n.props.get("label") else 1.0)) * 0.8
+        cx, cy = x + w / 2, y + (h * 0.3 if n.props.get("label") else h / 2)
+        kind = "oval" if n.props["shape"] == "round" else "rectangle"
+        it = {"glow": self._new("oval", cx - sd * 0.9, cy - sd * 0.9, cx + sd * 0.9, cy + sd * 0.9, fill="", outline=""),
+              "dot": self._new(kind, cx - sd / 2, cy - sd / 2, cx + sd / 2, cy + sd / 2, outline=self.c("panel_line"))}
+        if n.props.get("label"):
+            self._text((x, y + h * 0.6, w, h * 0.4), n.props["label"], self.c("label"), h * 0.3)
+        return it
+
+    def _up_led(self, rt, n, st, it):
+        light = self.c(n.props["color"])
+        off = T.blend(self.c("button"), "#000000", 0.4)
+        self.cv.itemconfigure(it["dot"], fill=T.blend(off, light, float(st.get("a", 0.0))))
+        self.cv.itemconfigure(it["glow"], fill=T.blend(self.c("background"), light, 0.35) if st.get("glow") else "")
+        self.updates += 2
+
+    def _mk_encoder(self, rt, n):
+        g = L.encoder_geom(n.rect, True, True)
+        cx, cy, r = g["cx"], g["cy"], g["r"]
+        it = {"frame": self._frame(n),
+              "cap": self._new("oval", cx - r, cy - r, cx + r, cy + r, fill=self.c(n.props["face"]),
+                               outline=self.c("panel_line"), width=max(1, r * 0.06)),
+              "ptr": self._new("line", cx, cy, cx, cy - r, fill=self.c("text"), width=max(2, r * 0.12)),
+              "label": self._text(g["label"], "", self.c("text"), g["lh"] * 0.8, bold=True),
+              "caption": self._text(g["caption"], "", self.c("value"), g["lh"] * 0.75), "g": g}
+        return it
+
+    def _up_encoder(self, rt, n, st, it):
+        import math
+        g = it["g"]
+        a = math.radians(float(st.get("angle", 0.0)))
+        cx, cy, r = g["cx"], g["cy"], g["r"]
+        self.cv.coords(it["ptr"], cx, cy, cx + r * 0.95 * math.sin(a), cy - r * 0.95 * math.cos(a))
+        self.cv.itemconfigure(it["label"], text=st.get("text", ""))
+        self.cv.itemconfigure(it["caption"], text=st.get("caption", ""))
+        self.cv.itemconfigure(it["cap"], outline=self.c(self.accent(rt, n)) if st.get("sel") else self.c("panel_line"))
+        self.cv.itemconfigure(it["frame"], outline=self.c("frame_active") if st.get("sel") else "")
+        self.updates += 4
+
+    def _mk_image(self, rt, n):
+        x, y, w, h = n.rect
+        self._new("rectangle", x, y, x + w, y + h, fill=self.c(n.props["bg"]), outline="")
+        return {"img": self._new("image", x, y, anchor="nw", state="hidden"),
+                "label": self._text(n.rect, n.props.get("label") or "", self.c("label"), min(24, h * 0.08))}
+
     def _mk_label(self, rt, n):
         x, y, w, h = n.rect
         spans = n.props["spans"]
@@ -611,6 +751,44 @@ class View:
                 cv.coords(it["sel"], x + 1, y + 1, x + w - 1, y + h - 1)
                 cv.itemconfigure(it["sel"], state="normal")
             self.updates += 1
+
+
+def put_rgb(photo, data, w, h):
+    """RGB888 bytes into a PhotoImage (Tk: as PPM data, no PIL; the shim's stand-in: its pixels)"""
+    f = getattr(photo, "_tks_put_rgb", None)
+    if callable(f):
+        f(data, w, h)
+        return
+    import base64
+    ppm = b"P6 %d %d 255\n" % (w, h) + bytes(data)
+    photo.configure(width=w, height=h)
+    photo.configure(data=base64.b64encode(ppm), format="PPM")
+
+
+def _zoom(cv, src, k, dst=None):
+    """src zoomed k times into dst (made when None): Tk's photo copy -zoom"""
+    import tkinter
+    if dst is None:
+        dst = tkinter.PhotoImage(master=cv, width=src.width() * k, height=src.height() * k)
+    try:
+        dst.tk.call(dst, "copy", src, "-zoom", k, k)
+    except Exception:
+        dst = src.zoom(k, k)
+    return dst
+
+
+def _smooth_photo(cv, data, w, h, gw, gh, dst):
+    """A smooth scale through PIL, None without PIL"""
+    try:
+        from PIL import Image as PImage, ImageTk
+    except Exception:
+        return None
+    img = PImage.frombuffer("RGB", (w, h), bytes(data), "raw", "RGB", 0, 1).resize(
+        (max(1, int(gw)), max(1, int(gh))), getattr(getattr(PImage, "Resampling", PImage), "BILINEAR"))
+    if dst is not None and hasattr(dst, "paste") and (dst.width(), dst.height()) == img.size:
+        dst.paste(img)
+        return dst
+    return ImageTk.PhotoImage(img, master=cv)
 
 
 def make_class(decl):

@@ -43,6 +43,9 @@ class Pointer:
         elif k == "knob":
             rt.press(n.id)
             self.y0, self.f0 = y, rt.states.get(n.id, {}).get("f", 0.0)
+        elif k == "encoder":
+            rt.press(n.id)
+            self.y0 = y
         elif k == "xy":
             rt.press(n.id)
             self._xy(n, x, y)
@@ -72,6 +75,12 @@ class Pointer:
             rt.set_fraction(n.id, max(0.0, min(1.0, self.f0 + (self.y0 - y) / span)))
         elif k == "xy":
             self._xy(n, x, y)
+        elif k == "encoder":
+            step = max(1.0, n.props["detent_px"] * rt.scale)
+            d = int((self.y0 - y) / step)
+            if d:
+                self.y0 -= d * step
+                rt.turn(n.id, d)
         elif k == "plot" and self.sub is not None:
             rt.drag_handle(n.id, self.sub, x - n.rect[0], y - n.rect[1])
 

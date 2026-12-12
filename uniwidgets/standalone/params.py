@@ -217,6 +217,10 @@ class BaseParamModel:
     def note(self, on, note, vel, chan):
         pass
 
+    def pid(self):
+        """The process that hosts the plugin (for files it shares by its pid), None: none"""
+        return None
+
     def close(self):
         pass
 
@@ -404,6 +408,14 @@ class ParamProcessor:
         d = getattr(self.model, "bundle_dir", None)
         p = os.path.join(d, name) if d else None
         return p if p and os.path.isfile(p) else None
+
+    def pid(self):
+        """The plugin host's process id (Widget.plugin_pid), None: none"""
+        f = getattr(self.model, "pid", None)
+        try:
+            return f() if callable(f) else None
+        except Exception:
+            return None
 
     def note(self, chan, note, vel):
         f = getattr(self.model, "note", None)
