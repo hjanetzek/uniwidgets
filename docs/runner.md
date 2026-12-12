@@ -54,6 +54,8 @@ uv run --with PySide6 python -m uniwidgets.standalone https://github.com/hjanetz
     * My Kontrol M32: My Kontrol Keys              --midi 'My Kontrol M32: My Kontrol Keys'
     * VMPK Output:out                              --midi 'VMPK Output:out'
   ```
+- `--preset URI` loads an LV2 preset at the start (jalv's `preset` command: its ports and its
+  state), e.g. one of FM1Player's banks: `--preset urn:fm1player:preset:zen1:000` runs ZEN-1.
 - Close the window to stop jalv.
 
 Without audio, on fake values (outputs animate, nothing is started):

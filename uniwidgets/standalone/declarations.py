@@ -3,7 +3,6 @@
 repository's declarations/ and examples/, the user's zynthian widget bundles and the LV2 path."""
 
 import os
-import re
 from pathlib import Path
 
 from uniwidgets.core.bundle import lv2_dirs, uses_library
@@ -29,17 +28,20 @@ def widget_dirs():
 def find_declaration(uri, dirs=None):
     """The widget module (path) a zyngui:widget bundle declares for the plugin URI, or None. Only
     modules that import uniwidgets count (a plain Tk widget isn't a declaration)"""
-    pat = re.compile(r"<" + re.escape(uri) + r">\s+ui:ui\s+<([^>]+)>")
+    from uniwidgets.core.bundle import parse_manifest
     for d in dirs or widget_dirs():
         for man in sorted(Path(d).glob("*.lv2/manifest.ttl")):
             try:
                 text = man.read_text(errors="replace")
             except OSError:
                 continue
-            m = pat.search(text)
-            if not m or "zyngui:widget" not in text:
+            if uri not in text or "zyngui:widget" not in text:
                 continue
-            for f in re.findall(r"ui:binary\s+<([^>]+\.py)>", text):
+            m = parse_manifest(text)
+            for w in m["plugins"].get(uri, []):
+                f = (m["widgets"].get(w) or {}).get("binary")
+                if not f or not f.endswith(".py"):
+                    continue
                 p = man.parent / f
                 try:
                     if uses_library(p.read_text(errors="replace")):

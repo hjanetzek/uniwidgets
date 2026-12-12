@@ -145,6 +145,10 @@ class Lv2Model(BaseParamModel):
     def running(self):
         return self.proc is not None and self.proc.poll() is None
 
+    def load_preset(self, uri):
+        """Load an LV2 preset (jalv's "preset URI": its ports and its state, e.g. a bank's firmware)"""
+        self._write(f"preset {uri}")
+
     def _write(self, line):
         p = self.proc
         if p is None:

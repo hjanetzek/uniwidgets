@@ -496,9 +496,10 @@ class Image(Node):
 class Momentary(Node):
     """A momentary key or button on a controller: value (or value(): a velocity) while a finger
     holds it, 0 when it lets go; each finger presses its own (multitouch). A press shorter than
-    min_hold_ms is held that long (the plugin sees it in a run()). latch: a long press (long_ms),
-    or a press while the widget's latch is armed (self.latch_arm()), keeps it held until it is
-    tapped again; latch_max_ms lets go of a latched one after that long (None: never). led: a
+    min_hold_ms is held that long (the plugin sees it in a run()). latch: a press while the
+    widget's latch is armed (self.latch_arm()) keeps it held until it is tapped again, and with
+    long_latch also a long press (long_ms; off by default: a hold of any length is a plain hold);
+    latch_max_ms lets go of a latched one after that long (None: never). led: a
     source 0..255 (FM1-style levels: FAINT 12, DIM 40, MID 96, LIT 255) drawn as the light in
     color; held: a source -> true when something else holds it (drawn pressed). label / sub:
     text or a callable -> text (sub: a small second line). shape: "rect", "pill" (a key's
@@ -507,12 +508,13 @@ class Momentary(Node):
     kind = "momentary"
 
     def __init__(self, sym, label=None, sub=None, value=1, led=None, held=None, color="active", shape="rect",
-                 latch=True, min_hold_ms=30, latch_max_ms=None, long_ms=450, accent=None, face="button", group=None,
-                 **kw):
+                 latch=True, long_latch=False, min_hold_ms=30, latch_max_ms=None, long_ms=450, accent=None,
+                 face="button", group=None, **kw):
         if shape not in ("rect", "pill", "round"):
             raise ValueError(f"Momentary {sym!r}: shape={shape!r} (rect, pill or round)")
         super().__init__(sym=sym, label=label, sub=sub, value=value, led=led, held=held,
                          color=theme.check(color, "color"), shape=shape, latch=bool(latch),
+                         long_latch=bool(latch and long_latch),
                          min_hold_ms=max(0, int(min_hold_ms)),
                          latch_max_ms=None if latch_max_ms is None else max(0, int(latch_max_ms)),
                          accent=theme.check(accent, "accent"), face=theme.check(face, "face"), long_ms=long_ms, **kw)

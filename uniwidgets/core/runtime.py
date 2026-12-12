@@ -714,7 +714,7 @@ class Instance:
         if self.latch_armed and n.props["latch"]:
             self.latch_armed = False
             self._latch(n)
-        elif n.props["latch"]:
+        elif n.props["long_latch"]:
             p[3] = False    # (a long press may still latch it)
 
     def _latch(self, n):

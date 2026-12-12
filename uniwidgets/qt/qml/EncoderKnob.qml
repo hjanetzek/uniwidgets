@@ -44,7 +44,7 @@ Item {
         width: 2 * e.r; height: width; radius: e.r
         x: e.width / 2 - e.r; y: e.cy - e.r
         color: touch.held ? Qt.lighter(e.face, 1.25) : e.face
-        border.color: touch.held || e.selected ? e.accent : e.th.panelLine
+        border.color: touch.held ? e.accent : e.th.panelLine
         border.width: Math.max(1, e.r * 0.06)
         Rectangle {
             width: Math.max(2, e.r * 0.12); height: e.r - cap.border.width

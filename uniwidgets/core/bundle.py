@@ -103,3 +103,25 @@ def sample_rate(default=48000.0):
         _rate = r
         return r
     return float(default)
+
+
+def parse_manifest(text):
+    """A zyngui:widget bundle's manifest.ttl, as far as the declarations need it (no RDF library):
+    {"plugins": {plugin URI: [widget URIs]}, "widgets": {widget URI: {"binary", "help"}}}. Both
+    forms: an extension bundle's "<plugin> ui:ui <widget> ." and a plugin's own block that lists
+    ui:ui among its predicates (FM1Player ships its declaration that way)."""
+    import re
+    out = {"plugins": {}, "widgets": {}}
+    body = re.sub(r"(?m)^\s*#.*$", "", text)
+    for st in re.split(r"\s\.\s*(?:\n|$)", body):
+        subj = re.match(r"\s*<([^>]+)>", st)
+        if not subj:
+            continue
+        s = subj.group(1)
+        for w in re.findall(r"\bui:ui\s+<([^>]+)>", st):
+            out["plugins"].setdefault(s, []).append(w)
+        if "zyngui:widget" in st:
+            b = re.search(r"ui:binary\s+<([^>]+)>", st)
+            h = re.search(r"zyngui:help\s+<([^>]+)>", st)
+            out["widgets"][s] = {"binary": b.group(1) if b else None, "help": h.group(1) if h else None}
+    return out

@@ -523,8 +523,9 @@ class View:
             cap = T.blend(face, light, a)
             self.cv.itemconfigure(it["cap"], fill=T.blend(cap, "#000000", 0.15) if down else cap, outline=outline,
                                   width=3 if down or st.get("latched") else 1)
-            tc = "#111111" if T.luma(cap) > 0.55 else self.c("text")
-            self.cv.itemconfigure(it["sub"], text=st.get("sub", ""))
+            tc = "#111111" if T.luma(cap) > 0.42 else self.c("text")
+            self.cv.itemconfigure(it["sub"], text=st.get("sub", ""),
+                                  fill="#2a2a2a" if T.luma(cap) > 0.42 else T.blend(self.c("text_off"), "#000000", 0.25))
         self.cv.itemconfigure(it["glow"], outline=T.blend(self.c("background"), light, 0.5) if st.get("glow") else "")
         f = self.fit(st.get("text", ""), max(7, min(n.rect[3] * 0.3, 22)), n.rect[2] - 4, True)
         self.cv.itemconfigure(it["t"], text=st.get("text", ""), fill=tc, font=f)
@@ -567,7 +568,6 @@ class View:
         self.cv.coords(it["ptr"], cx, cy, cx + r * 0.95 * math.sin(a), cy - r * 0.95 * math.cos(a))
         self.cv.itemconfigure(it["label"], text=st.get("text", ""))
         self.cv.itemconfigure(it["caption"], text=st.get("caption", ""))
-        self.cv.itemconfigure(it["cap"], outline=self.c(self.accent(rt, n)) if st.get("sel") else self.c("panel_line"))
         self.cv.itemconfigure(it["frame"], outline=self.c("frame_active") if st.get("sel") else "")
         self.updates += 4
 

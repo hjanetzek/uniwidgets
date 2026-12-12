@@ -137,7 +137,7 @@ are reference pixels. The core solves the rectangles; both backends draw at the 
 | `Canvas(draw, fps=15)` | a free drawing area |
 | `Free(ref_w, ref_h, *Place(child, x, y, w, h))` | children placed freely (API 0.6), below |
 | `Image(source, fps=30, smooth=None, snap=0.08, label=None, bg="background")` | a buffer image, below |
-| `Momentary(sym, label=None, sub=None, value=1, led=None, held=None, color="active", shape="rect", latch=True, min_hold_ms=30, latch_max_ms=None, long_ms=450, face="button")` | a momentary key or button, below |
+| `Momentary(sym, label=None, sub=None, value=1, led=None, held=None, color="active", shape="rect", latch=True, long_latch=False, min_hold_ms=30, latch_max_ms=None, long_ms=450, face="button")` | a momentary key or button, below |
 | `Led(source, color="active", shape="round", label=None)` | a light, below |
 | `Encoder(sym, label=None, caption=None, turns=None, detent_px=8, wrap=True, deg_per_detent=15, face="button")` | an endless knob on a relative port, below |
 | `Steps(rows, cols=16, ...)` | a step grid (below) |
@@ -210,12 +210,13 @@ lights) rather than a parameter page:
   about half the widget's height, switches below or beside) is for parameter pages; a panel keeps
   the unit's topology. A `Free` is a scope of encoder groups like a `Section`: its bound controls
   (`Encoder`, `Knob`, ...) form groups by their `group=` key, else in fours. uw-check reports
-  overlapping children (error) and interactive controls under 34 reference pixels (warning).
+  overlapping interactive children (error; a backdrop under them is fine) and interactive controls under 34 reference pixels (warning).
 - **`zw.Momentary(sym, ...)`**: writes `value` (or `value()`, e.g. a velocity) while a finger holds
   it and 0 when it lets go; each finger presses its own (Qt multitouch: several keys, a button held
   while keys play). A press shorter than `min_hold_ms` is held that long, so the plugin sees it in a
-  `run()`. Latches: a long press (`long_ms`), or any press while the widget's latch is armed
-  (`self.latch_arm()`), keeps it held until it is tapped again; `latch_max_ms` lets go after that long;
+  `run()`. Latches: any press while the widget's latch is armed (`self.latch_arm()`), and with
+  `long_latch=True` a long press (`long_ms`), keeps it held until it is tapped again (without
+  `long_latch` a hold of any length stays a plain hold: a firmware's own hold gestures); `latch_max_ms` lets go after that long;
   `can_latch(self, sym)` may refuse (a guard against destructive holds); BACK, hiding the widget and
   `self.unlatch()` let go of all. `@zw.on_set(sym)` sees every press (value) and release (0) and may
   refuse it, like any user change. `led`: a source 0..255 drawn as the light in `color` (the cap

@@ -80,22 +80,25 @@ def read_manifest(bundle, rep):
         rep.error(f"no manifest.ttl in {bundle}")
         return None, None
     text = m.read_text(errors="replace")
-    uri = re.search(r"<([^>]+)>\s+ui:ui\s+<", text)
-    binary = re.search(r"ui:binary\s+<([^>]+)>", text)
+    from uniwidgets.core.bundle import parse_manifest
+    man = parse_manifest(text)
+    uri = next(iter(man["plugins"]), None)
+    wid = next((w for ws in man["plugins"].values() for w in ws if w in man["widgets"]), None)
+    info = man["widgets"].get(wid) or next(iter(man["widgets"].values()), {})
+    binary, help_ = info.get("binary"), info.get("help")
     if "zyngui:widget" not in text:
         rep.error("manifest: not a zyngui:widget")
     if not uri or not binary:
         rep.error("manifest: needs '<plugin> ui:ui <widget>' and ui:binary")
         return None, None
-    mod = Path(bundle) / binary.group(1)
+    mod = Path(bundle) / binary
     if not mod.exists():
-        rep.error(f"manifest: ui:binary {binary.group(1)} missing")
-    help_ = re.search(r"zyngui:help\s+<([^>]+)>", text)
-    if help_ and not (Path(bundle) / help_.group(1)).exists():
-        rep.warn(f"manifest: zyngui:help {help_.group(1)} missing")
+        rep.error(f"manifest: ui:binary {binary} missing")
+    if help_ and not (Path(bundle) / help_).exists():
+        rep.warn(f"manifest: zyngui:help {help_} missing")
     elif not help_:
         rep.warn("manifest: no zyngui:help page")
-    return uri.group(1), mod
+    return uri, mod
 
 
 def find_ttl(uri):
@@ -141,8 +144,9 @@ TOUCH_MIN = 34.0        # reference pixels: the smallest side of a control a fin
 
 
 def free_problems(rt):
-    """zw.Free panels (placed freely, so the solver can't keep them apart): overlapping children
-    (an error) and interactive ones smaller than TOUCH_MIN reference pixels (a warning)"""
+    """zw.Free panels (placed freely, so the solver can't keep them apart): overlapping interactive
+    children (an error; a backdrop under them is fine) and interactive controls smaller than
+    TOUCH_MIN reference pixels (a warning)"""
     out = []
     for f in rt.nodes:
         if f.kind != "free":
@@ -151,6 +155,8 @@ def free_problems(rt):
         for i, a in enumerate(kids):
             ax, ay, aw, ah = a.rect
             for b in kids[i + 1:]:
+                if not (any(n.interactive for n in a.walk()) and any(n.interactive for n in b.walk())):
+                    continue
                 bx, by, bw, bh = b.rect
                 if min(ax + aw, bx + bw) - max(ax, bx) > 1 and min(ay + ah, by + bh) - max(ay, by) > 1:
                     out.append((f"Free: {a!r} and {b!r} overlap", True))

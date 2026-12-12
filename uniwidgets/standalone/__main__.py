@@ -25,6 +25,7 @@ def main(argv=None):
     ap.add_argument("--midi", nargs="?", const="", metavar="PATTERNS",
                     help="link MIDI sources to the plugin: all keyboards / MIDI apps (no value), or those matching "
                          "PATTERNS (comma-separated, case-insensitive, e.g. 'kontrol,vmpk')")
+    ap.add_argument("--preset", metavar="URI", help="load this LV2 preset at the start (its ports and state)")
     ap.add_argument("--rate", type=float, help="the sample rate the widget assumes (default: jalv's, else 48000)")
     ap.add_argument("--shot", help="save a PNG of the window after --quit seconds (or 2 s) and quit")
     ap.add_argument("--quit", type=float, help="quit after this many seconds")
@@ -45,6 +46,8 @@ def main(argv=None):
                                   pw_jack=False if a.no_pw_jack else None)
         if a.rate:
             model.rate = a.rate
+        if a.preset:
+            model.load_preset(a.preset)
         report_midi(lv2, model, a.midi)
     try:
         path = a.decl or zs.find_declaration(model.uri)

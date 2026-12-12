@@ -65,7 +65,7 @@ Item {
         fontSizeMode: Text.Fit; minimumPixelSize: Math.max(6, m.th.minLabelPx)
         font.pixelSize: Math.max(m.th.minLabelPx, Math.min(height * 0.7, m.width * 0.34, 22))
         font.bold: true; font.family: m.th.fontFamily
-        color: !m.pill && m.lum > 0.55 ? "#111111" : m.th.text
+        color: !m.pill && m.lum > 0.42 ? "#111111" : m.th.text
         text: m.text
     }
     Text {
@@ -76,7 +76,7 @@ Item {
         fontSizeMode: Text.Fit; minimumPixelSize: Math.max(6, m.th.minLabelPx)
         font.pixelSize: Math.max(m.th.minLabelPx, height * 0.8)
         font.family: m.th.textFamily
-        color: m.lum > 0.55 ? "#333333" : m.th.label
+        color: m.lum > 0.42 ? "#2a2a2a" : Qt.darker(m.th.textOff, 1.3)
         text: m.sub
     }
     Touch {

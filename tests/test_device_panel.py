@@ -55,7 +55,8 @@ class Panel(zw.Widget):
                                              shape="pill"), 170, 0, 40, 100),
                        zw.Place(zw.Momentary("k1", label="D", led=lambda: self.leds["k1"], shape="pill",
                                              latch_max_ms=2500), 220, 0, 40, 100),
-                       zw.Place(zw.Momentary("b0", label=lambda: "SAVE", sub="SAVE", color="record"), 270, 0, 60, 50),
+                       zw.Place(zw.Momentary("b0", label=lambda: "SAVE", sub="SAVE", color="record", long_latch=True),
+                                270, 0, 60, 50),
                        zw.Place(zw.Led(lambda: self.leds["k1"], color="play"), 340, 0, 20, 20),
                        zw.Place(zw.Encoder("e0", label="K1", caption=lambda: "Cutoff", group="A",
                                            turns=self.turns), 170, 110, 80, 80),
@@ -141,6 +142,17 @@ def test_long_press_latches_and_a_tap_lets_go():
     rt.press(b0.id)                         # a tap lets go
     rt.release(b0.id)
     assert val(p, "b0") == 0 and not rt.states[b0.id]["latched"]
+
+
+def test_a_long_hold_is_a_plain_hold():
+    rt, host, p = make()
+    k0 = node(rt, "k0")                     # (no long_latch)
+    rt.press(k0.id)
+    host.clock.advance(3.0)
+    rt.tick()
+    assert val(p, "k0") == 90 and rt.w.latched() == []
+    rt.release(k0.id)
+    assert val(p, "k0") == 0
 
 
 def test_armed_latch_and_back():
@@ -409,3 +421,34 @@ def test_uw_check_free_rules():
     assert any(not err and "hard to touch" in m for m, err in probs)
     rt2, _, _ = make((800, 480))
     assert [m for m, err in free_problems(rt2) if err] == []
+
+
+def test_manifest_forms(tmp_path):
+    """A plugin bundle's own manifest (ui:ui in the plugin's block) as well as an extension bundle's"""
+    from uniwidgets.core.bundle import parse_manifest
+    from uniwidgets.standalone.declarations import find_declaration
+    own = textwrap.dedent('''
+        @prefix lv2: <http://lv2plug.in/ns/lv2core#> .
+        @prefix ui: <http://lv2plug.in/ns/extensions/ui#> .
+        @prefix zyngui: <http://zynthian.org/ns/lv2/zyngui#> .
+        # a comment
+        <urn:fm1player:lv2>
+            a lv2:Plugin ;
+            lv2:binary <fm1player.so> ;
+            ui:ui <http://zynthian.org/zyngui/fm1player> .
+
+        <http://zynthian.org/zyngui/fm1player>
+            a zyngui:widget ;
+            ui:binary <zynthian_widget_fm1player.py> ;
+            zyngui:help <zynthian_widget_fm1player.html> .
+        ''')
+    m = parse_manifest(own)
+    assert m["plugins"] == {"urn:fm1player:lv2": ["http://zynthian.org/zyngui/fm1player"]}
+    assert m["widgets"]["http://zynthian.org/zyngui/fm1player"]["binary"] == "zynthian_widget_fm1player.py"
+    b = tmp_path / "fm1player.lv2"
+    b.mkdir()
+    (b / "manifest.ttl").write_text(own)
+    (b / "zynthian_widget_fm1player.py").write_text("import uniwidgets as zw\n")
+    assert find_declaration("urn:fm1player:lv2", [tmp_path]) == str(b / "zynthian_widget_fm1player.py")
+    ext = parse_manifest('<urn:x> ui:ui <urn:x#zw> .\n<urn:x#zw>\n\ta zyngui:widget ;\n\tui:binary <w.py> .\n')
+    assert ext["plugins"] == {"urn:x": ["urn:x#zw"]} and ext["widgets"]["urn:x#zw"]["binary"] == "w.py"
