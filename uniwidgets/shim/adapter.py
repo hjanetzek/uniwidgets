@@ -330,7 +330,8 @@ class ControlAdapter:
         return self._b.cuia("menu", None)
 
     def __getattr__(self, name):
-        if name.startswith("__"):
+        # zw_*: optional hooks uniwidgets itself asks for (e.g. zw_send_note); not having them is normal
+        if name.startswith("__") or name.startswith("zw_"):
             raise AttributeError(name)
         if name not in _warned:
             _warned.add(name)

@@ -79,6 +79,7 @@ class TkWidgetView(QObject):
         self._port_url = QUrl()
         # First-show timing (stats "show_cold" / "show_warm"): set_processor to the next frame
         self._window = None
+        self._swap_connected = False
         self._show_t0 = None
         self._show_kind = None
         self._shown_once = set()
@@ -138,21 +139,21 @@ class TkWidgetView(QObject):
             from PySide6.QtGui import QGuiApplication
             from PySide6.QtQuick import QQuickWindow
             self._window = next((w for w in QGuiApplication.topLevelWindows() if isinstance(w, QQuickWindow)), None)
-        if self._window is not None:
-            try:
-                self._window.frameSwapped.disconnect(self._frame_swapped)
-            except Exception:
-                pass
+        # connected once per show; PySide only warns (RuntimeWarning) when disconnecting a slot that isn't
+        if self._window is not None and not self._swap_connected:
             try:
                 self._window.frameSwapped.connect(self._frame_swapped)
+                self._swap_connected = True
             except Exception:
                 pass
 
     def _frame_swapped(self):
-        try:
-            self._window.frameSwapped.disconnect(self._frame_swapped)
-        except Exception:
-            pass
+        if self._swap_connected:
+            self._swap_connected = False
+            try:
+                self._window.frameSwapped.disconnect(self._frame_swapped)
+            except Exception:
+                pass
         if self._show_t0 is not None:
             self.paint_stats.add(self._show_kind, time.perf_counter() - self._show_t0)
             self._show_t0 = None
