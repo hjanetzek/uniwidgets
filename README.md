@@ -41,6 +41,16 @@ Euclid fill and rotation).
 
 ![eDrumSynth SEQ in Qt](docs/images/edrumsynth-seq-qt.png)
 
+FM1Player (FM-1 firmware cores as an LV2 instrument), a device widget: the FM-1's panel with the
+firmware's live 240x240 screen (here CoralFlower), its keys, buttons, endless knobs and their
+captions, from the same declaration in upstream's Tk UI (left, 800x480) and the Qt UI (right, the
+enterprise theme on a Duet).
+
+<p>
+<img src="docs/images/fm1player-tk.png" width="49%" alt="FM1Player's device widget in upstream zynthian's Tk UI: the panel with the CoralFlower screen, knobs, buttons and keys">
+<img src="https://hjanetzek.github.io/zynthian-ease/assets/screens/duet/enterprise-fm1player.webp" width="49%" alt="FM1Player's device widget in zynthian's Qt UI, enterprise theme, on a Duet: the same panel with a chord held">
+</p>
+
 MIDI learn and the controller options from the widget header (LEARN / OPT next to Z), in Qt.
 
 ![KR-106 learn and options](docs/images/kr106-learn-options-qt.png)
