@@ -153,18 +153,50 @@ class View:
 
     def fit(self, text, px, width, bold=False, minimum=7):
         """A font that fits text into width (QML's HorizontalFit)"""
+        return self._fit(text, px, width, bold, minimum)[0]
+
+    def _fit(self, text, px, width, bold=False, minimum=7):
+        """(font, px): fit's font and its pixel size"""
         f = self.font(px, bold)
         try:
             w = f.measure(text)
         except Exception:
-            return f
+            return f, px
         if w > width > 0:
             px = max(minimum, px * width / w)
             f = self.font(px, bold)
             while px > minimum and f.measure(text) > width:
                 px -= 1
                 f = self.font(px, bold)
-        return f
+        return f, px
+
+    def fit_text(self, text, px, width, height=None, bold=False, minimum=6):
+        """(text, font) that fit width (QML's Text.Fit): one line shrunk, or two lines at the space
+        nearest the middle when that is larger (height permitting); still too wide at the minimum:
+        elided at the right (Qt's ElideRight; Tk doesn't clip canvas text)"""
+        text = text or ""
+        f, fpx = self._fit(text, px, width, bold, minimum)
+        best = (text, f, fpx)
+        words = text.split(" ")
+        if len(words) > 1 and height:
+            k = min(range(1, len(words)), key=lambda i: abs(len(" ".join(words[:i])) - len(" ".join(words[i:]))))
+            lines = [" ".join(words[:k]), " ".join(words[k:])]
+            try:
+                longest = max(lines, key=lambda t: self.font(px, bold).measure(t))
+                f2, px2 = self._fit(longest, min(px, height / 2.5), width, bold, minimum)
+                if px2 > fpx + 0.5:
+                    best = ("\n".join(lines), f2, px2)
+            except Exception:
+                pass
+        text, f = best[0], best[1]
+        try:
+            if width > 0 and "\n" not in text and f.measure(text) > width:
+                while len(text) > 1 and f.measure(text + "\u2026") > width:
+                    text = text[:-1]
+                text = text.rstrip() + "\u2026"
+        except Exception:
+            pass
+        return text, f
 
     def _new(self, kind, *args, **kw):
         self.creates += 1
@@ -172,9 +204,10 @@ class View:
 
     def _text(self, rect, text, color, px, bold=False, anchor="center"):
         x, y, w, h = rect
-        f = self.fit(text, px, w - 4, bold)
+        text, f = self.fit_text(text, px, w - 4, h, bold)
         ax = {"center": x + w / 2, "w": x + 2, "e": x + w - 2}[anchor]
-        return self._new("text", ax, y + h / 2, text=text, fill=color, font=f, anchor=anchor)
+        return self._new("text", ax, y + h / 2, text=text, fill=color, font=f, anchor=anchor,
+                         justify={"center": "center", "w": "left", "e": "right"}[anchor])
 
     # build
 
@@ -286,10 +319,11 @@ class View:
         t = self._text(rect, text, self.c("text_off"), px)
         return [r, t]
 
-    def _style_button(self, ids, on, accent, dimmed=False, down=False):
+    def _style_button(self, ids, on, accent, dimmed=False, down=False, off=None):
         r, t = ids
         a = self.c(accent)
-        off = self.c("text_off") if T.off_neutral(accent) else a   # state roles: neutral while off
+        if off is None:
+            off = self.c("text_off") if T.off_neutral(accent) else a   # state roles: neutral while off
         fill = a if on else (T.blend(self.c("button"), "#000000", 0.25) if down else self.c("button"))
         self.cv.itemconfigure(r, fill=fill, outline=a if on else (off if not dimmed else self.c("panel_line")),
                               width=2 if on else 1)
@@ -403,7 +437,10 @@ class View:
         return {"frame": self._frame(n), "b": self._button(L.toggle_geom(n.rect), rt.label(n))}
 
     def _up_toggle(self, rt, n, st, it):
-        self._style_button(it["b"], st.get("on"), self.accent(rt, n), dimmed=not st.get("avail", True))
+        # (off: outlined in the toggle's own accent, else neutral text, as the Qt backend's offColor)
+        own = n.props.get("accent")
+        self._style_button(it["b"], st.get("on"), self.accent(rt, n), dimmed=not st.get("avail", True),
+                           off=None if own else self.c("text"))
         self.cv.itemconfigure(it["frame"], outline=self.c("frame_active") if st.get("sel") else "")
 
     def _mk_stepper(self, rt, n):
@@ -535,8 +572,9 @@ class View:
             self.cv.itemconfigure(it["sub"], text=st.get("sub", ""),
                                   fill="#2a2a2a" if T.luma(cap) > 0.42 else T.blend(self.c("text_off"), "#000000", 0.25))
         self.cv.itemconfigure(it["glow"], outline=T.blend(self.c("background"), light, 0.5) if st.get("glow") else "")
-        f = self.fit(st.get("text", ""), max(7, min(n.rect[3] * 0.3, 22)), n.rect[2] - 4, True)
-        self.cv.itemconfigure(it["t"], text=st.get("text", ""), fill=tc, font=f)
+        th = n.rect[3] * (0.5 if p["shape"] == "pill" else 0.62 if p["sub"] else 1.0)
+        text, f = self.fit_text(st.get("text", ""), max(7, min(n.rect[3] * 0.3, 22)), n.rect[2] - 4, th, True)
+        self.cv.itemconfigure(it["t"], text=text, fill=tc, font=f)
         self.updates += 3
 
     def _mk_led(self, rt, n):
