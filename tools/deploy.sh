@@ -14,7 +14,8 @@ Usage: deploy.sh [-H HOST] [-u USER] [-P PORT] [-V] [-Z] [-x] [-n] [-k] [-- CONV
 tools/deploy.env (not in git; copy tools/deploy.env.example) sets the default target: UW_HOST,
 UW_USER, UW_PORT and UW_LAYOUT (auto, the default: detected on the device; xdg; zynthianos).
 Options override it.
-  -x               remove it all again: the bundles it wrote, the settings, the copy
+  -x               remove it all again: the bundles it wrote, the settings, the copy (and puts
+                   back the packaged bundles it moved aside, see below)
   -n               no RESTART_UI afterwards
   -k               keep the widget bundles already there (only update the library)
 
@@ -38,7 +39,10 @@ On the device, as the user zynthian runs as (no sudo; root on ZynthianOS):
   3. sets ZYNTHIAN_QT_WIDGET_SHIM (the Qt UI'"'"'s hook) and PYTHONPATH (uniwidgets for the
      declarations in the Tk UI) in CFG (marked lines, replaced on every run); on ZynthianOS also
      uniwidgets.pth in the Python (venv) site-packages, for launchers that skip CFG;
-  4. restarts zynthian (CUIA RESTART_UI over OSC; it re-reads that file) and waits for it.
+  4. moves bundles of an installed uniwidgets package (/usr/lib/lv2) that the deployed ones replace
+     to /var/lib/uniwidgets-deploy/shadowed, with passwordless sudo (the VM of qt_vm.sh); else
+     a warning (the same widget twice: lilv drops both);
+  5. restarts zynthian (CUIA RESTART_UI over OSC; it re-reads that file) and waits for it.
 The Qt UI on the device needs a zynthian-ui with the hook (github.com/hjanetzek/zynthian-ui, main);
 without it the setting does nothing. The Tk UI needs nothing
 else: a declaration is a normal zyngui:widget module.
@@ -114,6 +118,37 @@ if [ -s "$dest/installed-bundles.txt" ]; then
 	[ -z "$stamp" ] || touch "$stamp"
 fi'
 
+# On the device: bundles of a uniwidgets package (/usr/lib/lv2, /usr/local/lib/lv2) with the name of
+# one this script wrote declare the same UI twice: lilv drops both ("Corrupt UI"), the plugin has
+# no widget. With passwordless sudo (the VM of qt_vm.sh) they are moved to $shadow (back with -x;
+# a package upgrade brings them back: deploy again); else a warning.
+shadow=/var/lib/uniwidgets-deploy/shadowed
+shadow_bundles='
+dups=
+for b in $(cat installed-bundles.txt); do
+	n=${b##*/}
+	for s in /usr/lib/lv2 /usr/local/lib/lv2; do
+		[ "$s/$n" != "$b" ] && [ -d "$s/$n" ] && dups="$dups $s/$n"
+	done
+done
+if [ -n "$dups" ]; then
+	if sudo -n true 2>/dev/null; then
+		for s in $dups; do
+			t='"$shadow"'$s; sudo rm -rf "$t"; sudo mkdir -p "${t%/*}"; sudo mv "$s" "$t"
+		done
+		echo "moved the packaged bundles the deployed ones replace to '"$shadow"' (-x puts them back):$dups"
+	else
+		echo "warning: packaged bundles with the names of deployed ones (no widget for these plugins: lilv drops both):$dups"
+		echo "  remove them (sudo), or uninstall the uniwidgets package"
+	fi
+fi'
+unshadow_bundles='
+if [ -d '"$shadow"' ] && sudo -n true 2>/dev/null; then
+	for t in $(find '"$shadow"' -mindepth 3 -maxdepth 5 -type d -name "*-zyngui.lv2"); do
+		s=${t#'"$shadow"'}; [ -e "$s" ] && sudo rm -rf "$t" || { sudo mv "$t" "$s" && echo "put back $s"; }
+	done
+fi'
+
 # Restart zynthian: RESTART_UI over OSC, then wait for a new process (zynthian-ui'"'"'s launcher
 # starts it again inside the running session)
 restart_ui='
@@ -130,6 +165,7 @@ else echo "zynthian did not restart (busy?): send RESTART_UI again or restart th
 if [ $remove = 1 ]; then
 	dev "set -eu; $layout
 $remove_bundles
+$unshadow_bundles
 [ -f \"\$cfg\" ] && sed -i '$cfgclean' \"\$cfg\" && echo \"settings removed from \$cfg\"
 [ -f \"\$cfg\" ] && [ ! -s \"\$cfg\" ] && rm -f \"\$cfg\" && echo \"removed the empty \$cfg\"
 [ -n \"\$pth\" ] && [ -f \"\$pth\" ] && rm -f \"\$pth\" && echo \"removed \$pth\"
@@ -168,6 +204,7 @@ if [ $keep = 0 ]; then
 	echo \"converter: \$(grep -c '^wrote' convert.log) bundles in \$out, \$(grep -c '^skipped' convert.log) skipped:\"
 	grep '^skipped' convert.log | sed 's/^/  /' || true
 	[ -z \"\$stamp\" ] || ! grep -q '^wrote' convert.log || touch \"\$stamp\"
+	$shadow_bundles
 fi
 mkdir -p \"\$(dirname \"\$cfg\")\"; touch \"\$cfg\"
 sed -i '$cfgclean' \"\$cfg\"
