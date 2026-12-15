@@ -289,6 +289,17 @@ class TkWidgetView(QObject):
     def hideOnSelect(self):
         return self._active and (self._port is not None or self.host.hide_on_select_mode())
 
+    @Property(bool, notify=stateChanged)
+    def sidebar(self):
+        """False: the widget asks for no controller column (a declaration's sidebar, a manual
+        port model's sidebar, a Tk widget's SIDEBAR); ChainControl hides it while shown"""
+        if not self._active:
+            return True
+        if self._port is not None:
+            decl = getattr(self._port, "decl", None)
+            return bool(getattr(decl if decl is not None else self._port, "sidebar", True))
+        return self.host.sidebar()
+
     @Property(QObject, notify=portChanged)
     def port(self):
         """The manual port's model (null: the Tk widget on the shim)"""

@@ -246,3 +246,30 @@ def test_area_bars_and_the_hosts_view_switch(app, tmp_path):
     assert state()[2:] == (False, False)
     v.close()
     assert isinstance(host, QQuickItem)
+
+
+def test_view_passes_the_sidebar_option(app, tmp_path):
+    """The view's sidebar (ChainControl hides its controller column for False): a declaration's
+    sidebar, a Tk widget's SIDEBAR; True while nothing is shown"""
+    from PySide6.QtCore import QObject
+    from uniwidgets.shim.qt import view as V
+    path, p = mini(tmp_path)
+
+    class CC(QObject):
+        selectMode = False
+        ui = None
+        shown = True
+        chain_manager = type("CM", (), {"processors": {p.id: p}})()
+    tv = V.TkWidgetView(CC())
+    tv.backend = T.Backend(p)
+    tv.control = adapter.ControlAdapter(tv.backend)
+    assert tv.sidebar
+    assert tv.set_processor(p) and tv.port is not None
+    assert tv.sidebar                       # the default
+    tv.port.decl.sidebar = False
+    try:
+        assert not tv.sidebar
+    finally:
+        del tv.port.decl.sidebar
+    tv.hide()
+    assert tv.sidebar

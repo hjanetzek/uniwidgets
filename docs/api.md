@@ -1,4 +1,4 @@
-# uniwidgets API (0.6, `API = (0, 6)`)
+# uniwidgets API (0.7, `API = (0, 7)`)
 
 A declaration is one Python file in a `zyngui:widget` bundle. It runs as a Tk widget in zynthian's
 Tk UI and is drawn natively (QML) by the Qt UI. Until the API is frozen (after the design's phase
@@ -7,7 +7,8 @@ and a minor up to its own. 0.2 added the semantic colour roles (Roles below): a 
 uses them states `API = (0, 2)`. 0.3 added `zw.ModelWidget` (below), 0.4 the per-instance
 `self.sample_rate()` / `self.plugin_file()`, 0.5 `zw.Fader(..., marks=)` (scale-point marks, below), 0.6 the
 device panel nodes (`zw.Free` / `zw.Place`, `zw.Momentary`, `zw.Led`, `zw.Encoder`, `zw.Image`), the latches and
-`self.plugin_pid()` (below).
+`self.plugin_pid()` (below), 0.7 the class attribute `sidebar` (no controller column). `sidebar` is only a
+wish older libraries and zynthians ignore: a declaration may set it without stating `API = (0, 7)`.
 Outside zynthian a declaration runs on `uniwidgets.standalone` against a parameter model:
 [standalone.md](standalone.md). The library is imported as `zw` by convention (from its
 former name, zynwidgets).
@@ -48,6 +49,7 @@ zynthian_widget_mysynth = zw.export(MySynth)
 | `margin` | pixels around the tree at the reference size (default 4) |
 | `optional`, `left_out` | for uw-check: symbols that may be missing; input ports not shown (glob patterns) |
 | `hide_on_select`, `multi_instance` | as zynthian's widgets (default True, True: one instance per processor) |
+| `sidebar` | API 0.7: `False` asks zynthian's control screen to hide its controller column (the four controllers at the right) while the widget is shown, so the widget gets the full width; the knobs keep their controllers, `TOGGLE_SIDEBAR` still shows the column until the widget is left. Default True. Tk: the class's `SIDEBAR`; Qt: the shim view's `sidebar`. A zynthian without the option keeps the column (no error) |
 | `cuia_<name>(self, params)`, `switch(self, i, t)` | handle a CUIA / switch yourself (return True) |
 
 In the class: `self.value(sym, default)`, `self.values(*syms)`, `self.zctrl(sym)`, `self.set(sym, v)`,

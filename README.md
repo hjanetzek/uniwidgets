@@ -60,7 +60,7 @@ Tk look, ports and declarations follow the theme.
 
 ![Eka Q-4: shim and port](docs/images/eka_q4-800x480-enterprise-shim-port.png)
 
-State: API `(0, 6)` (0.x until it is frozen), a separate package; it may move into
+State: API `(0, 7)` (0.x until it is frozen), a separate package; it may move into
 zynthian-ui later. GPL-3.0-or-later.
 
 ## Layout
@@ -89,6 +89,9 @@ See [docs/api.md](docs/api.md) and the examples. In short: derive `zw.Widget`, r
 `Row`/`Column`/`Section` and components from `build()`, bind them by symbol (`zw.auto(sym)` picks
 the component), export with `zynthian_widget_<name> = zw.export(Class)`, ship it as a
 `zyngui:widget` bundle (`manifest.ttl` with `ui:binary`, `zyngui:apiVersion 1`, `zyngui:help`).
+A panel that wants the whole width sets `sidebar = False` in the class: zynthian's control screen
+then hides its controller column while the widget is shown (the knobs still turn the
+controllers; a zynthian without the option keeps the column).
 Check it: `tools/uw-check BUNDLE --ttl PLUGIN.ttl --shots DIR` (images of both backends).
 
 ## How it plugs into zynthian

@@ -7,6 +7,9 @@ from uniwidgets.shim import tk as tkinter
 
 class zynthian_widget_base(tkinter.Frame):
 
+    # False: no controller column while shown (zynthian-ui's SIDEBAR)
+    SIDEBAR = True
+
     def __init__(self, parent):
         from uniwidgets.shim import loader
         super().__init__(parent.main_frame, bg=loader.gui_config().color_bg)

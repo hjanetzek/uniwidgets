@@ -5,7 +5,7 @@ the host UI's backend creates; the widget's methods below forward to it."""
 
 import sys
 
-API = (0, 6)        # the declaration API this library implements: (major, minor); 0.x until it is frozen
+API = (0, 7)        # the declaration API this library implements: (major, minor); 0.x until it is frozen
 
 
 class state:
@@ -116,6 +116,9 @@ class Widget:
     monitor_hz = 10
     multi_instance = True
     hide_on_select = True
+    # False (API 0.7): zynthian's control screen hides its controller column while the widget is
+    # shown, the widget gets the full width (zynthian's SIDEBAR; older zynthian keeps the column)
+    sidebar = True
     margin = 4
 
     def build(self):

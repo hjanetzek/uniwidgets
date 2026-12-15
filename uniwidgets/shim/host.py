@@ -283,6 +283,10 @@ class WidgetHost:
         f = getattr(self.current, "hide_on_select_mode", None)
         return True if f is None else bool(self.call(f))
 
+    def sidebar(self):
+        """The widget's SIDEBAR (zynthian_widget_base: True; False: no controller column)"""
+        return self.current is None or bool(getattr(self.current, "SIDEBAR", True))
+
     # The display list: (canvas or frame, absolute x, y) in stacking order
 
     def surfaces(self):

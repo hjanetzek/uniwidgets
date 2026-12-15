@@ -117,3 +117,21 @@ def test_off_main_thread_canvas_work_is_deferred(mini):
     assert {th for _, th in calls} == {"MainThread"}
     cut = next(n for n in w.rt.nodes if n.props.get("sym") == "cut")
     assert w.rt.states[cut.id]["f"] == pytest.approx(q.controllers_dict["cut"].value)
+
+
+def test_sidebar_option_becomes_zynthians_attribute(tmp_path):
+    """sidebar=False on the declaration: the Tk class's SIDEBAR (zynthian_gui_control hides its
+    controller column); default True. The shim's host reads it for Tk widgets in the Qt UI."""
+    path = tmp_path / "zynthian_widget_mini.py"
+    path.write_text(DECL.replace("tab = zw.state(0)", "tab = zw.state(0)\n    sidebar = False"))
+    with T.tk_standin():
+        p = T.processor_from_ports("Mini", [("cut", 0, 1, 0.5), ("res", 0, 1, 0.1), ("amp", 0, 1, 0.3)],
+                                   monitors={"out": -12.0})
+        h, backend = T.make_host(p, (590, 440))
+        assert h.show_widget(p, str(path)), h.error
+        assert h.current.SIDEBAR is False and h.sidebar() is False
+
+
+def test_sidebar_default(mini):
+    h, backend, p = mini
+    assert h.current.SIDEBAR is True and h.sidebar() is True

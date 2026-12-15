@@ -926,6 +926,10 @@ def make_class(decl):
         def hide_on_select_mode(self):
             return bool(decl.hide_on_select)
 
+        # zynthian_gui_control: False hides the controller column while shown (older zynthian
+        # ignores it)
+        SIDEBAR = bool(getattr(decl, "sidebar", True))
+
         def destroy(self):
             try:
                 self.rt.release_all()
