@@ -194,43 +194,53 @@ Widgets can be written and tried on a desktop before going near a zynthian:
 
 ## Try zynthian's Qt UI in a VM
 
-`tools/vm/qt_vm.sh` runs the zynthian Qt image (x86_64, zynthian with the Qt Quick UI) in
-QEMU/KVM on a Linux desktop, in a window at the V5's 800x480. Needs: QEMU with OpenGL
-(virtio-vga-gl; on Arch `qemu-full`, on Debian/Ubuntu `qemu-system-x86 qemu-system-gui`), OVMF
-(`edk2-ovmf` / `ovmf`), `zstd`, `curl`, an SSH key in `~/.ssh`, `/dev/kvm`, a GPU with a DRM
-render node (`/dev/dri/renderD*`: the guest renders through it) and about 8 GB of disk.
+`tools/vm/qt_vm.sh` runs zynthian's QEMU image (Arch Linux x86_64 with zynthian's Qt Quick UI
+in a kiosk, PipeWire, webconf; [about the image](https://github.com/hjanetzek/arch-builds/blob/main/docs/qemu-image.md),
+rebuilt weekly and after zynthian-ui releases) in QEMU/KVM on a Linux desktop, in a window at
+the V5's 800x480. Needs: QEMU 5.1+ with OpenGL (virtio-vga-gl) and `qemu-img` (on Arch
+`qemu-desktop`, on Debian/Ubuntu `qemu-system-x86 qemu-system-gui qemu-system-modules-opengl
+qemu-utils`), OVMF (`edk2-ovmf` / `ovmf`), `curl`, an SSH key in `~/.ssh`, `/dev/kvm`, a GPU with a
+DRM render node (`/dev/dri/renderD*`: the guest renders through it) and about 5 GB of disk.
 
 Both VM scripts keep their VM in a directory under `ZYN_VM_BASE` (the directory for VM disks,
 default `~/.cache`): `uniwidgets-vm` and `uniwidgets-tk-vm`; `-d DIR` (or `UW_VM_DIR`,
 `UW_TK_VM_DIR`) picks another one.
 
 ```
-tools/vm/qt_vm.sh start            # first time: downloads the image (~1 GB) to $ZYN_VM_BASE/uniwidgets-vm
+tools/vm/qt_vm.sh start            # first time: downloads the image (1.7 GB) to $ZYN_VM_BASE/uniwidgets-vm
 tools/vm/qt_vm.sh -R 1024x600 start   # another screen size
 tools/vm/qt_vm.sh status           # ports; ssh [CMD], shot [FILE], upgrade, stop
 ```
 
-The first start sets the VM up for SSH key login (the image's login is `user`, password
-`147147`) and prints how to connect: `ssh -p 2222 user@127.0.0.1`, OSC on udp 1370, the UI's
-websocket on 8370 (ports with `-p`: SSH 2222, the others shifted alike). `-H` runs it without a
-window, `-r` starts from a fresh disk, `-i FILE` uses a downloaded image. `upgrade` updates the
-packages from the image's repository (`upgrade -t`: the zynthian-ui-testing package, the newest UI).
+The download is checked against its `.sha256` and stays as it is: the VM runs on an overlay
+(`-r` starts a fresh one, `-r -n` downloads a newer image first, `-i FILE` uses a downloaded
+`.qcow2`). The first start logs in with the image's password (user `user`, password
+`raspberry`), installs your SSH key, passwordless sudo for `user` and python-evdev (for
+`mtouch.py`, below), then prints how to connect: `ssh -p 2222 user@127.0.0.1`, webconf on
+http://127.0.0.1:8080, OSC on udp 1370 (ports with `-p`: SSH 2222, the others shifted alike).
+The UI's websocket listens inside the VM only; from the host it goes through webconf's bridge,
+`ws://127.0.0.1:8080/zynws`. `-H` runs it without a window. `upgrade` runs `pacman -Syu` (Arch
+and the zynthian packages). zynthian's factory content packs (about 2 GB, the SFZ chains of some
+factory snapshots) are not in the image: `tools/vm/qt_vm.sh ssh sudo zynthian-factory-content`.
 
-Then put uniwidgets into it and open a widget:
+The image has a uniwidgets package already. Put your checkout into it and open a widget:
 
 ```
 tools/deploy.sh -V                 # the library, declarations and widget bundles; restarts the UI
 ```
 
-In the UI add a chain: Instrument > Ultramaster KR-106. Its control screen shows the KR-106
-declaration, drawn in QML. Shell, logs and a screenshot: `tools/vm/qt_vm.sh ssh`,
+(The package's own declaration bundles in `/usr/lib/lv2` are moved aside meanwhile, the same
+widget twice would leave none; `tools/deploy.sh -V -x` puts them back.) In the UI add a chain:
+Instrument > Ultramaster KR-106. The image enables only a few engines: in the engine list a bold
+push (long press) shows all of them, a push enables one, BACK returns. Its control screen shows
+the KR-106 declaration, drawn in QML. Shell, logs and a screenshot: `tools/vm/qt_vm.sh ssh`,
 `tools/vm/qt_vm.sh shot kr106.png`.
 
 ### Touch and multitouch in a VM
 
 QEMU's mouse is one pointer, and cage / wlroots have no virtual touch protocol. `tools/vm/mtouch.py`
-makes a multitouch touchscreen inside the guest (uinput, python-evdev: `apk add py3-evdev` /
-`apt install python3-evdev`); libinput takes it for a real one, so touches go through the
+makes a multitouch touchscreen inside the guest (uinput, python-evdev: installed by `qt_vm.sh`;
+elsewhere `pacman -S python-evdev` / `apt install python3-evdev`); libinput takes it for a real one, so touches go through the
 compositor as on a device. It runs a list of finger commands: `down:F,X,Y`, `move:F,X,Y[,MS[,N]]`,
 `up:F`, `tap:F,X,Y[,MS]`, `drag:F,X0,Y0,X1,Y1[,MS]`, `sleep:MS` (F: finger 0..9, screen pixels,
 `-W`/`-H` the screen size, default 800x480; `-h` for more):
@@ -286,7 +296,9 @@ it; `-Z` ignores it.
 Copies the library, the declarations and the widget sources to the device, runs the converter
 there (the declarations instead of the third-party widgets they replace, the bundles listed for
 `-x`), sets `ZYNTHIAN_QT_WIDGET_SHIM` and `PYTHONPATH` in zynthian's custom config and restarts
-zynthian (RESTART_UI). No sudo. The layout is detected on the device: ZynthianOS when
+zynthian (RESTART_UI). No sudo, except for the bundles of an installed uniwidgets package that
+the deployed ones replace: with passwordless sudo (the VM of `qt_vm.sh`) they go to
+`/var/lib/uniwidgets-deploy/shadowed` until `-x`, else a warning. The layout is detected on the device: ZynthianOS when
 `$ZYNTHIAN_CONFIG_DIR` (default `/zynthian/config`) holds `zynthian_envars.sh` (sourced, for
 `ZYNTHIAN_PLUGINS_DIR` and `LV2_PATH`), else XDG paths in the home directory (the zynthian Qt
 image, desktops):
