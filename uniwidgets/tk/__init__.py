@@ -223,7 +223,15 @@ class View:
             if d is None:
                 d = self.diffs[i] = CanvasDiff(self.cv, self.colors, {"font": self.family, "text_font": self.family},
                                                tag=self.TAG)
+            created = d.creates
             d.apply(items, n.rect[0], n.rect[1])
+            z = self.items.get(i, {}).get("z")
+            if z is not None and d.creates != created:
+                # (a Canvas node's items at its place in the build order, not on top of the nodes after it)
+                below = z
+                for iid in d.ids:
+                    self.cv.tag_raise(iid, below)
+                    below = iid
             for hid in self.items.get(i, {}).get("handles", []):
                 for iid in hid:
                     self.cv.tag_raise(iid)
@@ -571,6 +579,10 @@ class View:
         self.cv.itemconfigure(it["frame"], outline=self.c("frame_active") if st.get("sel") else "")
         self.updates += 4
 
+    def _mk_canvas(self, rt, n):
+        # a hidden marker: the drawing callback's items are stacked right above it (draw)
+        return {"z": self._new("rectangle", 0, 0, 0, 0, outline="", fill="", state="hidden")}
+
     def _mk_image(self, rt, n):
         x, y, w, h = n.rect
         self._new("rectangle", x, y, x + w, y + h, fill=self.c(n.props["bg"]), outline="")
@@ -759,10 +771,14 @@ def put_rgb(photo, data, w, h):
     if callable(f):
         f(data, w, h)
         return
-    import base64
     ppm = b"P6 %d %d 255\n" % (w, h) + bytes(data)
     photo.configure(width=w, height=h)
-    photo.configure(data=base64.b64encode(ppm), format="PPM")
+    try:
+        # (binary data: Tk 8.6 doesn't recognize base64 PPM data, as bytes or as a string)
+        photo.configure(data=ppm, format="PPM")
+    except Exception:
+        import base64
+        photo.configure(data=base64.b64encode(ppm).decode("ascii"), format="PPM")
 
 
 def _zoom(cv, src, k, dst=None):
