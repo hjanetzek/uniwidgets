@@ -1,4 +1,4 @@
-# uniwidgets API (0.7, `API = (0, 7)`)
+# uniwidgets API (0.8, `API = (0, 8)`)
 
 A declaration is one Python file in a `zyngui:widget` bundle. It runs as a Tk widget in zynthian's
 Tk UI and is drawn natively (QML) by the Qt UI. Until the API is frozen (after the design's phase
@@ -9,6 +9,9 @@ uses them states `API = (0, 2)`. 0.3 added `zw.ModelWidget` (below), 0.4 the per
 device panel nodes (`zw.Free` / `zw.Place`, `zw.Momentary`, `zw.Led`, `zw.Encoder`, `zw.Image`), the latches and
 `self.plugin_pid()` (below), 0.7 the class attribute `sidebar` (no controller column). `sidebar` is only a
 wish older libraries and zynthians ignore: a declaration may set it without stating `API = (0, 7)`.
+0.8 added what a widget needs for data that isn't in LV2 ports (a plugin's shared memory): the
+`tick` hook, `self.invalidate()` / `zw.Canvas(gen=)`, virtual controllers (`zw.Virtual`), coordinate
+touches (`on_touch=`), `zw.DisplayList` and the drawing additions ([API 0.8](#data-sources-api-08) below).
 Outside zynthian a declaration runs on `uniwidgets.standalone` against a parameter model:
 [standalone.md](standalone.md). The library is imported as `zw` by convention (from its
 former name, zynwidgets).
@@ -51,6 +54,7 @@ zynthian_widget_mysynth = zw.export(MySynth)
 | `hide_on_select`, `multi_instance` | as zynthian's widgets (default True, True: one instance per processor) |
 | `sidebar` | API 0.7: `False` asks zynthian's control screen to hide its controller column (the four controllers at the right) while the widget is shown, so the widget gets the full width; the knobs keep their controllers, `TOGGLE_SIDEBAR` still shows the column until the widget is left. Default True. Tk: the class's `SIDEBAR`; Qt: the shim view's `sidebar`. A zynthian without the option keeps the column (no error) |
 | `cuia_<name>(self, params)`, `switch(self, i, t)` | handle a CUIA / switch yourself (return True) |
+| `tick(self, now)`, `tick_hz` | API 0.8: called on every runtime tick (at most `tick_hz` times a second; None: every tick), below |
 
 In the class: `self.value(sym, default)`, `self.values(*syms)`, `self.zctrl(sym)`, `self.set(sym, v)`,
 `self.monitor(sym, default)`, `self.note(note, vel)`, `self.pulse(sym)`, `self.now()`, `self.collapse()`,
@@ -136,7 +140,8 @@ are reference pixels. The core solves the rectangles; both backends draw at the 
 | `Meter(monitor, lo=-60, hi=0, label=None)` | a level from an output port |
 | `XY(xsym, ysym, label=None)` | a 2D pad on two controllers |
 | `Plot(x=Axis, y=Axis, draw=None, handles=[], fps=15)` | a curve area: axes in plugin units (`zw.Axis(lo, hi, grid=n or [values])`, `zw.LogAxis(lo, hi)`), grid lines, `zw.Handle(x=sym, y=sym, color, label, on_tap, on_double)` |
-| `Canvas(draw, fps=15)` | a free drawing area |
+| `Canvas(draw, fps=15, gen=None, on_touch=None)` | a free drawing area; API 0.8: `gen`, `on_touch` (below) |
+| `DisplayList(source, fps=30, palette=None, on_touch=None, fit="stretch", bg="panel", glyphs=False, long_ms=500)` | API 0.8: an "ED" display list (Anton's Lua widgets), below |
 | `Free(ref_w, ref_h, *Place(child, x, y, w, h))` | children placed freely (API 0.6), below |
 | `Image(source, fps=30, smooth=None, snap=0.08, label=None, bg="background")` | a buffer image, below |
 | `Momentary(sym, label=None, sub=None, value=1, led=None, held=None, color="active", shape="rect", latch=True, long_latch=False, min_hold_ms=30, latch_max_ms=None, long_ms=450, face="button")` | a momentary key or button, below |
@@ -245,6 +250,138 @@ lights) rather than a parameter page:
 
 All sources (`led`, `held`, `turns`, `Led`'s) are read every tick and with each image poll, so lights
 follow the image's rate. A source is a monitor symbol, a callable or a constant (as `Steps`').
+
+## Data sources (API 0.8)
+
+For a widget whose data isn't in LV2 ports: a plugin that publishes its state in shared memory
+and takes commands back (Anton's controls, pages and Lua widgets). A declaration using any of
+this states `API = (0, 8)`.
+
+```python
+import uniwidgets as zw
+
+API = (0, 8)
+
+class Shm(zw.Widget):
+    tick_hz = 30                                # (None: every runtime tick)
+
+    def __init__(self):
+        self.src = MySource()                   # the declaration's own reader
+        self.gen = -1
+
+    def tick(self, now):                        # the UI thread, every tick while the host ticks it
+        if self.src.generation() == self.gen:   # cheap when idle: one word read
+            return
+        self.gen = self.src.generation()
+        page = self.src.page()
+        self.set_virtuals([zw.Virtual(c.key, value=c.value, lo=c.lo, hi=c.hi, label=c.name,
+                                      labels=c.options or None, text=c.format,
+                                      on_set=lambda v, c=c: self.src.command(c.key, v))
+                           for c in page.controls])
+        for c in page.values():                 # values only: no rebuild
+            self.virtual(c.key).update(value=c.value)
+        self.invalidate("scope")
+
+    def build(self):
+        return zw.Row(zw.Section("PAGE", *(zw.auto(k) for k in self.virtuals)),
+                      zw.Canvas(self.draw_scope, key="scope"),
+                      zw.DisplayList(self.src.widget_frame, on_touch=self.src.touch))
+```
+
+**The tick hook.** `tick(self, now)` on the declaration is called at the start of every runtime
+tick, before the runtime looks for changed values, so what it changes (virtual values, a new
+set, invalidations, state fields) shows in the same tick. `now` is the host's clock (seconds,
+monotonic; the tests' fake clock). `tick_hz` limits it to that many calls a second. Rates: the Tk
+UI ticks on zynthian's `refresh_gui` (about 32 ms), the Qt UI on the control screen's 50 ms tick,
+`uniwidgets.standalone` on its controller's `refresh()` (50 ms). Both UIs tick a widget only while
+it is shown: no calls while hidden. Threading: the UI thread (Tk: under the widget's lock, as
+every runtime call), so the hook may call anything of the widget; keep it short (it delays the
+tick), do blocking reads elsewhere. A widget without `tick` costs nothing.
+
+**Data-driven redraws.** A `Canvas`, `Plot` or `DisplayList` is redrawn when what its `draw`
+read changed (values, monitors) or the size, and since 0.8 also:
+- `zw.Canvas(draw, gen=callable)`: `gen()` (any comparable value, e.g. a shared memory
+  generation word) is read every tick; the canvas is redrawn when it moved, not per tick;
+- `self.invalidate(target=None)`: a node of the current tree, a node key (`key=`), or None
+  (every drawn node) is redrawn at its next tick.
+
+Both keep the node's `fps`: a change sooner than `1/fps` after the last drawing is drawn at a
+later tick (since 0.8 also for value changes, which before were dropped).
+
+**Virtual controllers.** `zw.Virtual(key, value=None, lo=None, hi=None, label=None, short=None,
+labels=None, ticks=None, integer=False, toggle=False, log=False, step=None, default=None, unit=None,
+text=None, on_set=None, get=None)` is a controller the declaration owns. `self.set_virtuals(list
+or {key: Virtual})` makes the set the widget's: their keys bind like port symbols (`zw.auto(key)`,
+`zw.Fader(key)`, `zw.Selector(key)`, `zw.Stepper(key)`, `zw.Toggle`, `zw.Knob`, `zw.Value`,
+`zw.Encoder`, `zw.Momentary`, `self.value(key)`, `@zw.on_set(key)`, `@zw.on_change(key)`; a key that
+is also a port's symbol hides the port). `self.virtual(key)`, `self.virtuals` read the set.
+- Range and kind: `lo`..`hi` (default 0..1); `labels` make an enumeration (values `ticks`, else
+  0..n-1, or spread over `lo`..`hi` when given), two labels a toggle (`zw.auto` then picks a
+  toggle for off/on, else segments, a stepped fader for more than four); `integer`, `toggle`,
+  `log` as the LV2 port properties; `step` a knob's increment (default zynthian's rule by the
+  range); `text(value) -> str` the value's text (a firmware's formatter), else the label or the
+  number, then `unit`.
+- A user change (a touch, a knob through the encoder group, a stepper, a selector) calls
+  `on_set(value)` with the clamped value (and the declaration's `@zw.on_set(key)` handlers first,
+  as for ports); the value is kept (shown at once) until the source says otherwise.
+- From the source: `v.update(value=x)` stores without `on_set` and the bound nodes refresh at the
+  next tick (cheap); `get=callable` reads the value every tick instead. `v.update(label=..., lo=,
+  hi=, labels=, ...)` (anything but the value) bumps `v.gen`: the runtime rebuilds the tree and
+  rebinds the knobs (the names zynthian's knobs show).
+- Dynamic pages: call `set_virtuals` with the page's controls when the page changes (e.g. when
+  the source's layout generation moves): a different set rebuilds the tree, the same objects
+  again change nothing; `build()` lists what is there (`self.virtuals`).
+- zynthian's knobs: the selected encoder group binds its virtuals to the four knobs
+  (`set_zcontroller`), which show their names and value texts and turn them (through the
+  runtime: selectors step, continuous ones nudge, Tk and Qt alike). `zw.Virtual` has the
+  attributes zynthian's controller widgets read (`value_min`, `labels`, `ticks`, `nudge`,
+  `get_value2label`, `is_dirty`, ...).
+- Not supported for virtuals: **MIDI learn** and the **controller options** (LEARN / OPT taps on
+  a virtual control do nothing; a CC can't be bound, as zynthian's MIDI learn binds its own
+  controllers), zynthian's native controller pages and presets / snapshots (the source keeps its
+  own state), modulation. uw-check sees only the virtuals the declaration sets without its source.
+
+**Coordinate touches.** `on_touch(event, x, y, tid)` on a `Canvas` (x, y in node pixels) or a
+`DisplayList` (in the list's logical coordinates, through `fit`): `"down"`, `"move"`, `"up"` from
+the backend, and made by the core: `"long"` once while a touch is held `long_ms` (500) without
+moving more than 10 reference pixels, `"click"` after the up of a tap, `"double"` instead for a
+second tap within 0.35 s near the first; no click after a long or a drag (Anton's
+`anton_touch_control` sequence). `tid`: 0, 1, ... the lowest free per touching finger on that
+node. Qt: every finger its own point (`TouchPad.qml`, a MultiPointTouchArea; the mouse is one);
+Tk: one pointer (tid 0). Hiding the widget sends `"up"` for every point still down.
+
+**Display lists.** `zw.DisplayList(source, ...)` draws Anton's "ED" format 1 (electra-one
+`docs/display-list.md`): `source() -> (gen, data)` or None, `data` the list's bytes. It is polled
+up to `fps` times a second (Qt: the model's image timer; Tk: each tick), decoded in Python
+(`uniwidgets.core.displaylist.decode`) and drawn only when `gen` moved (a frame that doesn't
+decode keeps the last picture). Drawn through the drawing layer below, the same items in both
+backends, in the unit's pixel model scaled to the node (`fit="stretch"`, or `"aspect"`
+letterboxed in `bg`), clipped to it. `palette`: {ED palette index: role or `zw.Color`}; None maps
+the named colours to the theme (WHITE `text`, RED `alert`, ORANGE `warning`, BLUE `select`, GREEN
+`active`, PURPLE `group_5`), False keeps the list's own; BACKGROUND (16) is `bg` unless given.
+Text is drawn per word (a run of bytes 0x21-0x7E) at the firmware's pen of its first byte, in
+the family (Liberation Sans, Open Sans, DejaVu Sans Mono; the theme's font where missing), the
+pixel size (scaled) and the weight (bold from 600: Tk and the Qt canvas have regular and bold);
+`glyphs=True` (and family 1, the unit's narrowed face, always) puts every glyph at its own pen.
+Other bytes are not drawn (the unit draws them as spaces). `BITMAP` ops (over the op cap) are
+raw images, nearest neighbour. Cost: a typical widget frame (10-50 items) is 0.1-0.5 ms on the
+host and 0.3-1.5 ms on a Chromebook Duet to decode, draw and diff; a 981x416 step grid (150 ops)
+2 / 8 ms; at the op cap (4096 ops) 14 / 75 ms per changed frame, so a widget rate of 15-30 fps for
+small lists is fine, large ones want a lower `fps`.
+
+**The drawing additions** (`g` in a draw callback, API 0.8):
+
+```python
+g.text(x, y, "Face", px=11, family="Open Sans", weight=700, anchor="baseline")  # absolute size, pen + baseline
+g.arc(cx, cy, r, start, extent, style="pieslice", color="#529dec")              # filled (or "chord"); ry= ellipse
+g.image_rgb(x, y, w, h, rgb_bytes, pw, ph)                                      # raw RGB888, nearest
+g.clip(x, y, w, h) ... g.clip()                                                 # clip what follows
+g.line(x0, y0, x1, y1, cap="projecting")                                        # Tk's capstyle
+```
+
+`px` has no theme minimum. Clipping is geometric (Tk canvases can't clip): rectangles are cut,
+lines and polygons cut at the edge, images cropped, ellipses, arcs and text that lie wholly
+outside dropped (a partly outside one is drawn whole).
 
 ## Encoder groups and knobs
 

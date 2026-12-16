@@ -85,6 +85,14 @@ the component), export with `zynthian_widget_<name> = zw.export(Class)`, ship it
 A panel that wants the whole width sets `sidebar = False` in the class: zynthian's control screen
 then hides its controller column while the widget is shown (the knobs still turn the
 controllers; a zynthian without the option keeps the column).
+For data outside the plugin's ports (API 0.8; examples in [docs/api.md](docs/api.md#data-sources-api-08)):
+`def tick(self, now)` polls a source on the UI tick; `self.invalidate(key)` or
+`zw.Canvas(draw, gen=lambda: src.gen)` redraws when the data moved;
+`self.set_virtuals([zw.Virtual("cutoff", lo=0, hi=127, label="Cutoff", on_set=send)])` gives
+components and zynthian's knobs controls that aren't LV2 ports (`v.update(value=x)` from the
+source); `on_touch=f(event, x, y, tid)` on a `Canvas` or `DisplayList` reports touches with
+coordinates; `zw.DisplayList(lambda: (gen, data))` draws an "ED" display list (Anton's Lua
+widgets) in both UIs.
 Check it: `tools/uw-check BUNDLE --ttl PLUGIN.ttl --shots DIR` (images of both backends).
 
 ## How it plugs into zynthian
