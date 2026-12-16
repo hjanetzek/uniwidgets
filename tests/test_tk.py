@@ -119,6 +119,40 @@ def test_off_main_thread_canvas_work_is_deferred(mini):
     assert w.rt.states[cut.id]["f"] == pytest.approx(q.controllers_dict["cut"].value)
 
 
+def test_main_thread_never_blocks_on_the_lock(mini):
+    """Another thread holding the runtime's lock can be waiting for the main thread (a Tk call it
+    makes is handed to the main thread: the garbage collector deleting a Tk font, zynthian's
+    after_idle). The main thread blocking on the lock froze upstream's Tk UI: refresh_gui skips,
+    pointer events wait in order and run once the lock is free"""
+    import threading
+    import time
+    from uniwidgets.core import layout as L
+    from uniwidgets.shim import scheduler
+    h, backend, p = mini
+    w = h.current
+    held, free = threading.Event(), threading.Event()
+
+    def holder():
+        with w._lock:
+            held.set()
+            free.wait(5)
+
+    t = threading.Thread(target=holder, name="CUIA")
+    t.start()
+    held.wait(5)
+    t0 = time.monotonic()
+    w.refresh_gui()
+    tb = next(n for n in w.rt.nodes if n.kind == "tabbar")
+    x, y, ww, hh = L.tab_cells(tb.rect, 2)[1]
+    h.press(x + 3, y + 3)
+    h.release(x + 3, y + 3)
+    assert time.monotonic() - t0 < 0.2 and w.rt.w.tab == 0 and len(w._events) == 2
+    free.set()
+    t.join()
+    scheduler.get().advance(10)
+    assert w.rt.w.tab == 1 and not w._events
+
+
 def test_sidebar_option_becomes_zynthians_attribute(tmp_path):
     """sidebar=False on the declaration: the Tk class's SIDEBAR (zynthian_gui_control hides its
     controller column); default True. The shim's host reads it for Tk widgets in the Qt UI."""
@@ -153,3 +187,4 @@ def test_value_texts_fit_their_column(mini):
             assert font.measure(shown) <= g["value"][2] - 4
             assert shown == text or shown.endswith("…")
         assert shown != text
+

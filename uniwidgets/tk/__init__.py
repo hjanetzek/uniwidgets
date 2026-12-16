@@ -886,16 +886,53 @@ def make_class(decl):
             self.host = _TkHost(self)
             self.rt = Instance(decl, self.host)
             self.pointer = Pointer(self.rt)
+            self._events = []           # the main thread's calls waiting for the lock
+            self._drain_id = None
             self.widget_canvas.bind("<ButtonPress-1>", lambda e: self._guard(self.pointer.down, e.x, e.y))
             self.widget_canvas.bind("<B1-Motion>", lambda e: self._guard(self.pointer.move, e.x, e.y))
             self.widget_canvas.bind("<ButtonRelease-1>", lambda e: self._guard(self.pointer.up, e.x, e.y))
 
-        def _guard(self, f, *a):
+        def _guard(self, f, *a, main="defer"):
+            """f(*a) under the runtime's lock. The main thread never blocks on it: a thread holding
+            it can be in a Tk call (tkinter hands those to the main thread and waits: an itemconfigure,
+            zynthian's after_idle, the garbage collector deleting a Tk font), so waiting there
+            deadlocked the UI. On the main thread, the lock busy: main="defer" runs f a few ms later
+            (in order with the pointer events), "skip" not at all (the next refresh does it), a
+            number waits that long at most (calls that answer zynthian), then skips f (None)"""
+            if not _main_thread():
+                self._lock.acquire()
+            elif main == "defer":
+                self._events.append((f, a))
+                self._drain()
+                return None
+            elif not self._lock.acquire(timeout=main) if main != "skip" else not self._lock.acquire(False):
+                if main != "skip":
+                    logging.warning(f"uniwidgets {decl.__name__}: busy, {getattr(f, '__name__', f)} skipped")
+                return None
             try:
-                with self._lock:
-                    return f(*a)
+                return f(*a)
             except Exception as e:
                 logging.exception(f"uniwidgets {decl.__name__}: {e}")
+            finally:
+                self._lock.release()
+
+        def _drain(self):
+            """The main thread's calls in order: now, or (lock busy) a few ms later, none dropped"""
+            self._drain_id = None
+            if not self._events:
+                return
+            if self._lock.acquire(blocking=False):
+                try:
+                    while self._events:
+                        f, a = self._events.pop(0)
+                        try:
+                            f(*a)
+                        except Exception as e:
+                            logging.exception(f"uniwidgets {decl.__name__}: {e}")
+                finally:
+                    self._lock.release()
+            elif self._drain_id is None:
+                self._drain_id = self.widget_canvas.after(5, self._drain)
 
         def on_size(self, event):
             if super().on_size(event):
@@ -926,13 +963,13 @@ def make_class(decl):
             self.rt.tick()
 
         def refresh_gui(self):
-            self._guard(self._tick)
+            self._guard(self._tick, main="skip")     # (busy: the next one, 32 ms later)
 
         def zynpot_cb(self, i, dval):
-            return bool(self._guard(self.rt.zynpot, i, dval))
+            return bool(self._guard(self.rt.zynpot, i, dval, main=0.25))
 
         def switch(self, i, t):
-            return bool(self._guard(self.rt.switch, i, t))
+            return bool(self._guard(self.rt.switch, i, t, main=0.25))
 
         def hide_on_select_mode(self):
             return bool(decl.hide_on_select)
@@ -950,7 +987,7 @@ def make_class(decl):
 
     def _cuia(name):
         def f(self, params=None):
-            return bool(self._guard(self.rt.cuia, name, params))
+            return bool(self._guard(self.rt.cuia, name, params, main=0.25))
         f.__name__ = "cuia_" + name
         return f
 
