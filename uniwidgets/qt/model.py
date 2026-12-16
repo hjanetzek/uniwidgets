@@ -68,6 +68,8 @@ def static_props(rt, n):
         p.update(shape=n.props["shape"], color=_c(n.props["color"]), label=n.props.get("label") or "")
     elif k == "encoder":
         p.update(accent=_c(rt.accent(n)), face=_c(n.props["face"]), detentPx=float(n.props["detent_px"]))
+    elif k in ("canvas", "displaylist"):
+        p.update(touch=n.props.get("on_touch") is not None)
     elif k == "image":
         p.update(bg=_c(n.props["bg"]), label=n.props.get("label") or "", smooth=n.props["smooth"],
                  snap=float(n.props["snap"]))
@@ -79,6 +81,33 @@ def static_props(rt, n):
                  labels=rel(g["labels"]) if n.props["labels"] else [], names=[r.label for r in n.rows],
                  accent=_c(rt.accent(n)), beat=n.props["beat"], long=n.on_long is not None)
     return p
+
+
+def _rgb_photo(data, pw, ph, w, h):
+    """A raw RGB image of a display list as the shim's PhotoImage (its painter draws it), scaled
+    nearest in Python"""
+    from uniwidgets.core.draw import scale_rgb
+    from uniwidgets.shim import tk as _tk
+    photo = _tk.PhotoImage(width=w, height=h)
+    _tk.PhotoImage._by_name.pop(photo.name, None)       # (referenced by its item only)
+    photo._tks_put_rgb(scale_rgb(data, pw, ph, w, h), w, h)
+    return photo
+
+
+def _ascent(font):
+    from uniwidgets.shim import fonts
+    return fonts.metrics(font)["ascent"]
+
+
+_families = None
+
+
+def _family_ok(name):
+    global _families
+    if _families is None:
+        from PySide6.QtGui import QFontDatabase
+        _families = {f.lower() for f in QFontDatabase.families()}
+    return name.lower() in _families
 
 
 class NodeModel(QAbstractListModel):
@@ -264,7 +293,8 @@ class DeclModel(QObject):
         if d is None:
             cv = new_store()
             self.stores[i] = cv
-            d = self.diffs[i] = CanvasDiff(cv, self.colors(), {"font": self.family, "text_font": self.text_family})
+            d = self.diffs[i] = CanvasDiff(cv, self.colors(), {"font": self.family, "text_font": self.text_family},
+                                           rgb=_rgb_photo, ascent=_ascent, family_ok=_family_ok)
         d.apply(self.rt.drawings.get(i, []))
         self.drawn.emit(i)
 
@@ -353,6 +383,12 @@ class DeclModel(QObject):
     def turn(self, nid, detents):
         """An encoder turned by a drag: detents (+ = clockwise)"""
         self.rt.turn(nid, detents)
+
+    @Slot(int, str, float, float, int)
+    def touch(self, nid, event, x, y, tid):
+        """A touch point on a node with on_touch (API 0.8): "down", "move", "up" or "cancel", in
+        node pixels; tid: the point's id (each finger its own)"""
+        self.rt.touch(nid, event, x, y, tid)
 
     @Slot(int, float, float)
     def setXY(self, nid, fx, fy):

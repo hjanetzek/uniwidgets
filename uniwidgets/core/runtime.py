@@ -8,20 +8,27 @@ A backend gives it a Host (the control screen, collapse, notes, the clock) and l
   host.rebuilt(rt)       the tree and layout are new (rt.nodes, node.rect, rt.states)
   host.changed(rt, ids)  these nodes' states changed (rt.states[id])
   host.drawn(rt, ids)    these canvas / plot nodes have a new display list (rt.drawings[id])
-  host.imaged(rt, ids)   these image nodes have a new frame (rt.images[id] = (data, w, h, seq))"""
+  host.imaged(rt, ids)   these image nodes have a new frame (rt.images[id] = (data, w, h, seq))
+
+API 0.8: the declaration's tick(now) hook, invalidate() and Canvas(gen=), virtual controllers
+(zw.Virtual, merged into the symbol table), coordinate touches (on_touch) and display lists
+(zw.DisplayList: polled like images, decoded when their generation moves, drawn as Graphics)."""
 
 import logging
 import time
 
 from uniwidgets.core import binding as B
+from uniwidgets.core import displaylist as DL
 from uniwidgets.core import layout as L
 from uniwidgets.core import marks as M
 from uniwidgets.core import nodes as N
 from uniwidgets.core import theme as T
 from uniwidgets.core.draw import Graphics
+from uniwidgets.core.virtual import is_virtual
 from uniwidgets.core.widget import Pulse, check_api, reset as RESET
 
 DOUBLE_SEC = 0.35
+TOUCH_SLOP = 10.0          # reference pixels a touch may move and still be a click / a long press
 ANY = object()             # release(nid): any sub (the node's newest press)
 PULSE_SEC = 0.06        # a trigger port's 1 (and 0) holds at least this long: the plugin sees each in a run()
 
@@ -150,6 +157,17 @@ class Instance:
         self._mom_t = {}            # momentary node id -> when its newest press began
         self._mom_zero = {}         # momentary node id -> when its 0 is written (a release, after min_hold_ms)
         self._turns = {}            # encoder node id -> detents the widget gave it (its pointer without turns=)
+        # API 0.8
+        tick = getattr(self.w, "tick", None)
+        self._tick_fn = tick if callable(tick) else None    # the declaration's tick(now) hook
+        self._tick_t = 0.0
+        self._port_zctrls = {}      # resolve()'s controllers (the virtuals are merged over them)
+        self.virtuals = {}          # key -> zw.Virtual
+        self._vgens = ()            # the virtuals' generations at the last build
+        self.lists = {}             # display list node id -> (gen, decoded list)
+        self._list_t = {}           # display list node id -> when its source is polled next
+        self.touches = {}           # (node id, backend touch id) -> touch state (on_touch)
+        self._last_click = {}       # node id -> (time, x, y) of its last click (double clicks)
 
     # Processor, size, visibility
 
@@ -161,19 +179,50 @@ class Instance:
             self._screen_key = _MISSING
             self.tool, self._learn = "", None
         try:
-            self.zctrls = self.w.resolve(processor) or {}
+            self._port_zctrls = self.w.resolve(processor) or {}
         except Exception as e:
             logging.exception(f"uniwidgets {self.cls.__name__}: resolve: {e}")
-            self.zctrls = {}
-        self._id_sym = {id(z): s for s, z in self.zctrls.items()}
+            self._port_zctrls = {}
+        self._merge_virtuals()
         self._ports = None
         self.monitors = {}
         self._monitor_t = 0.0
         self._pulses = {}
         self._mon_last = {}
         self.images, self._image_t, self.latched, self._mom_t, self._mom_zero = {}, {}, {}, {}, {}
+        self.lists, self._list_t, self.touches, self._last_click = {}, {}, {}, {}
         self.latch_armed = False
         self.rebuild()
+
+    # Virtual controllers (API 0.8)
+
+    def _merge_virtuals(self):
+        z = dict(self._port_zctrls)
+        for k, v in self.virtuals.items():
+            if k in z and not is_virtual(z[k]):
+                logging.warning(f"uniwidgets {self.cls.__name__}: virtual {k!r} hides a port of the same symbol")
+            z[k] = v
+        self.zctrls = z
+        self._id_sym = {id(c): s for s, c in z.items()}
+        self._ports = None
+
+    def set_virtuals(self, controls):
+        if isinstance(controls, dict):
+            new = {str(k): v for k, v in controls.items()}
+        else:
+            new = {v.symbol: v for v in (controls or ())}
+        for k, v in new.items():
+            if not is_virtual(v):
+                raise TypeError(f"set_virtuals: {k!r} is not a zw.Virtual")
+        if new.keys() == self.virtuals.keys() and all(new[k] is self.virtuals[k] for k in new):
+            return
+        self.virtuals = new
+        self._merge_virtuals()
+        self._need_build = True
+        self._bound = None
+
+    def _virtual_gens(self):
+        return tuple((k, v.gen) for k, v in self.virtuals.items())
 
     def resize(self, w, h):
         w, h = max(1.0, float(w)), max(1.0, float(h))
@@ -320,14 +369,19 @@ class Instance:
         self._need_build = False
         for s in set(self.by_sym) | set(self.build_deps) | set(self.events["change"]):
             self.last[s] = self._raw(s)
-        self._draw = {n.id: {"deps": {}, "mons": {}, "t": 0.0, "force": True}
-                      for n in self.nodes if n.kind in ("canvas", "plot")}
+        self._vgens = self._virtual_gens()
+        self._draw = {n.id: {"deps": {}, "mons": {}, "t": 0.0, "force": True, "dirty": False, "gen": None}
+                      for n in self.nodes if n.kind in N.DRAWN}
+        self.lists, self._list_t = {}, {}       # (the new tree's sources: read below, before the first draw)
+        self.touches = {k: t for k, t in self.touches.items() if k[0] < len(self.nodes)
+                        and self.nodes[k[0]].props.get("on_touch") is not None}
         self.drawings = {}
         for n in self.nodes:        # (a section's switch columns size a selector by its segments)
             if n.kind == "selector":
                 n.n_opts, n.labelled = len(self.options(n)), bool(self.label(n))
         self._layout()
         self.states = {n.id: self._state(n) for n in self.nodes}
+        self._poll_lists(self.host.now())
         self.stats.add("build", time.perf_counter() - t0)
         self.host.rebuilt(self)
         self._redraw(force=True)
@@ -541,7 +595,7 @@ class Instance:
         """In learn mode: learning this controller, and its MIDI binding"""
         if self.tool == "learn" and n.kind in N.BOUND:
             z = self.zctrls.get(n.props.get("sym"))
-            if z is not None:
+            if z is not None and not is_virtual(z):
                 lz = self._learn[1] if self._learn else None
                 st["learn"] = lz is z
                 st["bind"] = "??" if lz is z else self.host.binding(z)
@@ -603,6 +657,13 @@ class Instance:
         t0 = time.perf_counter()
         now = self.host.now()
         self._run_pulses(now)
+        if self._tick_fn is not None and now >= self._tick_t:
+            hz = getattr(self.w, "tick_hz", None)
+            self._tick_t = now + 1.0 / float(hz) if hz else 0.0
+            self._call(self._tick_fn, now)
+        if self.virtuals and self._virtual_gens() != self._vgens:
+            self._need_build = True         # (a virtual relabelled or its range changed)
+            self._bound = None
         if self._need_build:
             self.rebuild()
         changed_syms = []
@@ -681,12 +742,47 @@ class Instance:
         self._refresh(live)
         if got:
             self.host.imaged(self, got)
+        if self._poll_lists(now):
+            self._redraw()
+
+    def _poll_lists(self, now):
+        """Display list sources: polled at their fps, decoded when their generation moved"""
+        got = False
+        for n in self.nodes:
+            if n.kind != "displaylist" or now < self._list_t.get(n.id, 0.0):
+                continue
+            self._list_t[n.id] = now + 1.0 / n.props["fps"]
+            try:
+                fr = n.props["source"]()
+            except Exception as e:
+                logging.debug(f"uniwidgets {self.cls.__name__}: display list source: {e}")
+                fr = None
+            if fr is None:
+                continue
+            gen, data = fr
+            old = self.lists.get(n.id)
+            if old is not None and old[0] == gen:
+                continue
+            t0 = time.perf_counter()
+            try:
+                dl = DL.decode(data)
+            except Exception as e:
+                logging.debug(f"uniwidgets {self.cls.__name__}: display list: {e}")
+                self.lists[n.id] = (gen, old[1] if old else None)
+                continue
+            self.stats.add("decode", time.perf_counter() - t0)
+            self.lists[n.id] = (gen, dl)
+            d = self._draw.get(n.id)
+            if d is not None:
+                d["force"] = True
+                got = True
+        return got
 
     def has_images(self):
-        return any(n.kind == "image" for n in self.nodes)
+        return any(n.kind in ("image", "displaylist") for n in self.nodes)
 
     def image_fps(self):
-        return max([n.props["fps"] for n in self.nodes if n.kind == "image"] or [0])
+        return max([n.props["fps"] for n in self.nodes if n.kind in ("image", "displaylist")] or [0])
 
     # Momentary keys and buttons: value while held, 0 a min_hold after the press at the earliest;
     # latches (a long press, or a press while armed) hold them without a finger
@@ -883,12 +979,24 @@ class Instance:
         for nid, d in self._draw.items():
             n = self.nodes[nid]
             fn = n.props.get("draw")
+            gen = n.props.get("gen")
+            if gen is not None:
+                try:
+                    gv = gen()
+                except Exception as e:
+                    logging.debug(f"uniwidgets {self.cls.__name__}: gen: {e}")
+                    gv = d["gen"]
+                if gv != d["gen"]:
+                    d["gen"] = gv
+                    d["dirty"] = True
             need = force or d["force"]
             if not need:
-                need = any(s in d["deps"] and B.value(self.zctrls.get(s)) != d["deps"][s] for s in changed_syms)
+                need = d["dirty"] or any(s in d["deps"] and B.value(self.zctrls.get(s)) != d["deps"][s]
+                                         for s in changed_syms)
                 if not need and monitors and d["mons"]:
                     need = any(self.monitors.get(m, v) != v for m, v in d["mons"].items())
                 if need and now - d["t"] < 1.0 / max(1, n.props.get("fps") or 15):
+                    d["dirty"] = True       # (drawn at a later tick, within its fps)
                     continue
             if not need:
                 continue
@@ -899,7 +1007,9 @@ class Instance:
                 self._plot_grid(g, n)
             self._rec = {"v": {}, "m": {}}
             try:
-                if callable(fn):
+                if n.kind == "displaylist":
+                    self._draw_list(g, n)
+                elif callable(fn):
                     fn(g, n)
             except Exception as e:
                 logging.exception(f"uniwidgets {self.cls.__name__}: draw: {e}")
@@ -907,7 +1017,7 @@ class Instance:
                 rec, self._rec = self._rec, None
             if rec["m"]:
                 self.uses_monitors = True
-            d.update(deps=rec["v"], mons=rec["m"], t=now, force=False)
+            d.update(deps=rec["v"], mons=rec["m"], t=now, force=False, dirty=False)
             for s in rec["v"]:
                 if s not in self.last:
                     self.last[s] = self._raw(s)
@@ -916,6 +1026,96 @@ class Instance:
             self.stats.add("draw", time.perf_counter() - t0)
         if done:
             self.host.drawn(self, done)
+
+    def _draw_list(self, g, n):
+        p = n.props
+        _, _, w, h = n.rect
+        lst = self.lists.get(n.id)
+        dl = lst[1] if lst else None
+        if dl is None or p["fit"] == "aspect":
+            g.rect(0, 0, w, h, role=p["bg"])
+        if dl is not None:
+            DL.render(dl, g, w, h, DL.colour_map(p["palette"], p["bg"]), p["fit"], p["glyphs"])
+
+    def invalidate(self, target=None):
+        """Mark drawn nodes dirty (see Widget.invalidate)"""
+        for nid, d in self._draw.items():
+            n = self.nodes[nid]
+            if target is None or n is target or (isinstance(target, str) and n.key == target):
+                d["dirty"] = True
+
+    # Coordinate touches (on_touch, API 0.8): down / move / up from the backends; long, click and
+    # double made here
+
+    def touch(self, nid, event, x, y, tid=0):
+        """A touch point on node nid: event "down", "move", "up" or "cancel"; x, y in node pixels
+        (from the node's top left); tid: the backend's id of the touch point"""
+        n = self._node(nid)
+        if n is None or n.props.get("on_touch") is None:
+            return
+        key = (nid, tid)
+        now = self.host.now()
+        t = self.touches.get(key)
+        if event == "down":
+            if t is not None:
+                self._touch_up(n, key, t, x, y, now, click=False)
+            used = {s["i"] for k, s in self.touches.items() if k[0] == nid}
+            i = next(j for j in range(len(used) + 1) if j not in used)
+            self.touches[key] = {"i": i, "x0": x, "y0": y, "x": x, "y": y, "t": now, "moved": False, "long": False}
+            self._touch_cb(n, "down", x, y, i)
+            return
+        if t is None:
+            return
+        if event == "move":
+            if (x, y) == (t["x"], t["y"]):
+                return
+            t["x"], t["y"] = x, y
+            if not t["moved"] and (x - t["x0"]) ** 2 + (y - t["y0"]) ** 2 > (TOUCH_SLOP * self.scale) ** 2:
+                t["moved"] = True
+            self._touch_cb(n, "move", x, y, t["i"])
+        elif event in ("up", "cancel"):
+            self._touch_up(n, key, t, x, y, now, click=event == "up")
+
+    def _touch_up(self, n, key, t, x, y, now, click=True):
+        del self.touches[key]
+        self._touch_cb(n, "up", x, y, t["i"])
+        if not click or t["moved"] or t["long"]:
+            return
+        last = self._last_click.get(n.id)
+        near = (TOUCH_SLOP * 2 * self.scale) ** 2
+        if last is not None and now - last[0] < DOUBLE_SEC and (x - last[1]) ** 2 + (y - last[2]) ** 2 <= near:
+            self._last_click.pop(n.id, None)
+            self._touch_cb(n, "double", x, y, t["i"])
+        else:
+            self._last_click[n.id] = (now, x, y)
+            self._touch_cb(n, "click", x, y, t["i"])
+
+    def _touch_cb(self, n, event, x, y, i):
+        if n.kind == "displaylist":
+            lst = self.lists.get(n.id)
+            dl = lst[1] if lst else None
+            if dl is not None:
+                x, y = DL.to_logical((dl.width, dl.height), n.rect[2], n.rect[3], x, y, n.props["fit"])
+        self._call(n.props["on_touch"], event, x, y, i)
+        self._after_user()
+
+    def _check_touch_long(self, now):
+        for (nid, _), t in list(self.touches.items()):
+            if t["long"] or t["moved"]:
+                continue
+            n = self._node(nid)
+            if n is not None and now - t["t"] >= (n.long_ms or 500) / 1000.0:
+                t["long"] = True
+                self._touch_cb(n, "long", t["x"], t["y"], t["i"])
+
+    def touches_up(self):
+        """Every touch point up (hide): "up" without click"""
+        now = self.host.now()
+        for key, t in list(self.touches.items()):
+            n = self._node(key[0])
+            if n is not None and key in self.touches:
+                self._touch_up(n, key, t, t["x"], t["y"], now, click=False)
+        self.touches = {}
 
     def _plot_grid(self, g, n):
         _, _, w, h = n.rect
@@ -1204,8 +1404,8 @@ class Instance:
             sym = n.props.get("sym")
             if k == "plot" and sub is not None and 0 <= sub < len(n.handles):
                 sym = n.handles[sub].x or n.handles[sub].y
-            if sym and self.zctrls.get(sym) is not None:
-                self._tool_tap(n, sym)
+            if sym and self.zctrls.get(sym) is not None and not is_virtual(self.zctrls[sym]):
+                self._tool_tap(n, sym)     # (virtual controllers: no MIDI learn, no options)
             return
         if k == "steps":
             if sub is None or not 0 <= sub < len(n.rows) * n.props["cols"]:
@@ -1307,6 +1507,8 @@ class Instance:
         for nid, note in list(self.notes.items()):
             self.note(note, 0)
         self.notes = {}
+        if self.touches:
+            self.touches_up()
 
     def _check_repeat(self, now):
         """A held Stepper button steps again, every repeat_every ms after repeat_ms"""
@@ -1322,6 +1524,8 @@ class Instance:
 
     def _check_long(self, now):
         self._check_repeat(now)
+        if self.touches:
+            self._check_touch_long(now)
         for p in list(self.presses.values()):
             if p[3]:
                 continue

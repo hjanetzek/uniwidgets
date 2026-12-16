@@ -9,7 +9,7 @@ import math
 
 REF = (590.0, 440.0)      # zynthian's V5 widget area, the size declarations are designed at
 
-SLIDERS = {"fader", "knob", "meter", "xy", "plot", "canvas", "value"}
+SLIDERS = {"fader", "knob", "meter", "xy", "plot", "canvas", "displaylist", "value"}
 
 
 def scale_of(w, h):

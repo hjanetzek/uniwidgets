@@ -7,6 +7,7 @@ from uniwidgets.core import theme
 
 INTERACTIVE = {"fader", "knob", "selector", "toggle", "button", "pad", "tabbar", "native", "learn", "options", "xy",
                "plot", "steps", "stepper", "momentary", "encoder"}
+DRAWN = {"canvas", "plot", "displaylist"}  # kinds drawn through a display list (draw.Graphics)
 BOUND = {"fader", "knob", "selector", "toggle", "value", "xy", "stepper", "encoder"}    # kinds bound to one or two symbols
 CONTAINERS = {"row", "column", "grid", "stack", "section", "free"}
 LIVE = {"momentary", "led", "encoder"}      # kinds whose state reads sources (refreshed every tick and with an image poll)
@@ -49,7 +50,8 @@ class Node:
 
     @property
     def interactive(self):
-        return self.kind in INTERACTIVE or bool(self.on_tap or self.on_long or self.on_double)
+        return self.kind in INTERACTIVE or bool(self.on_tap or self.on_long or self.on_double
+                                                or self.props.get("on_touch"))
 
     def walk(self):
         yield self
@@ -471,11 +473,42 @@ class XY(Node):
 
 
 class Canvas(Node):
-    """The escape hatch: draw(g, node) into a display list (draw.Graphics)"""
+    """The escape hatch: draw(g, node) into a display list (draw.Graphics). Redrawn when what it
+    read (values, monitors) or the size changed, at most fps times a second; API 0.8: also when
+    gen() (a callable -> any value: a data source's generation) changed, polled every tick, or
+    after self.invalidate(). on_touch(event, x, y, tid) (API 0.8): touches in node pixels
+    (zw.DisplayList's doc lists the events)"""
     kind = "canvas"
 
-    def __init__(self, draw, fps=15, **kw):
-        super().__init__(draw=draw, fps=fps, **kw)
+    def __init__(self, draw, fps=15, gen=None, on_touch=None, long_ms=500, **kw):
+        if gen is not None and not callable(gen):
+            raise TypeError("Canvas: gen must be a callable -> a generation")
+        super().__init__(draw=draw, fps=fps, gen=gen, on_touch=on_touch, long_ms=long_ms, **kw)
+
+
+class DisplayList(Node):
+    """A display list in Anton's "ED" format 1 (API 0.8), decoded in Python and drawn by both
+    backends (uniwidgets.core.displaylist). source() -> (gen, data) or None: data the list's
+    bytes; polled up to fps times a second, decoded and redrawn only when gen moved.
+    palette: {ED palette index: role or zw.Color} (None: the theme mapping WHITE -> text, RED ->
+    alert, ORANGE -> warning, BLUE -> select, GREEN -> active, PURPLE -> group_5; False: the
+    list's own colours); BACKGROUND (16) is bg unless given. fit: "stretch" (the node's area) or
+    "aspect" (letterboxed in bg). glyphs: text per glyph (exact) instead of per word.
+    on_touch(event, x, y, tid): touches in the list's logical coordinates; event "down", "move",
+    "up", "long" (held long_ms without moving), then after the up "click" or "double" (a second
+    click within 0.35 s), none after a long; tid: the touch point (0, 1, ... per finger)."""
+    kind = "displaylist"
+
+    def __init__(self, source, fps=30, palette=None, on_touch=None, fit="stretch", bg="panel", glyphs=False,
+                 long_ms=500, **kw):
+        if not callable(source):
+            raise TypeError("DisplayList: source must be a callable -> (gen, data) or None")
+        if fit not in ("stretch", "aspect"):
+            raise ValueError(f"DisplayList: fit={fit!r} (stretch or aspect)")
+        if palette not in (None, False):
+            palette = {int(k): theme.check(v, "palette colour") for k, v in dict(palette).items()}
+        super().__init__(source=source, fps=max(1, int(fps)), palette=palette, on_touch=on_touch, fit=fit,
+                         bg=theme.check(bg, "bg"), glyphs=bool(glyphs), long_ms=long_ms, **kw)
 
 
 class Image(Node):

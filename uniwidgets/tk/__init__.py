@@ -10,7 +10,7 @@ import threading
 
 from uniwidgets.core import layout as L
 from uniwidgets.core import theme as T
-from uniwidgets.core.draw import CanvasDiff
+from uniwidgets.core.draw import CanvasDiff, scale_rgb
 from uniwidgets.core.gestures import Pointer
 from uniwidgets.core.runtime import Host, Instance
 
@@ -277,7 +277,8 @@ class View:
             d = self.diffs.get(i)
             if d is None:
                 d = self.diffs[i] = CanvasDiff(self.cv, self.colors, {"font": self.family, "text_font": self.family},
-                                               tag=self.TAG)
+                                               tag=self.TAG, rgb=self.rgb_photo, ascent=self.ascent,
+                                               family_ok=self.family_ok)
             created = d.creates
             d.apply(items, n.rect[0], n.rect[1])
             z = self.items.get(i, {}).get("z")
@@ -290,6 +291,31 @@ class View:
             for hid in self.items.get(i, {}).get("handles", []):
                 for iid in hid:
                     self.cv.tag_raise(iid)
+
+    # API 0.8: display lists' raw RGB images, text on its baseline, installed families
+
+    def rgb_photo(self, data, pw, ph, w, h):
+        """A PhotoImage of w x h pixels: RGB888 data (pw x ph) scaled nearest (no PIL)"""
+        import tkinter
+        photo = tkinter.PhotoImage(master=self.cv, width=w, height=h)
+        put_rgb(photo, scale_rgb(data, pw, ph, w, h), w, h)
+        return photo
+
+    def ascent(self, font):
+        family, size = font[0], font[1]
+        f = self._font(family=family, size=size, weight="bold" if "bold" in font[2:] else "normal")
+        return f.metrics("ascent")
+
+    _families = None
+
+    def family_ok(self, family):
+        if self._families is None:
+            try:
+                import tkinter.font as tkfont
+                self._families = {f.lower() for f in tkfont.families(self.cv)}
+            except Exception:
+                self._families = set()
+        return family.lower() in self._families
 
     def image(self, rt, ids):
         """New frames of image nodes: a PhotoImage per node from PPM data (no PIL), zoomed by an
@@ -643,6 +669,8 @@ class View:
     def _mk_canvas(self, rt, n):
         # a hidden marker: the drawing callback's items are stacked right above it (draw)
         return {"z": self._new("rectangle", 0, 0, 0, 0, outline="", fill="", state="hidden")}
+
+    _mk_displaylist = _mk_canvas
 
     def _mk_image(self, rt, n):
         x, y, w, h = n.rect

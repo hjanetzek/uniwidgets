@@ -25,6 +25,9 @@ class Pointer:
             return None
         nx, ny, nw, nh = n.rect
         k = n.kind
+        if n.props.get("on_touch") is not None:
+            rt.touch(n.id, "down", x - nx, y - ny, 0)     # (coordinate touches, API 0.8: one pointer)
+            return n
         if k == "tabbar":
             self.sub = L.hit_cell(L.tab_cells(n.rect, len(n.props["tabs"])), x, y)
             rt.press(n.id, self.sub)
@@ -68,7 +71,9 @@ class Pointer:
         if n is None:
             return
         k = n.kind
-        if k == "fader":
+        if n.props.get("on_touch") is not None:
+            rt.touch(n.id, "move", x - n.rect[0], y - n.rect[1], 0)
+        elif k == "fader":
             rt.set_fraction(n.id, L.fader_fraction(n.rect, y, rt.scale))
         elif k == "knob":
             span = 150.0 * rt.scale
@@ -85,7 +90,14 @@ class Pointer:
             rt.drag_handle(n.id, self.sub, x - n.rect[0], y - n.rect[1])
 
     def up(self, x=None, y=None):
-        if self.node is not None:
+        n = self.node
+        if n is not None and n.props.get("on_touch") is not None:
+            t = self.rt.touches.get((n.id, 0))
+            if x is None and t is not None:
+                x, y = t["x"] + n.rect[0], t["y"] + n.rect[1]
+            if x is not None:
+                self.rt.touch(n.id, "up", x - n.rect[0], y - n.rect[1], 0)
+        elif n is not None:
             self.rt.release(self.node.id)
         self.node = None
 

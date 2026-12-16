@@ -46,7 +46,7 @@ Rectangle {
             sourceComponent: ({
                 section: sectionC, fader: faderC, knob: knobC, toggle: toggleC, selector: selectorC,
                 tabbar: tabC, button: buttonC, pad: buttonC, native: toolC, learn: toolC, options: toolC,
-                label: labelC, value: valueC, meter: meterC, plot: plotC, canvas: canvasC, xy: xyC,
+                label: labelC, value: valueC, meter: meterC, plot: plotC, canvas: canvasC, displaylist: canvasC, xy: xyC,
                 steps: stepsC, stepper: stepperC, momentary: momentaryC, led: ledC, encoder: encoderC,
                 image: imageC
             })[kind] || null
@@ -346,9 +346,16 @@ Rectangle {
     Component {
         id: canvasC
         ZwCanvas {
+            id: zc
             property var d
             model: root.model
             nid: d ? d.nid : -1
+            // (a canvas or display list with on_touch: its touches with coordinates, API 0.8)
+            Loader {
+                anchors.fill: parent
+                active: zc.d !== undefined && zc.d !== null && zc.d.props.touch === true
+                sourceComponent: TouchPad { model: root.model; nid: zc.d ? zc.d.nid : -1 }
+            }
         }
     }
     Component {

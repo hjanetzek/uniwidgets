@@ -12,10 +12,11 @@ from uniwidgets.core.theme import ROLES, Color, role, led_alpha  # noqa: E402,F4
 from uniwidgets.core.nodes import (  # noqa: E402,F401
     Row, Column, Grid, Stack, Spacer, Section, Fader, Knob, Selector, Stepper, Toggle, Value, Button, Pad, Pads,
     TabBar, NativeButton, LearnButton, OptionsButton, Header, Label, Meter, Axis, LogAxis, Handle, Plot, XY, Canvas, Steps, StepRow, auto,
-    Free, Place, Image, Momentary, Led, Encoder)
+    Free, Place, Image, Momentary, Led, Encoder, DisplayList)
 from uniwidgets.core.widget import (  # noqa: E402,F401
     API, Widget, state, Nav, on_set, on_change, on_state, on_monitor, reset, select, pulse, export,
     declaration)
+from uniwidgets.core.virtual import Virtual  # noqa: E402,F401
 from uniwidgets.core.binding import percent, fixed  # noqa: E402,F401
 from uniwidgets.core.bundle import plugin_file, sample_rate, set_sample_rate, set_file_resolver  # noqa: E402,F401
 from uniwidgets.core.models import ModelWidget, load_models, parse_models, short_label, wrap_text  # noqa: E402,F401

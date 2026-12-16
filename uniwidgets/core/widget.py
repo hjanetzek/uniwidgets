@@ -5,7 +5,7 @@ the host UI's backend creates; the widget's methods below forward to it."""
 
 import sys
 
-API = (0, 7)        # the declaration API this library implements: (major, minor); 0.x until it is frozen
+API = (0, 8)        # the declaration API this library implements: (major, minor); 0.x until it is frozen
 
 
 class state:
@@ -120,6 +120,10 @@ class Widget:
     # shown, the widget gets the full width (zynthian's SIDEBAR; older zynthian keeps the column)
     sidebar = True
     margin = 4
+    # API 0.8: tick(self, now) is called on every runtime tick (define it to poll a data source:
+    # a shared memory word, a socket); tick_hz: at most that often (None: every tick)
+    tick = None
+    tick_hz = None
 
     def build(self):
         raise NotImplementedError
@@ -209,6 +213,28 @@ class Widget:
             return int(v) if v else None
         except Exception:
             return None
+
+    # Data-driven redraws and virtual controllers (API 0.8)
+
+    def invalidate(self, target=None):
+        """Redraw drawn nodes (zw.Canvas, zw.Plot, zw.DisplayList) at their next tick, within their
+        fps: target a node of the current tree, a node key (key=), or None: all of them"""
+        self._rt.invalidate(target)
+
+    def set_virtuals(self, controls):
+        """The declaration's virtual controllers (zw.Virtual, or {key: zw.Virtual}): they replace
+        the previous set; components bind their keys like port symbols. A changed set rebuilds
+        the tree (a page with other controls); the same objects again change nothing"""
+        self._rt.set_virtuals(controls)
+
+    def virtual(self, key):
+        """The virtual controller with this key, or None"""
+        return self._rt.virtuals.get(key)
+
+    @property
+    def virtuals(self):
+        """{key: zw.Virtual} of the current set"""
+        return dict(self._rt.virtuals)
 
     # Latches of momentary keys and buttons (zw.Momentary, API 0.6)
 
