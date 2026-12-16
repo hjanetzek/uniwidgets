@@ -32,6 +32,12 @@ def static_props(rt, n):
     if k in ("fader", "knob", "toggle", "selector", "xy", "value", "stepper"):
         p["label"] = rt.label(n)
         p["accent"] = _c(rt.accent(n))
+    if k == "knob":
+        g = L.knob_geom(n.rect)
+        x0, y0 = n.rect[:2]
+        p["geom"] = {"wide": g["align"] == "w", "fs": g["fs"], "cx": g["cx"] - x0, "cy": g["cy"] - y0, "r": g["r"],
+                     "label": [g["label"][0] - x0, g["label"][1] - y0, g["label"][2], g["label"][3]],
+                     "value": [g["value"][0] - x0, g["value"][1] - y0, g["value"][2], g["value"][3]]}
     if k == "fader":
         p["marks"] = [[f, lb] for f, lb in rt.marks(n)]
         p["markBg"] = "panel" if rt._section_of(n) is not None else "background"

@@ -342,13 +342,27 @@ def fader_fraction(rect, py, s=1.0):
     return max(0.0, min(1.0, (g["bottom"] - py) / (g["bottom"] - g["top"])))
 
 
+KNOB_WIDE = 1.6        # a knob this much wider than high: the wide layout (a grid cell's)
+
+
 def knob_geom(rect):
+    """A knob's label and value lines and its arc (cx, cy, r). Upright: the label above, the arc,
+    the value below, centred. Wide (w >= KNOB_WIDE h, a grid cell's shape, e.g. zynthian's Grid
+    for Anton's pages): the label at the top left, the value at the bottom left, the arc at the
+    right over the full height ("align": "w")"""
     x, y, w, h = rect
+    if h > 0 and w >= KNOB_WIDE * h:
+        fs = max(9.0, min(h * 0.26, w * 0.12, 18.0))
+        lh = fs * 1.4
+        r = max(6.0, min(h / 2 - 4, w * 0.22))
+        tw = max(10.0, w - 2 * r - 14)
+        return {"fs": fs, "label": (x + 4, y + 3, tw, lh), "value": (x + 4, y + h - 3 - lh, tw, lh),
+                "cx": x + w - r - 7, "cy": y + h / 2, "r": r, "align": "w"}
     fs = max(9.0, min(w * 0.2, h * 0.06, 16.0))
     lh = fs * 1.4
     r = max(6.0, min(w, h - 2 * lh - 4) / 2 - 3)
     return {"fs": fs, "label": (x, y + 2, w, lh), "value": (x, y + h - 2 - lh, w, lh),
-            "cx": x + w / 2, "cy": y + 2 + lh + (h - 4 - 2 * lh) / 2, "r": r}
+            "cx": x + w / 2, "cy": y + 2 + lh + (h - 4 - 2 * lh) / 2, "r": r, "align": "center"}
 
 
 def selector_cols(n, cols=None, rect=None):

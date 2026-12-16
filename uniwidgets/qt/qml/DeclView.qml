@@ -116,6 +116,7 @@ Rectangle {
             property var d
             th: pal
             label: d ? d.props.label : ""
+            geom: d && d.props.geom ? d.props.geom : null
             available: d ? d.st.avail !== false : true
             value: d && d.st.f !== undefined ? d.st.f : 0
             text: d ? (d.st.text || "") : ""

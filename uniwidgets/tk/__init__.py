@@ -464,8 +464,8 @@ class View:
         g = L.knob_geom(n.rect)
         cx, cy, r = g["cx"], g["cy"], g["r"]
         it = {"frame": self._frame(n), "g": g}
-        it["label"] = self._text(g["label"], rt.label(n), self.c("text"), g["fs"], bold=True)
-        it["value"] = self._text(g["value"], "", self.c("text_off"), g["fs"] * 0.9)
+        it["label"] = self._text(g["label"], rt.label(n), self.c("text"), g["fs"], bold=True, anchor=g["align"])
+        it["value"] = self._text(g["value"], "", self.c("text_off"), g["fs"] * 0.9, anchor=g["align"])
         wd = max(3, r * 0.18)
         it["track"] = self._new("arc", cx - r, cy - r, cx + r, cy + r, start=-45, extent=270, style="arc",
                                 outline=self.c("track"), width=wd)

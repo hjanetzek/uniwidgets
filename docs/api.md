@@ -124,7 +124,7 @@ are reference pixels. The core solves the rectangles; both backends draw at the 
 |---|---|
 | `auto(sym, label=None, group=None, **kw)` | the component the controller's kind asks for: toggle -> `Toggle`, enum of 2-4 named options -> `Selector`, a larger enum -> stepped `Fader`, else `Fader` |
 | `Fader(sym, label=None, fmt=None, steps=None, marks=None)` | label above, value text below; `fmt(value, zctrl) -> str` (`zw.percent`, `zw.fixed(digits, signed=False)`); `marks`: labelled marks on the travel (below) |
-| `Knob(sym, label=None, fmt=None)` | a rotary control (vertical drag) |
+| `Knob(sym, label=None, fmt=None)` | a rotary control (vertical drag); in a cell at least 1.6 times as wide as high (a grid cell: Anton's pages) the label and value sit at the left, the arc at the right (anton-fixes) |
 | `Selector(sym, options=None, values=None, label=None, cols=None)` | all options as segments |
 | `Stepper(sym, label=None, fmt=None, step=None, wrap=False, repeat_ms=400, repeat_every=80, orientation="horizontal")` | a value to fine-tune (which pattern, a track, a length): − and + buttons around its text, label above. A tap steps once, holding a button repeats (after `repeat_ms`, every `repeat_every` ms); a tap on the text selects its group, whose knob steps it too. `step`: the increment (default: the enum's next value, 1 for an integer controller, 1/100 of the range otherwise); at the ends it clamps (the button dims), `wrap=True` wraps around. In a section it is a switch (below or beside the sliders; or put steppers in a `Row`). `orientation="vertical"`: + on top, the value in the middle, − below (the label above); in a section it stands with the sliders, as tall as the faders |
 | `Toggle(sym, label=None)` | on/off on a controller |
