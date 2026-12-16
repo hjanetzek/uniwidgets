@@ -1,3 +1,5 @@
+# Example and test fixture only (not installed): eDrumSynth ships its widget in its own bundle,
+# from mdt-lv2 lxrdrums/zyngui (URI <https://github.com/hjanetzek/mdt-lv2/edrumsynth#zyngui>).
 # eDrumSynth as a uniwidgets declaration (zynthian's Tk and Qt UIs; needs uniwidgets).
 # It adds a widget to the installed eDrumSynth plugin; it doesn't declare the plugin.
 @prefix ui:     <http://lv2plug.in/ns/extensions/ui#> .

@@ -17,7 +17,9 @@ LICENSEDIR ?= $(PREFIX)/share/licenses/uniwidgets
 
 VERSION := $(shell sed -n 's/^__version__ = "\(.*\)"/\1/p' uniwidgets/__init__.py)
 WHEEL := dist/uniwidgets-$(VERSION)-py3-none-any.whl
-DECLS := $(wildcard declarations/*-zyngui.lv2)
+# eDrumSynth's widget ships in its own plugin bundle (mdt-lv2 lxrdrums/zyngui, URI .../edrumsynth#zyngui):
+# its declaration stays here as an example and test fixture, but isn't installed
+DECLS := $(filter-out declarations/edrumsynth-zyngui.lv2,$(wildcard declarations/*-zyngui.lv2))
 
 all: $(WHEEL)
 
