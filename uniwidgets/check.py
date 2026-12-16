@@ -28,8 +28,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-ALLOWED_IMPORTS = {"uniwidgets", "math", "re", "logging", "time", "functools", "itertools", "collections",
-                   "dataclasses", "enum", "typing", "json", "os", "pathlib", "colorsys", "bisect", "random"}
+# uniwidgets and the standard library (e.g. sys / importlib for a bundle's loader of a private copy of
+# the runtime); FORBIDDEN is checked first (tkinter is standard library but not for declarations)
+ALLOWED_IMPORTS = {"uniwidgets"} | set(getattr(sys, "stdlib_module_names", ())) | {
+    "math", "re", "logging", "time", "functools", "itertools", "collections", "dataclasses", "enum", "typing",
+    "json", "os", "pathlib", "colorsys", "bisect", "random", "sys", "importlib"}
 FORBIDDEN = ("tkinter", "PySide6", "PySide2", "PyQt5", "PyQt6", "zyngui", "zynqt", "PIL")
 
 

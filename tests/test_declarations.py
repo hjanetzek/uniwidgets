@@ -219,3 +219,18 @@ def test_uw_check_finds_problems(tmp_path):
     rep = check.run(b, quiet=True)
     text = "\n".join(rep.errors)
     assert "imports tkinter" in text and "'#123456'" in text and "at most 4" in text
+
+
+def test_check_allows_the_standard_library(tmp_path):
+    """A bundle's loader of a private runtime copy imports sys / importlib: no warning; a GUI toolkit is still an error"""
+    from uniwidgets.check import check_source, Report
+    ok = tmp_path / "ok.py"
+    ok.write_text("import sys\nimport importlib.util\nimport uniwidgets as zw\n")
+    rep = Report(quiet=True)
+    check_source(ok, rep)
+    assert rep.warnings == [] and rep.errors == []
+    bad = tmp_path / "bad.py"
+    bad.write_text("import tkinter\nimport numpy\n")
+    rep = Report(quiet=True)
+    check_source(bad, rep)
+    assert len(rep.errors) == 1 and len(rep.warnings) == 1
