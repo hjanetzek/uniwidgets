@@ -23,13 +23,10 @@ One widget definition for zynthian's Tk and Qt UIs, and a shim for the Tk widget
 
 ## Screenshots
 
-KR-106 as a declaration: upstream's Tk UI (left) and the Qt UI (right), from the same file. The
-Qt UI here uses its `tk` theme, a QML recreation of the original Tk look; its other themes
-(classic, galactica, enterprise, v4) restyle the same widget.
-
-![KR-106 in Tk and Qt](docs/images/kr106-tk-qt.png)
-
-eDrumSynth (the LXR drum engine): voices, engine-dependent pages, audition pads and a sequencer page.
+eDrumSynth (the LXR drum engine) as a declaration: voices, engine-dependent pages, audition pads and a
+sequencer page, in upstream's Tk UI (left) and the Qt UI (right), from the same file. The Qt UI here uses
+its `tk` theme, a QML recreation of the original Tk look; its other themes (classic, galactica,
+enterprise, v4) restyle the same widget.
 
 ![eDrumSynth in Tk and Qt](docs/images/edrumsynth-tk-qt.png)
 
@@ -50,10 +47,6 @@ enterprise theme on a Duet).
 <img src="docs/images/fm1player-tk.png" width="49%" alt="FM1Player's device widget in upstream zynthian's Tk UI: the panel with the CoralFlower screen, knobs, buttons and keys">
 <img src="https://hjanetzek.github.io/zynthian-ease/assets/screens/duet/enterprise-fm1player.webp" width="49%" alt="FM1Player's device widget in zynthian's Qt UI, enterprise theme, on a Duet: the same panel with a chord held">
 </p>
-
-MIDI learn and the controller options from the widget header (LEARN / OPT next to Z), in Qt.
-
-![KR-106 learn and options](docs/images/kr106-learn-options-qt.png)
 
 The shim next to a manual QML port (Eka Q-4) in the Qt UI's enterprise theme: the shim keeps the
 Tk look, ports and declarations follow the theme.
