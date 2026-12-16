@@ -184,6 +184,41 @@ def test_pulse_on_a_zynthian_trigger_controller():
     assert z.sent == [1.0, 0.0, 1.0, 0.0]
 
 
+def test_pulse_on_a_trigger_zynthian_fires_itself():
+    """zynthian 2026-12 on (get_trigger_rest): each set_value off the rest value is one firing (the
+    engine holds and resets the port), so a pulse is one write; a 0 written fired again (upstream's
+    Tk UI: every eDrumSynth step button toggled twice, i.e. not at all, after its first use)"""
+    class Trig(T.Zctrl):
+        is_trigger = True
+        fired = []
+
+        def get_trigger_rest(self):
+            return self.value_min
+
+        def set_value(self, v, send=True):
+            # (zynthian's one-label trigger: its value never goes below the fired one)
+            v = max(float(v), self.value_max) if self.value != self.value_min else float(v)
+            if v != self.get_trigger_rest():
+                self.fired.append(v)
+            self.value = self.get_trigger_rest()
+    p = T.processor_from_ports("Act", [])
+    z = p.controllers_dict["clr"] = Trig(trig("clr"))
+    rt, host = T.instance(Seq, p)
+    for _ in range(2):
+        rt.pulse("clr")
+        for _ in range(3):
+            host.clock.advance(PULSE_SEC + 0.01)
+            rt.tick()
+    assert z.fired == [1.0, 1.0]
+    rt.pulse("clr")
+    rt.pulse("clr")         # (queued: fired one gap later)
+    assert z.fired == [1.0] * 3
+    for _ in range(4):
+        host.clock.advance(PULSE_SEC + 0.01)
+        rt.tick()
+    assert z.fired == [1.0] * 4 and not rt._pulses
+
+
 def test_tk_items_updated_not_recreated(tmp_path):
     path = tmp_path / "zynthian_widget_grid.py"
     path.write_text(TK_DECL)
