@@ -188,3 +188,17 @@ def test_value_texts_fit_their_column(mini):
             assert shown == text or shown.endswith("…")
         assert shown != text
 
+
+def test_value_text_fewer_decimals_before_eliding(mini):
+    """A number that doesn't fit at the smallest size loses decimals (rounded) before it is elided"""
+    h, backend, p = mini
+    w = h.current
+    cv, v = w.widget_canvas, w.view
+    it = {"t": cv.create_text(0, 0, text="")}
+    full = v.font(6).measure("127.000")
+    v._set_fit(it, "t", "127.000", 12, full - 1)
+    assert cv.itemcget(it["t"], "text") == "127.00"
+    v._set_fit(it, "t", "-0.996 dB", 12, v.font(6).measure("-1.0 dB") + 1)
+    assert cv.itemcget(it["t"], "text") == "-1.0 dB"
+    v._set_fit(it, "t", "Sine wave", 12, v.font(6).measure("Sine") + 1)
+    assert cv.itemcget(it["t"], "text").endswith("…")

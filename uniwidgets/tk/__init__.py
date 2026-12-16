@@ -5,6 +5,7 @@ a value change is a coords / itemconfigure of that component's items. Colours co
 zynthian_gui_config (the roles table below). The only module of uniwidgets that imports tkinter."""
 
 import logging
+import re
 import threading
 
 from uniwidgets.core import layout as L
@@ -14,6 +15,7 @@ from uniwidgets.core.gestures import Pointer
 from uniwidgets.core.runtime import Host, Instance
 
 _classes = {}
+_DECIMAL = re.compile(r"^(\D*?)(-?\d+\.\d+)(.*)$")     # a value text with decimals: before, number, after
 BOUND_KINDS = {"fader", "knob", "toggle", "selector", "xy", "stepper", "encoder"}
 
 
@@ -200,12 +202,22 @@ class View:
 
     def _set_fit(self, it, key, text, px, width, bold=False):
         """A value text changed at run time, fitted into width like the labels (fit_text: shrunk to
-        6 px at least, elided); Tk doesn't clip canvas text, so a long value ran into its
-        neighbours' ("127.0000.000" under eDrumSynth's faders). Measured only when it changes"""
+        6 px at least; a number that still doesn't fit: fewer decimals, rounded, before it is
+        elided); Tk doesn't clip canvas text, so a long value ran into its neighbours'
+        ("127.0000.000" under eDrumSynth's faders). Measured only when it changes"""
         if it.get(key + "_text") == text:
             return
         it[key + "_text"] = text
         t, f = self.fit_text(text, px, width, None, bold)
+        m = _DECIMAL.match(text) if t != text else None
+        if m:
+            pre, num, post = m.groups()
+            for k in range(len(num.split(".")[1]) - 1, -1, -1):
+                s = f"{pre}{float(num):.{k}f}{post}"
+                t2, f2 = self.fit_text(s, px, width, None, bold)
+                if t2 == s:
+                    t, f = t2, f2
+                    break
         self.cv.itemconfigure(it[key], text=t, font=f)
 
     def _new(self, kind, *args, **kw):
