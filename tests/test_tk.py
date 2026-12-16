@@ -135,3 +135,21 @@ def test_sidebar_option_becomes_zynthians_attribute(tmp_path):
 def test_sidebar_default(mini):
     h, backend, p = mini
     assert h.current.SIDEBAR is True and h.sidebar() is True
+
+
+def test_value_texts_fit_their_column(mini):
+    """A fader's or knob's value text is fitted when it changes (Tk doesn't clip canvas text: a
+    long value ran into its neighbour's, eDrumSynth's "127.0000.000"): shrunk, elided at the minimum"""
+    h, backend, p = mini
+    w = h.current
+    cv = w.widget_canvas
+    for sym in ("cut", "amp"):
+        n = next(n for n in w.rt.nodes if n.props.get("sym") == sym)
+        it = w.view.items[n.id]
+        g = it["g"]
+        for text in ("0.5", "127.000", "-12345.678901234 dB", "0123456789" * 8):
+            getattr(w.view, "_up_" + n.kind)(w.rt, n, dict(w.rt.states[n.id], text=text), it)
+            shown, font = cv.itemcget(it["value"], "text"), cv.itemcget(it["value"], "font")
+            assert font.measure(shown) <= g["value"][2] - 4
+            assert shown == text or shown.endswith("…")
+        assert shown != text

@@ -198,6 +198,16 @@ class View:
             pass
         return text, f
 
+    def _set_fit(self, it, key, text, px, width, bold=False):
+        """A value text changed at run time, fitted into width like the labels (fit_text: shrunk to
+        6 px at least, elided); Tk doesn't clip canvas text, so a long value ran into its
+        neighbours' ("127.0000.000" under eDrumSynth's faders). Measured only when it changes"""
+        if it.get(key + "_text") == text:
+            return
+        it[key + "_text"] = text
+        t, f = self.fit_text(text, px, width, None, bold)
+        self.cv.itemconfigure(it[key], text=t, font=f)
+
     def _new(self, kind, *args, **kw):
         self.creates += 1
         return getattr(self.cv, "create_" + kind)(*args, tags=self.TAG, **kw)
@@ -404,7 +414,7 @@ class View:
         cv.coords(it["fill"], cx - sw / 2, yv, cx + sw / 2, g["bottom"])
         cv.coords(it["cap"], cx - cw / 2, yv - ch / 2, cx + cw / 2, yv + ch / 2)
         cv.coords(it["capline"], cx - cw * 0.35, yv, cx + cw * 0.35, yv)
-        cv.itemconfigure(it["value"], text=st.get("text", ""))
+        self._set_fit(it, "value", st.get("text", ""), g["fs"] * 0.9, g["value"][2] - 4)
         cv.itemconfigure(it["frame"], outline=self.c("frame_active") if st.get("sel") else "")
         cv.itemconfigure(it["fill"], fill=a)
         cv.itemconfigure(it["cap"], outline=a, fill=self.c("button") if avail else self.c("track"))
@@ -429,7 +439,8 @@ class View:
         f = st.get("f", 0.0)
         self.cv.itemconfigure(it["arc"], extent=-270 * f if f > 0.004 else -1,
                               outline=self.c(self.accent(rt, n)) if st.get("avail", True) else self.c("label"))
-        self.cv.itemconfigure(it["value"], text=st.get("text", ""))
+        g = it["g"]
+        self._set_fit(it, "value", st.get("text", ""), g["fs"] * 0.9, g["value"][2] - 4)
         self.cv.itemconfigure(it["frame"], outline=self.c("frame_active") if st.get("sel") else "")
         self.updates += 1
 
@@ -612,8 +623,8 @@ class View:
         a = math.radians(float(st.get("angle", 0.0)))
         cx, cy, r = g["cx"], g["cy"], g["r"]
         self.cv.coords(it["ptr"], cx, cy, cx + r * 0.95 * math.sin(a), cy - r * 0.95 * math.cos(a))
-        self.cv.itemconfigure(it["label"], text=st.get("text", ""))
-        self.cv.itemconfigure(it["caption"], text=st.get("caption", ""))
+        self._set_fit(it, "label", st.get("text", ""), g["lh"] * 0.8, g["label"][2] - 4, True)
+        self._set_fit(it, "caption", st.get("caption", ""), g["lh"] * 0.75, g["caption"][2] - 4)
         self.cv.itemconfigure(it["frame"], outline=self.c("frame_active") if st.get("sel") else "")
         self.updates += 4
 
@@ -653,7 +664,7 @@ class View:
         return {"t": self._text(n.rect, "", self.c(n.props.get("role") or "text"), h * n.props.get("size", 0.6))}
 
     def _up_value(self, rt, n, st, it):
-        self.cv.itemconfigure(it["t"], text=st.get("text", ""))
+        self._set_fit(it, "t", st.get("text", ""), n.rect[3] * n.props.get("size", 0.6), n.rect[2] - 4)
 
     @staticmethod
     def _meter_rect(n):
