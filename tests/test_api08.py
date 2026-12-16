@@ -766,3 +766,31 @@ def test_fixture_tk_vs_qt(fixture):
     # (the same items, the same painter: only the Tk host's frame and the fonts' fallbacks differ)
     assert mean < 3 and off < 0.02, (fixture, mean, off)
     m.hide()
+
+
+# Momentary colours from a source (a firmware's pad colours): read every tick, no rebuild
+
+class PadColours(zw.Widget):
+    title = "PADS"
+
+    def __init__(self):
+        self.col = "warning"
+
+    def build(self):
+        return zw.Momentary("a", label="1", color=lambda: self.col, accent=lambda: self.col, led=lambda: 255)
+
+
+def test_momentary_colour_source():
+    rt, host, p = make(PadColours)
+    n = next(n for n in rt.nodes if n.kind == "momentary")
+    assert rt.states[n.id]["col"] == "warning" and rt.states[n.id]["acc"] == "warning"
+    builds = rt.builds if hasattr(rt, "builds") else None
+    rt.w.col = "#5a5a5a"
+    host.clock.advance(0.05)
+    rt.tick()
+    assert rt.states[n.id]["col"] == "#5a5a5a"
+    if builds is not None:
+        assert rt.builds == builds
+    with T.tk_standin():
+        from uniwidgets.qt.model import static_props
+        assert static_props(rt, n)["color"] == "active"

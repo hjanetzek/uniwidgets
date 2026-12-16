@@ -62,8 +62,9 @@ def static_props(rt, n):
     elif k == "plot":
         p.update(n=len(n.handles))
     elif k == "momentary":
-        p.update(shape=n.props["shape"], color=_c(n.props["color"]), face=_c(n.props["face"]),
-                 accent=_c(n.props.get("accent")) or "panel_line")
+        col, acc = n.props["color"], n.props.get("accent")
+        p.update(shape=n.props["shape"], color="active" if callable(col) else _c(col), face=_c(n.props["face"]),
+                 accent=("panel_line" if callable(acc) else _c(acc)) or "panel_line")
     elif k == "led":
         p.update(shape=n.props["shape"], color=_c(n.props["color"]), label=n.props.get("label") or "")
     elif k == "encoder":

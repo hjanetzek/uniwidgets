@@ -537,7 +537,8 @@ class Momentary(Node):
     color; held: a source -> true when something else holds it (drawn pressed). label / sub:
     text or a callable -> text (sub: a small second line). shape: "rect", "pill" (a key's
     capsule: the light a bar inside it) or "round". face: the cap's colour (lit, the light's
-    colour tints it); accent: its outline."""
+    colour tints it); accent: its outline. color and accent may also be callables -> a role or
+    '#rrggbb' (a source's own colours, e.g. a firmware's pad colours), read every tick as led is."""
     kind = "momentary"
 
     def __init__(self, sym, label=None, sub=None, value=1, led=None, held=None, color="active", shape="rect",
@@ -546,12 +547,17 @@ class Momentary(Node):
         if shape not in ("rect", "pill", "round"):
             raise ValueError(f"Momentary {sym!r}: shape={shape!r} (rect, pill or round)")
         super().__init__(sym=sym, label=label, sub=sub, value=value, led=led, held=held,
-                         color=theme.check(color, "color"), shape=shape, latch=bool(latch),
+                         color=_colour(color, "color"), shape=shape, latch=bool(latch),
                          long_latch=bool(latch and long_latch),
                          min_hold_ms=max(0, int(min_hold_ms)),
                          latch_max_ms=None if latch_max_ms is None else max(0, int(latch_max_ms)),
-                         accent=theme.check(accent, "accent"), face=theme.check(face, "face"), long_ms=long_ms, **kw)
+                         accent=_colour(accent, "accent"), face=theme.check(face, "face"), long_ms=long_ms, **kw)
         self.group_key = group
+
+
+def _colour(c, what):
+    """A colour prop that may be a source: a callable -> role or '#rrggbb', read every tick"""
+    return c if callable(c) else theme.check(c, what)
 
 
 class Led(Node):

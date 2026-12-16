@@ -602,11 +602,13 @@ class View:
 
     def _up_momentary(self, rt, n, st, it):
         p = n.props
-        face, light = self.c(p["face"]), self.c(p["color"])
+        face = self.c(p["face"])
+        light = self.c(st.get("col") or (p["color"] if not callable(p["color"]) else "active"))
+        acc = st.get("acc") or (p.get("accent") if not callable(p.get("accent")) else None)
         a = float(st.get("a", 0.0))
         down = st.get("down") or st.get("echo")
         outline = self.c("warning") if st.get("latched") else (self.c("frame_active") if down else
-                                                               self.c(p.get("accent") or "panel_line"))
+                                                               self.c(acc or "panel_line"))
         if p["shape"] == "pill":
             self.cv.itemconfigure(it["cap"], fill=T.blend(face, "#000000", 0.15) if down else face, outline=outline,
                                   width=3 if down or st.get("latched") else 1)

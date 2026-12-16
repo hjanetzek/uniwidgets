@@ -498,7 +498,8 @@ class Instance:
             return {"text": self._text_of(p["label"], z), "sub": self._text_of(p["sub"], None, ""),
                     "a": T.led_alpha(lv), "glow": lv >= T.LED_GLOW, "down": n.id in self.latched or self._is_down(n),
                     "latched": n.id in self.latched, "echo": bool(self.source(p["held"], 0.0)) if p["held"] is not None
-                    else False, "avail": z is not None}
+                    else False, "avail": z is not None, "col": self._colour_of(p["color"]),
+                    "acc": self._colour_of(p.get("accent"))}
         if k == "led":
             lv = self.source(n.props["source"], 0.0)
             return {"a": T.led_alpha(lv), "glow": lv >= T.LED_GLOW}
@@ -541,6 +542,17 @@ class Instance:
                 return default if default is not None else ""
             t = getattr(z, "short_name", None) or getattr(z, "name", None) or ""
         return str(t)
+
+    def _colour_of(self, c):
+        """A colour source's current value (a callable -> role or '#rrggbb'); None for a fixed one
+        (the backends take the node's prop)"""
+        if not callable(c):
+            return None
+        try:
+            v = c()
+        except Exception:
+            return None
+        return str(v) if v else None
 
     def source(self, src, default=0.0):
         """A Steps source: a monitor symbol, a callable -> value, or a constant (as a float)"""

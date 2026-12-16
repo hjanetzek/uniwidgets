@@ -278,8 +278,8 @@ Rectangle {
             sub: d ? (d.st.sub || "") : ""
             shape: d ? d.props.shape : "rect"
             face: pal.c(d ? d.props.face : "button")
-            lightColor: pal.c(d ? d.props.color : "active")
-            outline: pal.c(d ? d.props.accent : "panel_line")
+            lightColor: pal.c(d ? (d.st.col || d.props.color) : "active")
+            outline: pal.c(d ? (d.st.acc || d.props.accent) : "panel_line")
             a: d && d.st.a !== undefined ? d.st.a : 0
             glow: d ? d.st.glow === true : false
             down: d ? d.st.down === true : false

@@ -225,7 +225,8 @@ lights) rather than a parameter page:
   `long_latch=True` a long press (`long_ms`), keeps it held until it is tapped again (without
   `long_latch` a hold of any length stays a plain hold: a firmware's own hold gestures); `latch_max_ms` lets go after that long;
   `can_latch(self, sym)` may refuse (a guard against destructive holds); BACK, hiding the widget and
-  `self.unlatch()` let go of all. `@zw.on_set(sym)` sees every press (value) and release (0) and may
+  `self.unlatch()` let go of all. `color` and `accent` may also be sources (callables -> a role or `'#rrggbb'`, read
+  every tick as `led` is): a firmware's own pad colours change without a rebuild (anton-fixes). `@zw.on_set(sym)` sees every press (value) and release (0) and may
   refuse it, like any user change. `led`: a source 0..255 drawn as the light in `color` (the cap
   tinted; `shape="pill"`: a bar in a key's capsule), with a glow from 176 (`zw.led_alpha(level)`:
   the ramp OFF 0, FAINT 12 -> 0.2, DIM 40 -> 0.38, MID 96 -> 0.62, LIT 255 -> 1). `held`: a source,
