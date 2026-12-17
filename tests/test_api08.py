@@ -383,11 +383,11 @@ def test_render_pad_items():
     t = next(i for i in g.items if i[0] == "text")
     st = dict(t[2])
     assert st["anchor"] == "baseline" and st["size"] == 22 and st["family"] == "Open Sans" and st["bold"]
-    # the theme palette: WHITE -> text, BACKGROUND -> the node's bg
+    # the theme palette: WHITE -> palette_white, BACKGROUND -> the node's bg
     g = Graphics(146, 146)
     D.render(dl, g, 146, 146, D.colour_map(None, "panel"))
     assert dict(g.items[0][2])["color"] == "panel"
-    assert dict(next(i for i in g.items if i[0] == "text")[2])["color"] == "text"
+    assert dict(next(i for i in g.items if i[0] == "text")[2])["color"] == "palette_white"
 
 
 def test_render_clip_save_restore():

@@ -7,7 +7,14 @@ Semantic roles say what a control means, so each theme can colour it: mute, solo
 engaged), warning, alert, play, record, and group_1 .. group_6 (families for grouping controls,
 e.g. voices or bands). host: zynthian's own buttons in a widget (Z, MIDI learn, options), one
 colour that sets them apart from the plugin's controls. The state roles (STATE_ROLES) draw a switch that is off neutral (an outline
-in text_off) and fill only when on: seven muted-looking red rings no longer say "all muted"."""
+in text_off) and fill only when on: seven muted-looking red rings no longer say "all muted".
+
+Palette roles (API 0.9): the Electra One's named colours as a theme has them, as zynthian-ui's
+Qt themes (ThemeBase.qml paletteWhite .. palettePurple, paletteBackground) colour Electra / Anton
+pages: palette_white (default the theme's text), palette_red, palette_orange, palette_blue,
+palette_green, palette_purple (default the Electra's own colours, PALETTE_DEFAULTS),
+palette_background (default the theme's panel: a Grid cell's background). PALETTE_HEX maps the
+editor's six colours ("RRGGBB" upper case) to them: palette_color(hex)."""
 
 GROUPS = 6
 ROLES = (
@@ -15,7 +22,20 @@ ROLES = (
     "select_text", "frame_active", "button", "button_text", "on_text", "line", "fill", "bar",
     "grid", "zero", "meter_low", "meter_high", "bypass", "track", "divider",
     "mute", "solo", "active", "warning", "alert", "play", "record", "value", "host",
-) + tuple(f"group_{i}" for i in range(1, GROUPS + 1))
+) + tuple(f"group_{i}" for i in range(1, GROUPS + 1)) + (
+    "palette_white", "palette_red", "palette_orange", "palette_blue", "palette_green", "palette_purple",
+    "palette_background",
+)
+# The Electra's named colours: palette index 0..5 -> role (16, BACKGROUND, is a cell's background)
+PALETTE_ROLES = ("palette_white", "palette_red", "palette_orange", "palette_blue", "palette_green",
+                 "palette_purple")
+# the editor's six colours ("RRGGBB" upper case) -> their roles (zynthian-ui Theme.paletteColors)
+PALETTE_HEX = {"FFFFFF": "palette_white", "F45C51": "palette_red", "F49500": "palette_orange",
+               "529DEC": "palette_blue", "03A598": "palette_green", "C44795": "palette_purple"}
+# the roles' defaults where a theme doesn't set them (ThemeBase.qml): the Electra's own colours;
+# palette_white is the theme's text and palette_background its panel (palette_defaults)
+PALETTE_DEFAULTS = {"palette_red": "#f45c51", "palette_orange": "#f49500", "palette_blue": "#529dec",
+                    "palette_green": "#03a598", "palette_purple": "#c44795"}
 STATE_ROLES = ("mute", "solo", "active", "warning", "alert", "play", "record")
 
 
@@ -40,6 +60,26 @@ class Color(str):
     def text_color(self):
         r, g, b = (int(self[i:i + 2], 16) for i in (1, 3, 5))
         return "#000000" if 0.299 * r + 0.587 * g + 0.114 * b > 150 else "#ffffff"
+
+
+def palette_defaults(text, panel):
+    """The palette roles' default colours for a theme with this text and panel colour"""
+    return dict(PALETTE_DEFAULTS, palette_white=text, palette_background=panel)
+
+
+def palette_color(hexc):
+    """A preset's colour ("RRGGBB" or "#rrggbb"; empty: white) as Electra pages colour it: one of
+    the editor's six -> its palette role, any other -> that zw.Color, one that isn't a colour ->
+    palette_white (zynthian-ui Theme.paletteColor)"""
+    k = str(hexc or "").strip().lstrip("#").upper()
+    if not k:
+        return "palette_white"
+    if k in PALETTE_HEX:
+        return PALETTE_HEX[k]
+    try:
+        return Color("#" + k)
+    except ValueError:
+        return "palette_white"
 
 
 def role(name):

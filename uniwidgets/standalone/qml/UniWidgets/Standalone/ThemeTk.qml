@@ -19,6 +19,13 @@ QtObject {
     property color frameActive: "#ffff00"
     property real minLabelPx: 7
     property color mute: "#cc0000"
+    property color paletteBackground: "#3a424d"
+    property color paletteBlue: "#19b1f7"
+    property color paletteGreen: "#00c000"
+    property color paletteOrange: "#ff9000"
+    property color palettePurple: "#ff00ff"
+    property color paletteRed: "#ff0000"
+    property color paletteWhite: "#ffffff"
     property color panel: "#3a424d"
     property color panelHighlight: "#2a323d"
     property real panelRadius: 0

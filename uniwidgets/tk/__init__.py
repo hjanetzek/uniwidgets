@@ -43,6 +43,12 @@ def role_table(cfg):
         "alert": g("color_error", "#ff0000"), "play": g("color_hl", "#00c000"),
         "record": g("color_low_on", "#b00000"), "value": tx, "host": tx,
         **{f"group_{i + 1}": c for i, c in enumerate(_GROUP_COLORS)},
+        # the palette roles as zynthian-ui's Qt tk theme has them (Theme.qml): the Electra's named
+        # colours as Tk's nearest (on, alt2, midi, hl, alt), white the text, the background a
+        # Grid cell's (the panel plates, color_panel_bg)
+        "palette_white": tx, "palette_red": on, "palette_orange": g("color_alt2", "#ff9000"),
+        "palette_blue": g("color_midi", "#19b1f7"), "palette_green": g("color_hl", "#00c000"),
+        "palette_purple": g("color_alt", "#ff00ff"), "palette_background": panel_bg,
     }
 
 

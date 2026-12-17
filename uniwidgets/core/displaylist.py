@@ -17,6 +17,8 @@ gives; other bytes are not drawn (the unit draws them as spaces)."""
 
 import struct
 
+from uniwidgets.core.theme import PALETTE_ROLES
+
 FORMAT_VERSION = 1
 FLAG_BITMAP = 1
 FLAG_TRUNCATED = 2
@@ -30,9 +32,10 @@ OP_TEXT, OP_BITMAP = 0x20, 0x30
 
 PALETTE_BACKGROUND = 16
 PALETTE_NONE = 0xFF
-# the Electra One's named colours -> theme roles (zw.DisplayList's default palette); BACKGROUND
-# is the node's bg
-THEME_PALETTE = {0: "text", 1: "alert", 2: "warning", 3: "select", 4: "active", 5: "group_5"}
+# the Electra One's named colours 0..5 (WHITE, RED, ORANGE, BLUE, GREEN, PURPLE) -> the theme's
+# palette roles (zw.DisplayList's default palette, API 0.9; as zynthian-ui's GridWidgetCell);
+# BACKGROUND is the node's bg (the cell's background); colours given as ARGB stay as they are
+THEME_PALETTE = dict(enumerate(PALETTE_ROLES))
 
 # ED font families -> installed faces (the theme's text font where missing); family 1 is Open
 # Sans SemiCondensed on the unit (Open Sans narrowed to 87.5 %: neither backend narrows it)

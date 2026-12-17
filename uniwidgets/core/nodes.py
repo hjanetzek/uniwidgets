@@ -490,9 +490,10 @@ class DisplayList(Node):
     """A display list in Anton's "ED" format 1 (API 0.8), decoded in Python and drawn by both
     backends (uniwidgets.core.displaylist). source() -> (gen, data) or None: data the list's
     bytes; polled up to fps times a second, decoded and redrawn only when gen moved.
-    palette: {ED palette index: role or zw.Color} (None: the theme mapping WHITE -> text, RED ->
-    alert, ORANGE -> warning, BLUE -> select, GREEN -> active, PURPLE -> group_5; False: the
-    list's own colours); BACKGROUND (16) is bg unless given. fit: "stretch" (the node's area) or
+    palette: {ED palette index: role or zw.Color} (None, API 0.9: the named colours 0..5 WHITE ..
+    PURPLE -> the palette roles palette_white .. palette_purple, as zynthian-ui's Grid; False:
+    the list's own colours); BACKGROUND (16) is bg unless given (a cell's background:
+    "palette_background"); ARGB colours stay as they are. fit: "stretch" (the node's area) or
     "aspect" (letterboxed in bg). glyphs: text per glyph (exact) instead of per word.
     on_touch(event, x, y, tid): touches in the list's logical coordinates; event "down", "move",
     "up", "long" (held long_ms without moving), then after the up "click" or "double" (a second

@@ -59,6 +59,17 @@ QtObject {
         return out
     }
 
+    // The Electra's named colours (palette roles, API 0.9): zynthian-ui's Theme.palette* tokens
+    // (ThemeBase.qml; a theme's overrides, e.g. tk's Tk colours or Slate's, apply), else the
+    // Electra's own colours, white the theme's text, the background its panel (a Grid cell's)
+    readonly property color paletteWhite: v("paletteWhite", text)
+    readonly property color paletteRed: v("paletteRed", "#f45c51")
+    readonly property color paletteOrange: v("paletteOrange", "#f49500")
+    readonly property color paletteBlue: v("paletteBlue", "#529dec")
+    readonly property color paletteGreen: v("paletteGreen", "#03a598")
+    readonly property color palettePurple: v("palettePurple", "#c44795")
+    readonly property color paletteBackground: v("paletteBackground", button)
+
     // uniwidgets roles (snake_case, as declarations name them) -> the tokens above; "#rrggbb" as is
     readonly property var roles: ({
         background: background, panel: panel, panel_line: panelLine, text: text, text_off: textOff,
@@ -67,7 +78,10 @@ QtObject {
         grid: grid, zero: zero, meter_low: meterLow, meter_high: meterHigh, bypass: bypass, track: track,
         divider: divider, value: value, host: host, mute: mute, solo: solo, active: active, warning: warning,
         alert: alert, play: play, record: record, group_1: groups[0], group_2: groups[1],
-        group_3: groups[2], group_4: groups[3], group_5: groups[4], group_6: groups[5] })
+        group_3: groups[2], group_4: groups[3], group_5: groups[4], group_6: groups[5],
+        palette_white: paletteWhite, palette_red: paletteRed, palette_orange: paletteOrange,
+        palette_blue: paletteBlue, palette_green: paletteGreen, palette_purple: palettePurple,
+        palette_background: paletteBackground })
     // The state roles: a switch in one is neutral (text_off) while off, filled when on
     readonly property var stateRoles: ["mute", "solo", "active", "warning", "alert", "play", "record"]
     function offColor(x) { return stateRoles.indexOf(String(x)) >= 0 ? textOff : c(x) }

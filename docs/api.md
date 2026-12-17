@@ -1,4 +1,4 @@
-# uniwidgets API (0.8, `API = (0, 8)`)
+# uniwidgets API (0.9, `API = (0, 9)`)
 
 A declaration is one Python file in a `zyngui:widget` bundle. It runs as a Tk widget in zynthian's
 Tk UI and is drawn natively (QML) by the Qt UI. Until the API is frozen (after the design's phase
@@ -12,6 +12,12 @@ wish older libraries and zynthians ignore: a declaration may set it without stat
 0.8 added what a widget needs for data that isn't in LV2 ports (a plugin's shared memory): the
 `tick` hook, `self.invalidate()` / `zw.Canvas(gen=)`, virtual controllers (`zw.Virtual`), coordinate
 touches (`on_touch=`), `zw.DisplayList` and the drawing additions ([API 0.8](#data-sources-api-08) below).
+0.9 added the palette roles `palette_white` .. `palette_purple`, `palette_background` and
+`zw.palette_color(hex)` ([Palette roles](#palette-roles-api-09) below), and `zw.DisplayList`'s default
+palette now maps the named colours to them (0.8: to `text`, `alert`, `warning`, `select`,
+`active`, `group_5`). A declaration that names the roles states `API = (0, 9)`, or checks
+`"palette_green" in zw.ROLES` to run on 0.8 too (a role an older library doesn't know is a
+`ValueError` there).
 Outside zynthian a declaration runs on `uniwidgets.standalone` against a parameter model:
 [standalone.md](standalone.md). The library is imported as `zw` by convention (from its
 former name, zynwidgets).
@@ -358,8 +364,12 @@ up to `fps` times a second (Qt: the model's image timer; Tk: each tick), decoded
 decode keeps the last picture). Drawn through the drawing layer below, the same items in both
 backends, in the unit's pixel model scaled to the node (`fit="stretch"`, or `"aspect"`
 letterboxed in `bg`), clipped to it. `palette`: {ED palette index: role or `zw.Color`}; None maps
-the named colours to the theme (WHITE `text`, RED `alert`, ORANGE `warning`, BLUE `select`, GREEN
-`active`, PURPLE `group_5`), False keeps the list's own; BACKGROUND (16) is `bg` unless given.
+the named colours 0..5 to the palette roles (API 0.9: WHITE `palette_white`, RED `palette_red`,
+ORANGE `palette_orange`, BLUE `palette_blue`, GREEN `palette_green`, PURPLE `palette_purple`, as
+zynthian-ui's Grid draws Lua widgets; 0.8 mapped them to `text`, `alert`, `warning`, `select`,
+`active`, `group_5`), False keeps the list's own; BACKGROUND (16) is `bg` unless given: pass the
+cell's background (`bg="palette_background"` on a Grid-like page). Colours a list gives as ARGB
+(palette index 255) are always drawn as they are.
 Text is drawn per word (a run of bytes 0x21-0x7E) at the firmware's pen of its first byte, in
 the family (Liberation Sans, Open Sans, DejaVu Sans Mono; the theme's font where missing), the
 pixel size (scaled) and the weight (bold from 600: Tk and the Qt canvas have regular and bold);
@@ -417,7 +427,8 @@ the shim's painter into one item.
 ## Roles
 
 `background panel panel_line text text_off label accent select select_text frame_active button
-button_text on_text line fill bar grid zero meter_low meter_high bypass track divider`. Qt maps
+button_text on_text line fill bar grid zero meter_low meter_high bypass track divider`, the
+semantic roles and (API 0.9) the palette roles below. Qt maps
 them to the theme (`PortTheme.qml`, from zynthian-ui's Theme); Tk to `zynthian_gui_config`.
 `zw.Color("#rrggbb", contrast=False)` is a fixed colour, kept in every theme.
 
@@ -447,6 +458,37 @@ outlined-in-the-accent look when off.
 zw.Section("MUTES", *(zw.Toggle(f"mute_{s}", label=s.upper(), accent="mute") for s in voices), cols=4)
 zw.Toggle("play", label="PLAY", accent="play")
 zw.Section("OSC", ..., accent="group_2")
+```
+
+### Palette roles (API 0.9)
+
+The Electra One's six named colours as the theme has them, the same tokens zynthian-ui's Qt UI
+colours Electra and Anton pages (its Grid layouts) with, so a widget that shows such a page
+(electra-one's Anton widget) looks like the Grid:
+
+| Role | Electra colour | Qt (zynthian-ui token; default) | Tk (zynthian's tk theme) |
+|---|---|---|---|
+| `palette_white` | WHITE `FFFFFF` | `paletteWhite`; the theme's `text` | `color_tx` |
+| `palette_red` | RED `F45C51` | `paletteRed`; `#f45c51` | `color_on` |
+| `palette_orange` | ORANGE `F49500` | `paletteOrange`; `#f49500` | `color_alt2` |
+| `palette_blue` | BLUE `529DEC` | `paletteBlue`; `#529dec` | `color_midi` |
+| `palette_green` | GREEN `03A598` | `paletteGreen`; `#03a598` | `color_hl` |
+| `palette_purple` | PURPLE `C44795` | `palettePurple`; `#c44795` | `color_alt` |
+| `palette_background` | BACKGROUND (16) | `paletteBackground`; the theme's `panel` | `color_panel_bg` |
+
+In zynthian's Qt UI the tokens come from its Theme (ThemeBase.qml), so a theme's overrides apply:
+tk gives Tk's nearest colours (as the Tk column), classic, galactica and enterprise the Electra's
+own, Slate builds its whole look from them. Without the tokens (an older zynthian-ui) the
+defaults above. uniwidgets.standalone's themes carry the values of zynthian-ui's (`ThemeTk`: Tk's,
+`ThemeClassic` / `ThemeEnterprise`: the Electra's, white their text, background their panel).
+
+`zw.palette_color(hex)` maps a preset's colour as zynthian-ui's `Theme.paletteColor` does: one of
+the editor's six (`"03A598"`, `"#03a598"`) -> its role, an empty one -> `palette_white`, any
+other -> that `zw.Color` (Step Seq's `5A5A5A` stays grey):
+
+```python
+zw.Knob(sym, accent=zw.palette_color(control_colour))      # "03A598" -> "palette_green"
+zw.DisplayList(src, bg="palette_background")              # 0..5 -> palette_*, 16 -> the cell
 ```
 
 **Theme sizes**: the Qt side also takes the theme's smallest label size (`minLabelPx` in
